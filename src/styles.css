@@ -288,6 +288,64 @@ fieldset.field-row > legend {
 
 /* ---------- Item list ---------- */
 
+.item-list-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Name | Source | Item level, shared by the header and the rows. */
+.item-list-header,
+.item-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(9rem, 0.9fr);
+  column-gap: 16px;
+  padding: 0 16px;
+}
+
+.item-list-header {
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.sort-button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.8em;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.sort-button:hover,
+.sort-button.active {
+  color: var(--text);
+}
+
+.sort-button.col-ilvl {
+  justify-content: flex-end;
+}
+
+.sort-arrow {
+  font-size: 0.8em;
+  color: var(--accent);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 .item-list {
   flex: 1;
   min-height: 0;
@@ -298,12 +356,10 @@ fieldset.field-row > legend {
   position: absolute;
   left: 0;
   right: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(8rem, 40%);
   grid-template-rows: auto auto;
-  column-gap: 12px;
   align-content: center;
-  padding: 4px 16px;
+  padding-top: 4px;
+  padding-bottom: 4px;
   border: 0;
   border-bottom: 1px solid var(--border);
   background: transparent;
@@ -318,11 +374,18 @@ fieldset.field-row > legend {
   background: var(--surface-2);
 }
 
-.item-row-name {
+.item-row > span {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+.item-row-name {
   font-weight: 600;
+}
+
+.item-row-source {
+  color: var(--text);
 }
 
 .item-row-ilvl {
@@ -332,16 +395,44 @@ fieldset.field-row > legend {
 }
 
 .item-row-meta,
+.item-row-place,
 .item-row-stats {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
   font-size: 0.82em;
   color: var(--muted);
 }
 
 .item-row-stats {
   text-align: right;
+}
+
+/* Phones: four short lines (name and item level, type, stats, source), so nothing is squeezed. */
+@media (max-width: 640px) {
+  .item-list-header {
+    grid-template-columns: repeat(3, auto);
+    justify-content: start;
+  }
+
+  .sort-button.col-ilvl {
+    justify-content: flex-start;
+  }
+
+  .item-row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: repeat(4, auto);
+    grid-template-areas:
+      'name name ilvl'
+      'meta meta meta'
+      'stats stats stats'
+      'source place place';
+    column-gap: 8px;
+  }
+
+  .item-row-name { grid-area: name; }
+  .item-row-ilvl { grid-area: ilvl; }
+  .item-row-meta { grid-area: meta; }
+  .item-row-stats { grid-area: stats; text-align: left; }
+  .item-row-source { grid-area: source; font-size: 0.82em; }
+  .item-row-place { grid-area: place; }
 }
 
 /* ---------- Tooltip ---------- */

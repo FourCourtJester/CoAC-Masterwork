@@ -1,11 +1,16 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { inventoryTypeName, subclassName } from '../data/labels.ts'
 import type { Item } from '../data/schema.ts'
-import { useItemTooltip } from '../items/HoverTooltip.tsx'
-import { statLineShort } from '../items/statText.ts'
 import { statLines } from '../data/statOrder.ts'
+import { useItemTooltip } from '../items/HoverTooltip.tsx'
+import type { SourceSummary } from '../items/sourceSummary.ts'
+import { statLineShort } from '../items/statText.ts'
+import type { SortKey } from './query.ts'
 
+/** Row heights: two lines on wide screens, four on phones. */
 const ROW_HEIGHT = 52
+const ROW_HEIGHT_NARROW = 92
+const NARROW = '(max-width: 640px)'
 const OVERSCAN = 8
 
 /** The item's stats in display order: core, resistances, green. Long lists are cut off by CSS. */
@@ -13,21 +18,44 @@ function statSummary(item: Item): string {
   return statLines(item.stats, item.resistances).map(statLineShort).join(' · ')
 }
 
+function useNarrow(): boolean {
+  return useSyncExternalStore(
+    (onChange) => {
+      const mq = window.matchMedia(NARROW)
+      mq.addEventListener('change', onChange)
+      return () => mq.removeEventListener('change', onChange)
+    },
+    () => window.matchMedia(NARROW).matches,
+  )
+}
+
+const COLUMNS: { key: SortKey; label: string; className: string }[] = [
+  { key: 'name', label: 'Name', className: 'col-name' },
+  { key: 'source', label: 'Source', className: 'col-source' },
+  { key: 'itemLevel', label: 'Item level', className: 'col-ilvl' },
+]
+
 interface Props {
   items: Item[]
   selectedId?: number
   onSelect: (item: Item) => void
+  sourceOf: (item: Item) => SourceSummary
+  sort: SortKey
+  descending: boolean
+  /** Called when a column header is clicked. */
+  onSort: (key: SortKey) => void
 }
 
 /**
  * A windowed list: only the rows in view (plus a few either side) are rendered, so ten thousand
- * items scroll smoothly.
+ * items scroll smoothly. Column headers sort; clicking the active one reverses it.
  */
-export function ItemList({ items, selectedId, onSelect }: Props) {
+export function ItemList({ items, selectedId, onSelect, sourceOf, sort, descending, onSort }: Props) {
   const scroller = useRef<HTMLDivElement>(null)
   const [scrollTop, setScrollTop] = useState(0)
   const [height, setHeight] = useState(600)
   const tooltip = useItemTooltip()
+  const rowHeight = useNarrow() ? ROW_HEIGHT_NARROW : ROW_HEIGHT
 
   useEffect(() => {
     const el = scroller.current
@@ -44,49 +72,75 @@ export function ItemList({ items, selectedId, onSelect }: Props) {
     tooltip.hide()
   }, [items, tooltip])
 
-  const first = Math.max(0, Math.floor(scrollTop / ROW_HEIGHT) - OVERSCAN)
-  const last = Math.min(items.length, Math.ceil((scrollTop + height) / ROW_HEIGHT) + OVERSCAN)
+  const first = Math.max(0, Math.floor(scrollTop / rowHeight) - OVERSCAN)
+  const last = Math.min(items.length, Math.ceil((scrollTop + height) / rowHeight) + OVERSCAN)
 
   return (
-    <div
-      ref={scroller}
-      className="item-list"
-      role="listbox"
-      aria-label="Items"
-      onScroll={(e) => {
-        setScrollTop(e.currentTarget.scrollTop)
-        // Rows move under a still cursor while scrolling; hide rather than show the wrong item.
-        tooltip.hide()
-      }}
-    >
-      <div style={{ height: items.length * ROW_HEIGHT, position: 'relative' }}>
-        {items.slice(first, last).map((item, i) => {
-          const subclass = subclassName(item.class, item.subclass)
+    <div className="item-list-wrap">
+      <div className="item-list-header" role="toolbar" aria-label="Sort items">
+        {COLUMNS.map((c) => {
+          const active = sort === c.key
           return (
             <button
-              key={item.id}
+              key={c.key}
               type="button"
-              role="option"
-              aria-selected={item.id === selectedId}
-              className="item-row"
-              style={{ top: (first + i) * ROW_HEIGHT, height: ROW_HEIGHT }}
-              onClick={() => onSelect(item)}
-              {...tooltip.bind(item)}
+              className={`sort-button ${c.className}${active ? ' active' : ''}`}
+              aria-pressed={active}
+              title={active ? 'Click to reverse' : `Sort by ${c.label.toLowerCase()}`}
+              onClick={() => onSort(c.key)}
             >
-              <span className={`item-row-name q${item.quality}`}>{item.name}</span>
-              <span className="item-row-ilvl" title="Item level">
-                {item.itemLevel}
+              {c.label}
+              <span className="sort-arrow" aria-hidden="true">
+                {active ? (descending ? '▼' : '▲') : ''}
               </span>
-              <span className="item-row-meta">
-                {inventoryTypeName(item.inventoryType)}
-                {subclass ? ` · ${subclass}` : ''}
-                {item.requiredLevel > 1 ? ` · Req ${item.requiredLevel}` : ''}
-                {item.tag ? ` · ${item.tag.text}` : ''}
-              </span>
-              <span className="item-row-stats">{statSummary(item)}</span>
+              {active && <span className="visually-hidden">{descending ? ', descending' : ', ascending'}</span>}
             </button>
           )
         })}
+      </div>
+      <div
+        ref={scroller}
+        className="item-list"
+        role="listbox"
+        aria-label="Items"
+        onScroll={(e) => {
+          setScrollTop(e.currentTarget.scrollTop)
+          // Rows move under a still cursor while scrolling; hide rather than show the wrong item.
+          tooltip.hide()
+        }}
+      >
+        <div style={{ height: items.length * rowHeight, position: 'relative' }}>
+          {items.slice(first, last).map((item, i) => {
+            const subclass = subclassName(item.class, item.subclass)
+            const source = sourceOf(item)
+            return (
+              <button
+                key={item.id}
+                type="button"
+                role="option"
+                aria-selected={item.id === selectedId}
+                className="item-row"
+                style={{ top: (first + i) * rowHeight, height: rowHeight }}
+                onClick={() => onSelect(item)}
+                {...tooltip.bind(item)}
+              >
+                <span className={`item-row-name q${item.quality}`}>{item.name}</span>
+                <span className="item-row-source">{source.label}</span>
+                <span className="item-row-ilvl" title="Item level">
+                  {item.itemLevel}
+                </span>
+                <span className="item-row-meta">
+                  {inventoryTypeName(item.inventoryType)}
+                  {subclass ? ` · ${subclass}` : ''}
+                  {item.requiredLevel > 1 ? ` · Req ${item.requiredLevel}` : ''}
+                  {item.tag ? ` · ${item.tag.text}` : ''}
+                </span>
+                <span className="item-row-place">{source.detail}</span>
+                <span className="item-row-stats">{statSummary(item)}</span>
+              </button>
+            )
+          })}
+        </div>
       </div>
     </div>
   )

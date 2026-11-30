@@ -63,6 +63,12 @@ describe('filterItems', () => {
     expect(ids(filterItems(all, q({ tag: 'none' })))).toEqual([10012, 3, 2])
   })
 
+  it('sorts by source label, breaking ties by item level', () => {
+    const label = (i: Item) => (i.id === 3 ? 'Boss' : i.id === 10012 ? 'Vendor' : 'Random drop')
+    expect(ids(filterItems(all, q({ sort: 'source', descending: false }), label))).toEqual([3, 2, 4, 10012])
+    expect(ids(filterItems(all, q({ sort: 'source', descending: true }), label))).toEqual([10012, 2, 4, 3])
+  })
+
   it('sorts by a stat or by name', () => {
     expect(ids(filterItems(all, q({ sort: 'strength' })))).toEqual([2, 3, 10012, 4])
     expect(ids(filterItems(all, q({ sort: 'name', descending: false })))).toEqual([10012, 3, 2, 4])

@@ -5,20 +5,31 @@ import type { StatKey } from '../data/schema.ts'
 import { ItemDetail } from '../items/ItemDetail.tsx'
 import { FilterPanel } from './FilterPanel.tsx'
 import { ItemList } from './ItemList.tsx'
-import { filterItems, parseQuery, serializeQuery, type ItemQuery } from './query.ts'
+import { sourceSummary, type SourceSummary } from '../items/sourceSummary.ts'
+import type { Item } from '../data/schema.ts'
+import { defaultDescending, filterItems, parseQuery, serializeQuery, type ItemQuery, type SortKey } from './query.ts'
 
 // On narrow screens the filters start collapsed so the results are visible.
 const startCollapsed = typeof window !== 'undefined' && window.matchMedia('(max-width: 900px)').matches
 
 /** Search, filter and sort the item catalogue. All state lives in the URL, so views can be shared. */
 export function ItemBrowser() {
-  const { items, itemsById, file } = useItemData()
+  const { items, itemsById, file, mapsById } = useItemData()
   const [params, setParams] = useSearchParams()
   const query = useMemo(() => parseQuery(params), [params])
   const selectedId = params.has('item') ? Number(params.get('item')) : undefined
   const selected = selectedId !== undefined ? itemsById.get(selectedId) : undefined
 
-  const results = useMemo(() => filterItems(items, query), [items, query])
+  // Source summaries are computed once per item and shared by the list and the source sort.
+  const sourceOf = useMemo(() => {
+    const cache = new Map<Item, SourceSummary>()
+    return (item: Item) => {
+      let s = cache.get(item)
+      if (!s) cache.set(item, (s = sourceSummary(item, mapsById)))
+      return s
+    }
+  }, [mapsById])
+  const results = useMemo(() => filterItems(items, query, (i) => sourceOf(i).label), [items, query, sourceOf])
   const availableStats = useMemo(() => {
     const counts = new Map<StatKey, number>()
     for (const item of items) for (const k of Object.keys(item.stats) as StatKey[]) counts.set(k, (counts.get(k) ?? 0) + 1)
@@ -49,7 +60,21 @@ export function ItemBrowser() {
         <p className="result-count" aria-live="polite">
           {results.length.toLocaleString()} of {items.length.toLocaleString()} items
         </p>
-        <ItemList items={results} selectedId={selectedId} onSelect={(item) => update(query, item.id)} />
+        <ItemList
+          items={results}
+          selectedId={selectedId}
+          onSelect={(item) => update(query, item.id)}
+          sourceOf={sourceOf}
+          sort={query.sort}
+          descending={query.descending}
+          onSort={(key: SortKey) =>
+            update({
+              ...query,
+              sort: key,
+              descending: key === query.sort ? !query.descending : defaultDescending(key),
+            })
+          }
+        />
       </section>
       {selected && (
         <aside className="browser-detail" aria-label="Selected item">
