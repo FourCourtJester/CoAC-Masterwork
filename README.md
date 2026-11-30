@@ -18,6 +18,9 @@ npm test
 
 ## Item data
 
+**To refresh the data, follow [docs/updating-data.md](docs/updating-data.md).** It covers extracting
+the client DBC files, rebuilding, changing phases, and troubleshooting.
+
 The app reads `public/data/items.json`, generated from the CoA server repository
 ([Conquest-of-AzerothCore/azerothcore-wotlk-coa](https://github.com/Conquest-of-AzerothCore/azerothcore-wotlk-coa)).
 The generated file is committed, so you only need the pipeline to refresh it.
@@ -64,7 +67,7 @@ listed in `reports/unplaced-sources.json` after each extraction.
 
 ### Known gaps
 
-- Crafting comes from recipe items matched to gear by name. Crafts taught by trainers need the
-  client's `Spell.dbc`, which isn't in the server repository.
+- Random suffix rolls ("of the Bear" style) need `RandPropPoints.dbc`; durations and radii in spell
+  text need `SpellDuration.dbc` and `SpellRadius.dbc`. Without them those show as "?".
 - Some raid loot comes from caches filled by C++ when opened (Cache of the Fire Lord, Manastorm
   caches), so the data can't see it.
