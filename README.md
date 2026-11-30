@@ -47,10 +47,24 @@ directly. That data is missing the server's later SQL updates, so don't commit i
   `npm run data:extract -- --phase 2`.
 - `phases`: the phase list, each with an optional `levelCap` (highest required level).
 - `maps`: the phase of each map. Unlisted maps use `defaultPhase`.
-- `sourcePhases`: pins individual sources, for example `"vendor:12785": 2` for a vendor whose
-  location says nothing about when its goods are available.
+- `difficultyPhases`: the earliest phase for Heroic (1), Mythic (2) and Ascended (3) drops.
+- `pvpPhase`: the phase of gear that needs an honor rank.
+- `crafting`: which professions count and the highest skill rank.
+- `vendorLists`: vendor lists that NPC scripts open (marks and token exchanges), with a name,
+  the NPCs that open them, and a phase.
+- `sourcePhases`: pins individual sources, for example `"vendor:12785": 2`.
 - `includeItems` and `excludeItems`: per-item overrides.
 
 An item is included when one of its sources is available in a phase up to `currentPhase`. Quest
-rewards also wait for the quest's required and starting items, so a quest given in a city but
-started by a raid drop lands in the raid's phase.
+rewards also wait for their prerequisite quests and their required and starting items, crafted
+items for their recipe, and items from containers for the container.
+
+Sources the data can't place (vendor lists not in `vendorLists`, creatures with no known map) are
+listed in `reports/unplaced-sources.json` after each extraction.
+
+### Known gaps
+
+- Crafting comes from recipe items matched to gear by name. Crafts taught by trainers need the
+  client's `Spell.dbc`, which isn't in the server repository.
+- Some raid loot comes from caches filled by C++ when opened (Cache of the Fire Lord, Manastorm
+  caches), so the data can't see it.
