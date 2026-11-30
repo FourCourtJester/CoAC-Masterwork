@@ -5,7 +5,7 @@
 import { SLOTS } from '../data/labels.ts'
 import { SPELL_STAT_KEYS, STAT_KEYS, type Item, type SourceType, type StatKey } from '../data/schema.ts'
 
-export type SortKey = 'itemLevel' | 'name' | 'requiredLevel' | 'quality' | 'dps' | StatKey
+export type SortKey = 'itemLevel' | 'name' | 'requiredLevel' | 'quality' | 'dps' | 'source' | StatKey
 
 export interface ItemQuery {
   search: string
@@ -43,7 +43,12 @@ export const DEFAULT_QUERY: ItemQuery = {
 }
 
 const STAT_KEY_SET = new Set<string>([...Object.values(STAT_KEYS), ...SPELL_STAT_KEYS])
-const SORT_KEYS = new Set<string>(['itemLevel', 'name', 'requiredLevel', 'quality', 'dps', ...STAT_KEY_SET])
+const SORT_KEYS = new Set<string>(['itemLevel', 'name', 'requiredLevel', 'quality', 'dps', 'source', ...STAT_KEY_SET])
+
+/** Sorts where low-to-high reads naturally (A to Z) start ascending; numbers start high to low. */
+export function defaultDescending(key: SortKey): boolean {
+  return key !== 'name' && key !== 'source'
+}
 const SOURCE_TYPES = new Set<string>(['drop', 'object', 'vendor', 'quest', 'container', 'crafted'])
 
 function optionalNumber(value: string | null): number | undefined {
@@ -106,10 +111,12 @@ export function dps(item: Item): number {
   return avg / (item.delay / 1000)
 }
 
-function sortValue(item: Item, key: SortKey): number | string {
+function sortValue(item: Item, key: SortKey, sourceLabel: (item: Item) => string): number | string {
   switch (key) {
     case 'name':
       return item.name.toLowerCase()
+    case 'source':
+      return sourceLabel(item).toLowerCase()
     case 'itemLevel':
       return item.itemLevel
     case 'requiredLevel':
@@ -123,7 +130,11 @@ function sortValue(item: Item, key: SortKey): number | string {
   }
 }
 
-export function filterItems(items: Item[], query: ItemQuery): Item[] {
+/**
+ * Filters and sorts. `sourceLabel` gives the text the "source" sort orders by (the list's source
+ * column); without it that sort keeps item level order.
+ */
+export function filterItems(items: Item[], query: ItemQuery, sourceLabel: (item: Item) => string = () => ''): Item[] {
   const search = query.search.trim().toLowerCase()
   const searchId = /^\d+$/.test(search) ? Number(search) : undefined
   const slotTypes = query.slot ? new Set(SLOTS.find((s) => s.key === query.slot)?.inventoryTypes ?? []) : undefined
@@ -154,9 +165,15 @@ export function filterItems(items: Item[], query: ItemQuery): Item[] {
   })
 
   const dir = query.descending ? -1 : 1
+  const labels = new Map<Item, string | number>()
+  const value = (item: Item) => {
+    let v = labels.get(item)
+    if (v === undefined) labels.set(item, (v = sortValue(item, query.sort, sourceLabel)))
+    return v
+  }
   return result.sort((a, b) => {
-    const va = sortValue(a, query.sort)
-    const vb = sortValue(b, query.sort)
+    const va = value(a)
+    const vb = value(b)
     if (va < vb) return -dir
     if (va > vb) return dir
     // Stable, predictable tie-break: higher item level first, then name.

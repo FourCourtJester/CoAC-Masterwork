@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { ARMOR_SUBCLASSES, DIFFICULTY_LABELS, SLOTS, SOURCE_TYPE_LABELS, WEAPON_SUBCLASSES } from '../data/labels.ts'
 import { QUALITY_NAMES, STAT_LABELS, type MapInfo, type SourceType, type StatKey } from '../data/schema.ts'
-import { DEFAULT_QUERY, type ItemQuery, type SortKey } from './query.ts'
+import { DEFAULT_QUERY, defaultDescending, type ItemQuery, type SortKey } from './query.ts'
 
 interface Props {
   query: ItemQuery
@@ -227,11 +227,18 @@ export function FilterPanel({ query, maps, availableStats, tags, onChange }: Pro
       <div className="field-row">
         <label className="field">
           <span>Sort by</span>
-          <select value={query.sort} onChange={(e) => set('sort', e.target.value as SortKey)}>
+          <select
+            value={query.sort}
+            onChange={(e) => {
+              const sort = e.target.value as SortKey
+              onChange({ ...query, sort, descending: defaultDescending(sort) })
+            }}
+          >
             <option value="itemLevel">Item level</option>
             <option value="requiredLevel">Required level</option>
             <option value="quality">Quality</option>
             <option value="name">Name</option>
+            <option value="source">Source</option>
             <option value="dps">Weapon DPS</option>
             <optgroup label="Stat">
               {availableStats.map((s) => (

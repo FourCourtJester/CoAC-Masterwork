@@ -1,6 +1,7 @@
 import { createHashRouter, Link, Outlet, RouterProvider, useParams } from 'react-router'
 import { ItemBrowser } from './browser/ItemBrowser.tsx'
 import { ItemDataProvider, RequireItemData, useItemData, useItemDataState } from './data/ItemDataContext.tsx'
+import { HoverTooltipProvider } from './items/HoverTooltip.tsx'
 import { ItemDetail } from './items/ItemDetail.tsx'
 
 function Layout() {
@@ -20,7 +21,9 @@ function Layout() {
       </header>
       <main className="app-main">
         <RequireItemData>
-          <Outlet />
+          <HoverTooltipProvider>
+            <Outlet />
+          </HoverTooltipProvider>
         </RequireItemData>
       </main>
     </div>

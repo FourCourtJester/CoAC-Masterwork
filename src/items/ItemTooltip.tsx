@@ -6,21 +6,21 @@ import {
   SPELL_TRIGGER_LABELS,
   subclassName,
 } from '../data/labels.ts'
-import { RESISTANCES, type Item, type StatKey } from '../data/schema.ts'
+import type { Item } from '../data/schema.ts'
+import { statLines } from '../data/statOrder.ts'
 import { GameText } from './GameText.tsx'
 import { dps } from '../browser/query.ts'
 import { useItemData } from '../data/ItemDataContext.tsx'
-import { equipText, PRIMARY_STATS } from './statText.ts'
-
-const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+import { equipText, statLineText } from './statText.ts'
 
 /** An in-game style tooltip for an item. */
 export function ItemTooltip({ item }: { item: Item }) {
   const { file, itemsById } = useItemData()
   const set = item.itemSet ? file.itemSets[item.itemSet] : undefined
-  const stats = Object.entries(item.stats) as [StatKey, number][]
-  const primary = stats.filter(([k]) => PRIMARY_STATS.includes(k))
-  const secondary = stats.filter(([k]) => !PRIMARY_STATS.includes(k))
+  // Core stats and resistances are white lines above Item Level; green stats are "Equip:" lines.
+  const lines = statLines(item.stats, item.resistances)
+  const white = lines.filter((l) => l.kind !== 'green')
+  const green = lines.flatMap((l) => (l.kind === 'green' ? [l] : []))
   const subclass = subclassName(item.class, item.subclass)
 
   return (
@@ -45,19 +45,9 @@ export function ItemTooltip({ item }: { item: Item }) {
       {item.damage?.length ? <div>({dps(item).toFixed(1)} damage per second)</div> : null}
       {item.armor ? <div>{item.armor} Armor</div> : null}
       {item.block ? <div>{item.block} Block</div> : null}
-      {primary.map(([k, v]) => (
-        <div key={k}>
-          {v > 0 ? '+' : ''}
-          {v} {capitalize(k)}
-        </div>
+      {white.map((line) => (
+        <div key={line.kind === 'resistance' ? line.school : line.stat}>{statLineText(line)}</div>
       ))}
-      {RESISTANCES.map((r) =>
-        item.resistances?.[r] ? (
-          <div key={r}>
-            +{item.resistances[r]} {capitalize(r)} Resistance
-          </div>
-        ) : null,
-      )}
       {item.randomEnchant && <div className="tooltip-green">&lt;Random enchantment&gt;</div>}
       {item.sockets?.map((color, i) => (
         <div key={i} className="tooltip-muted">
@@ -71,9 +61,9 @@ export function ItemTooltip({ item }: { item: Item }) {
       ) : null}
       {item.requiredLevel > 1 && <div>Requires Level {item.requiredLevel}</div>}
       <div className="tooltip-ilvl">Item Level {item.itemLevel}</div>
-      {secondary.map(([k, v]) => (
-        <div key={k} className="tooltip-green">
-          Equip: {equipText(k, v)}
+      {green.map((line) => (
+        <div key={line.stat} className="tooltip-green">
+          Equip: {equipText(line.stat, line.value)}
         </div>
       ))}
       {item.spells?.map((s) => (
