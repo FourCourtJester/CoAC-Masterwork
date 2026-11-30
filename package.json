@@ -10,7 +10,11 @@
     "typecheck": "tsc -b",
     "test": "vitest run",
     "data:fetch": "tsx scripts/fetch-data.ts",
-    "data:extract": "tsx scripts/extract/main.ts"
+    "data:build-db": "tsx scripts/build-db.ts",
+    "data:build-db:docker": "docker compose up -d --wait mysql && tsx scripts/build-db.ts --mysql \"docker exec -i coa-bis-mysql mysql -uroot\" --mysqldump \"docker exec -i coa-bis-mysql mysqldump -uroot\"",
+    "data:docker": "npm run data:fetch && npm run data:build-db:docker && npm run data:extract",
+    "data:extract": "tsx scripts/extract/main.ts",
+    "data": "npm run data:fetch && npm run data:build-db && npm run data:extract"
   },
   "dependencies": {
     "react": "^19.3.1",

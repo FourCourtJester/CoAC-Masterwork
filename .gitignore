@@ -8,3 +8,4 @@ data/*.zip
 data/*.sql
 data/baseline.json
 data/cache/
+data/server/
