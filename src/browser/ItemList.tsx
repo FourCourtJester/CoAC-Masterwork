@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { inventoryTypeName, subclassName } from '../data/labels.ts'
 import type { Item, StatKey } from '../data/schema.ts'
+import { useItemTooltip } from '../items/HoverTooltip.tsx'
 import { STAT_SHORT } from '../items/statText.ts'
 
 const ROW_HEIGHT = 52
@@ -28,6 +29,7 @@ export function ItemList({ items, selectedId, onSelect }: Props) {
   const scroller = useRef<HTMLDivElement>(null)
   const [scrollTop, setScrollTop] = useState(0)
   const [height, setHeight] = useState(600)
+  const tooltip = useItemTooltip()
 
   useEffect(() => {
     const el = scroller.current
@@ -41,7 +43,8 @@ export function ItemList({ items, selectedId, onSelect }: Props) {
   useEffect(() => {
     scroller.current?.scrollTo({ top: 0 })
     setScrollTop(0)
-  }, [items])
+    tooltip.hide()
+  }, [items, tooltip])
 
   const first = Math.max(0, Math.floor(scrollTop / ROW_HEIGHT) - OVERSCAN)
   const last = Math.min(items.length, Math.ceil((scrollTop + height) / ROW_HEIGHT) + OVERSCAN)
@@ -52,7 +55,11 @@ export function ItemList({ items, selectedId, onSelect }: Props) {
       className="item-list"
       role="listbox"
       aria-label="Items"
-      onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
+      onScroll={(e) => {
+        setScrollTop(e.currentTarget.scrollTop)
+        // Rows move under a still cursor while scrolling; hide rather than show the wrong item.
+        tooltip.hide()
+      }}
     >
       <div style={{ height: items.length * ROW_HEIGHT, position: 'relative' }}>
         {items.slice(first, last).map((item, i) => {
@@ -66,6 +73,7 @@ export function ItemList({ items, selectedId, onSelect }: Props) {
               className="item-row"
               style={{ top: (first + i) * ROW_HEIGHT, height: ROW_HEIGHT }}
               onClick={() => onSelect(item)}
+              {...tooltip.bind(item)}
             >
               <span className={`item-row-name q${item.quality}`}>{item.name}</span>
               <span className="item-row-ilvl" title="Item level">
