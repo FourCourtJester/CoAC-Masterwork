@@ -6,4 +6,5 @@ dist/
 # Raw server data: large, fetched on demand (npm run data:fetch)
 data/*.zip
 data/*.sql
+data/baseline.json
 data/cache/
