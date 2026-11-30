@@ -14,6 +14,7 @@
     "data:build-db:docker": "docker compose up -d --wait mysql && tsx scripts/build-db.ts --mysql \"docker exec -i coa-bis-mysql mysql -uroot\" --mysqldump \"docker exec -i coa-bis-mysql mysqldump -uroot\"",
     "data:docker": "npm run data:fetch && npm run data:build-db:docker && npm run data:extract",
     "data:extract": "tsx scripts/extract/main.ts",
+    "data:dbc": "tsx scripts/extract-dbc.ts",
     "data:check-dbc": "tsx scripts/check-dbc.ts",
     "data": "npm run data:fetch && npm run data:build-db && npm run data:extract"
   },
@@ -28,6 +29,7 @@
     "@types/react-dom": "^19.3.0",
     "@types/yauzl": "^3.4.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "@wowserhq/stormjs": "^0.4.1",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vite": "^8.4.0",
