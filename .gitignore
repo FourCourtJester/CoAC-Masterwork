@@ -7,6 +7,8 @@ dist/
 data/*.zip
 data/*.sql
 data/baseline.json
+# Your machine's settings for npm run update (client path)
+data/local.json
 data/cache/
 data/server/
 

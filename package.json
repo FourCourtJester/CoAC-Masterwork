@@ -9,6 +9,7 @@
     "preview": "node node_modules/vite/bin/vite.js preview",
     "typecheck": "node node_modules/typescript/bin/tsc -b",
     "test": "node node_modules/vitest/vitest.mjs run",
+    "update": "node --import tsx scripts/update.ts",
     "data:fetch": "node --import tsx scripts/fetch-data.ts",
     "data:build-db": "node --import tsx scripts/build-db.ts",
     "data:build-db:docker": "docker compose up -d --wait mysql && node --import tsx scripts/build-db.ts --mysql \"docker exec -i coa-bis-mysql mysql -uroot\" --mysqldump \"docker exec -i coa-bis-mysql mysqldump -uroot\"",

@@ -18,7 +18,7 @@ npm test
 
 ## Item data
 
-**To refresh the data, follow [docs/updating-data.md](docs/updating-data.md).** It covers extracting
+**To refresh the data, run `npm run update` (details in [docs/updating-data.md](docs/updating-data.md)).** It covers extracting
 the client DBC files, rebuilding, changing phases, and troubleshooting.
 
 The app reads `public/data/items.json`, generated from the CoA server repository

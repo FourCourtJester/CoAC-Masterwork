@@ -13,6 +13,7 @@ function file(dataVersion: string): ItemDataFile {
     spells: {},
     enchantments: {},
     randomEnchants: {},
+    randomSuffixes: {},
     itemSets: {},
   }
 }
