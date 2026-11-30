@@ -1,0 +1,9 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.DS_Store
+
+# Raw server data: large, fetched on demand (npm run data:fetch)
+data/*.zip
+data/*.sql
+data/cache/

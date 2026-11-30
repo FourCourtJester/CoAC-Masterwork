@@ -1,0 +1,126 @@
+# CoA Gear Planner: Project Plan
+
+A static single-page app for Conquest of Azeroth (CoA) characters: class and race selection, talents, gear slots, an item browser, an enchant browser, stat weights, and a stat summary. Based on the feature set of the BisBeard mirror (bisbeard-coa.pages.dev), rebuilt from data we extract ourselves.
+
+## Goals
+
+- Item browser with search and filters (slot, quality, stats, source, item level)
+- Gear slots where the user equips items and sees their effect on stats
+- Enchant browser filtered by slot and item type
+- User-editable stat weights, with a score per item (weighted sum of its stats)
+- Stat summary that totals base stats, gear, and enchants
+- Class and race pickers
+- Talent trees, applied to stats once the data supports it (phase 4)
+
+## Non-goals (for now)
+
+- Accounts, server-side storage, or sharing. Everything lives in the browser.
+- Live sync with the server or any third-party API.
+- Full talent-effect modeling in the first release.
+
+## Data source
+
+All data comes from the CoA AzerothCore fork: https://github.com/Conquest-of-AzerothCore/azerothcore-wotlk-coa
+
+The world database ships as `data/coa-world/coa-world-20260912.zip` (93 MB). It contains one SQL dump per table. `data/coa-world/baseline.json` lists the tables and their checksums, which we can use to verify the dump.
+
+Relevant tables in the zip:
+
+| Purpose | Tables |
+|---|---|
+| Item stats, slot, quality, level, class | `item_template` (138 columns, about 562k rows) |
+| Stat IDs | Enum in `src/server/game/Entities/Item/ItemTemplate.h` (5 = intellect, 6 = spirit, 7 = stamina) |
+| Set bonuses | `itemset_dbc`, `item_set_names`, `item_set_names_locale` |
+| Enchants | `spellitemenchantment_dbc`, `item_enchantment_template` |
+| Talents | `talent_dbc`, `talenttab_dbc`, `spell_dbc` (234 columns) |
+| Classes and races | `chrclasses_dbc`, `chrraces_dbc`, `ascension_custom_class`, `ascension_custom_class_race`, `ascension_custom_class_spell` |
+| Drop sources | `creature_loot_template`, `gameobject_loot_template`, `reference_loot_template`, `item_loot_template`, and others |
+| CoA-specific items | `item_template_ascension_compat` (not yet checked) |
+
+### Verified
+
+- Parsing `item_template` from the dump works. Item 10012 (Crown of Prophecy) matches the BisBeard record: item level 65, required level 60, quality 4, slot 1, intellect 18, spirit 19.
+- The `stat_type` enum values match the source code.
+
+### Not yet verified
+
+- Which rows are CoA-specific versus base game content.
+- How BisBeard assigns its source categories (raid, dungeon, PvP, and so on). Likely from the loot tables, but unconfirmed.
+- How talent effects translate to stats. Requires `spell_dbc` and `talent_dbc`.
+
+## Architecture
+
+```
+data/           raw inputs (zip reference, or extracted SQL, gitignored if large)
+scripts/        extraction: SQL dump -> JSON
+public/data/    generated JSON, one file per phase and category
+src/            SPA (framework TBD)
+```
+
+- Static site with no backend
+- Generated JSON is the only data source the app reads
+- Items cached in IndexedDB, keyed by a data version hash, to avoid re-downloading the catalogue. BisBeard uses the same approach.
+- Stat weights and gear saved to localStorage or a URL parameter
+
+Open decision: framework (plain TypeScript with Vite, or React). Recommend Vite plus React for the component-heavy UI.
+
+## Extraction pipeline (phase 1)
+
+1. Read the zip and stream each table's SQL.
+2. Parse `INSERT INTO` tuples (handle escaped and quoted strings).
+3. Map `stat_type1..10` / `stat_value1..10` to named stats.
+4. Map `itemset` to set names and bonuses.
+5. Write JSON with a stable schema and a version hash.
+
+Parsing `item_template` took under a minute in a quick test, so the pipeline is fast enough to rerun on every data update.
+
+## Phases
+
+### Phase 1: Item data
+- Extraction script with tests against known items
+- Item JSON output, one file per phase and category
+- Verify a sample of items against the in-game tooltip
+
+### Phase 2: Item browser (read-only)
+- Search, filters, sorting
+- Item detail view
+- IndexedDB caching with version hash
+
+### Phase 3: Gear planner, no talents
+- Class and race pickers
+- Gear slots and equip/unequip
+- Enchant browser
+- Stat weights and item scoring
+- Stat summary
+
+### Phase 4: Talents
+- Extract talent and spell data
+- Model the stat effects of the simplest talents first
+- Expand coverage and test against in-game stats
+
+## Testing
+
+- Extraction: known-item checks (for example, Crown of Prophecy), row counts, schema checks
+- Scoring: unit tests for the weighted-sum math
+- UI: spot-check against the in-game character sheet where possible
+
+## Open questions
+
+1. Is the item browser meant to cover all of `item_template` or only CoA-relevant items?
+2. Which phases or content tiers should the first release include?
+3. Do we keep the CoA-only scope, or support other realms later? BisBeard supports six realms.
+4. Licensing: the repo is GPL-2.0. Confirm that publishing extracted data is acceptable, and whether to credit the source repo.
+5. Should the tool be affiliated with or named after BisBeard? Recommend a distinct name.
+
+## Repo setup
+
+```
+coa-gear-planner/
+  PLAN.md          this file
+  README.md        user-facing description (write after phase 2)
+  scripts/         extraction
+  public/data/     generated JSON
+  src/             app
+```
+
+Do not commit the 93 MB zip or the 208 MB extracted SQL. Generate the JSON in the repo and commit only the output, or fetch the zip in CI.
