@@ -1,18 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { inventoryTypeName, subclassName } from '../data/labels.ts'
-import type { Item, StatKey } from '../data/schema.ts'
+import type { Item } from '../data/schema.ts'
 import { useItemTooltip } from '../items/HoverTooltip.tsx'
-import { STAT_SHORT } from '../items/statText.ts'
+import { statLineShort } from '../items/statText.ts'
+import { statLines } from '../data/statOrder.ts'
 
 const ROW_HEIGHT = 52
 const OVERSCAN = 8
 
+/** The item's stats in display order: core, resistances, green. Long lists are cut off by CSS. */
 function statSummary(item: Item): string {
-  return (Object.entries(item.stats) as [StatKey, number][])
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 4)
-    .map(([k, v]) => `${v} ${STAT_SHORT[k] ?? k}`)
-    .join(' · ')
+  return statLines(item.stats, item.resistances).map(statLineShort).join(' · ')
 }
 
 interface Props {

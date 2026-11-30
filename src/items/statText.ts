@@ -1,7 +1,21 @@
 import { STAT_LABELS, type StatKey } from '../data/schema.ts'
+import type { StatLine } from '../data/statOrder.ts'
 
-/** Stats the tooltip shows as plain "+N Stat" lines; everything else is an "Equip:" line. */
-export const PRIMARY_STATS: StatKey[] = ['strength', 'agility', 'stamina', 'intellect', 'spirit', 'health', 'mana']
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+
+/** "+23 Strength", "+18 Fire Resistance", "+12 Hit Rating". */
+export function statLineText(line: StatLine): string {
+  const sign = line.value > 0 ? '+' : ''
+  if (line.kind === 'resistance') return `${sign}${line.value} ${capitalize(line.school)} Resistance`
+  return `${sign}${line.value} ${STAT_LABELS[line.stat]}`
+}
+
+/** "23 Str", "18 Fire Res", "12 Hit": for compact summaries. */
+export function statLineShort(line: StatLine): string {
+  if (line.kind === 'resistance') return `${line.value} ${capitalize(line.school)} Res`
+  return `${line.value} ${STAT_SHORT[line.stat] ?? STAT_LABELS[line.stat]}`
+}
+
 
 const EQUIP_TEXT: Partial<Record<StatKey, (n: number) => string>> = {
   hitRating: (n) => `Improves hit rating by ${n}.`,

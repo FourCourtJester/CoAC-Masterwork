@@ -1,6 +1,8 @@
 import { useItemData } from '../data/ItemDataContext.tsx'
 import { rollStats } from '../data/randomEnchant.ts'
-import { STAT_LABELS, type Item, type StatKey } from '../data/schema.ts'
+import type { Item, RandomEnchantOption, Resistance } from '../data/schema.ts'
+import { statLines } from '../data/statOrder.ts'
+import { statLineText } from './statText.ts'
 import { GameText } from './GameText.tsx'
 import { ItemTooltip } from './ItemTooltip.tsx'
 import { SourceList } from './SourceList.tsx'
@@ -26,13 +28,7 @@ export function ItemDetail({ item }: { item: Item }) {
                 </span>
                 <span className="roll-chance">{r.chance < 1 ? r.chance.toFixed(2) : r.chance.toFixed(1)}%</span>
                 <span className="roll-effect">
-                  {random?.kind === 'suffix' ? (
-                    (Object.entries(rollStats(r, file.enchantments, random.factor)) as [StatKey, number][])
-                      .map(([k, v]) => `+${v} ${STAT_LABELS[k]}`)
-                      .join(', ') || 'Values unknown for this item'
-                  ) : (
-                    r.enchantments.map((e) => <GameText key={e} text={file.enchantments[e]?.text ?? `enchantment ${e}`} />)
-                  )}
+                  <RollEffect option={r} factor={random?.kind === 'suffix' ? random.factor : undefined} />
                 </span>
               </li>
             ))}
@@ -46,5 +42,37 @@ export function ItemDetail({ item }: { item: Item }) {
       <SourceList sources={item.sources} mapsById={mapsById} />
       <p className="muted small">Item ID {item.id}</p>
     </article>
+  )
+}
+
+/**
+ * What one random roll gives, in the standard stat order. Uses the enchantments' structured stats
+ * where they exist, and their game text for anything else (equip spells).
+ */
+function RollEffect({ option, factor }: { option: RandomEnchantOption; factor?: number }) {
+  const { file } = useItemData()
+  const stats = rollStats(option, file.enchantments, factor)
+  const resistances: Partial<Record<Resistance, number>> = {}
+  const textOnly: string[] = []
+  for (const id of option.enchantments) {
+    const ench = file.enchantments[id]
+    if (!ench) continue
+    for (const [school, v] of Object.entries(ench.resistances ?? {}) as [Resistance, number][]) {
+      resistances[school] = (resistances[school] ?? 0) + v
+    }
+    if (!ench.stats && !ench.resistances) textOnly.push(ench.text)
+  }
+  const lines = statLines(stats, resistances)
+  if (!lines.length && !textOnly.length) return <>{factor === undefined ? 'Unknown effect' : 'Values unknown for this item'}</>
+  return (
+    <>
+      {lines.map(statLineText).join(', ')}
+      {textOnly.map((t, i) => (
+        <span key={i}>
+          {(lines.length || i) > 0 && ', '}
+          <GameText text={t} />
+        </span>
+      ))}
+    </>
   )
 }
