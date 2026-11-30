@@ -1,18 +1,26 @@
+import { Fragment } from 'react'
 import { parseColorCodes } from '../data/gameText.ts'
 
-/** Renders game text, honouring |c colour codes. */
+/** Renders game text, honouring |c colour codes (which can span lines) and line breaks. */
 export function GameText({ text }: { text: string }) {
   return (
     <>
-      {parseColorCodes(text).map((segment, i) =>
-        segment.color ? (
+      {parseColorCodes(text).map((segment, i) => {
+        const lines = segment.text.split(/\r?\n/)
+        const content = lines.map((line, n) => (
+          <Fragment key={n}>
+            {n > 0 && <br />}
+            {line}
+          </Fragment>
+        ))
+        return segment.color ? (
           <span key={i} style={{ color: segment.color }}>
-            {segment.text}
+            {content}
           </span>
         ) : (
-          <span key={i}>{segment.text}</span>
-        ),
-      )}
+          <Fragment key={i}>{content}</Fragment>
+        )
+      })}
     </>
   )
 }

@@ -9,12 +9,15 @@ import {
 import { RESISTANCES, type Item, type StatKey } from '../data/schema.ts'
 import { GameText } from './GameText.tsx'
 import { dps } from '../browser/query.ts'
+import { useItemData } from '../data/ItemDataContext.tsx'
 import { equipText, PRIMARY_STATS } from './statText.ts'
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
 /** An in-game style tooltip for an item. */
 export function ItemTooltip({ item }: { item: Item }) {
+  const { file, itemsById } = useItemData()
+  const set = item.itemSet ? file.itemSets[item.itemSet] : undefined
   const stats = Object.entries(item.stats) as [StatKey, number][]
   const primary = stats.filter(([k]) => PRIMARY_STATS.includes(k))
   const secondary = stats.filter(([k]) => !PRIMARY_STATS.includes(k))
@@ -61,7 +64,11 @@ export function ItemTooltip({ item }: { item: Item }) {
           {SOCKET_LABELS[color] ?? 'Socket'}
         </div>
       ))}
-      {item.socketBonus ? <div className="tooltip-muted">Socket Bonus: enchantment {item.socketBonus}</div> : null}
+      {item.socketBonus ? (
+        <div className="tooltip-muted">
+          Socket Bonus: <GameText text={file.enchantments[item.socketBonus]?.text ?? `enchantment ${item.socketBonus}`} />
+        </div>
+      ) : null}
       {item.requiredLevel > 1 && <div>Requires Level {item.requiredLevel}</div>}
       <div className="tooltip-ilvl">Item Level {item.itemLevel}</div>
       {secondary.map(([k, v]) => (
@@ -71,10 +78,28 @@ export function ItemTooltip({ item }: { item: Item }) {
       ))}
       {item.spells?.map((s) => (
         <div key={`${s.trigger}:${s.id}`} className="tooltip-green">
-          {SPELL_TRIGGER_LABELS[s.trigger] ?? 'Effect'}: <span className="tooltip-muted">spell {s.id}</span>
+          {SPELL_TRIGGER_LABELS[s.trigger] ?? 'Effect'}:{' '}
+          {file.spells[s.id] ? <GameText text={file.spells[s.id]!} /> : <span className="tooltip-muted">spell {s.id}</span>}
         </div>
       ))}
       {item.scalingStatDistribution ? <div className="tooltip-muted">Stats scale with level</div> : null}
+      {set && (
+        <div className="tooltip-set">
+          <div className="tooltip-desc">
+            {set.name} (0/{set.items.length})
+          </div>
+          {set.items.map((id) => (
+            <div key={id} className="tooltip-muted tooltip-indent">
+              {itemsById.get(id)?.name ?? `Item ${id}`}
+            </div>
+          ))}
+          {set.bonuses.map((b) => (
+            <div key={b.pieces} className="tooltip-muted">
+              ({b.pieces}) Set: {file.spells[b.spell] ? <GameText text={file.spells[b.spell]!} /> : `spell ${b.spell}`}
+            </div>
+          ))}
+        </div>
+      )}
       {item.description && (
         <div className="tooltip-desc">
           "<GameText text={item.description} />"

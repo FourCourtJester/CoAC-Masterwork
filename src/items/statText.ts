@@ -24,6 +24,8 @@ const EQUIP_TEXT: Partial<Record<StatKey, (n: number) => string>> = {
   spellPenetration: (n) => `Increases spell penetration by ${n}.`,
   armorPenetrationRating: (n) => `Increases armor penetration rating by ${n}.`,
   resilienceRating: (n) => `Improves your resilience rating by ${n}.`,
+  pvePower: (n) => `Increases PvE Power by ${n}.`,
+  pvpPower: (n) => `Increases PvP Power by ${n}.`,
 }
 
 export function equipText(stat: StatKey, value: number): string {
@@ -56,4 +58,6 @@ export const STAT_SHORT: Partial<Record<StatKey, string>> = {
   spellPenetration: 'SpPen',
   armorPenetrationRating: 'ArPen',
   resilienceRating: 'Resil',
+  pvePower: 'PvE',
+  pvpPower: 'PvP',
 }

@@ -391,7 +391,58 @@ fieldset.field-row > legend {
   font-size: 0.85em;
 }
 
+.tooltip-set {
+  margin-top: 8px;
+}
+
+.tooltip-indent {
+  padding-left: 12px;
+}
+
 /* ---------- Item detail ---------- */
+
+.rolls {
+  margin-top: 12px;
+}
+
+.rolls > summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 6px 0;
+}
+
+.rolls ul {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 360px;
+  overflow-y: auto;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rolls li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 8px;
+  padding: 6px 10px;
+  background: var(--surface-2);
+  border-radius: 6px;
+  font-size: 0.9em;
+}
+
+.roll-suffix {
+  font-weight: 600;
+}
+
+.roll-chance {
+  color: var(--muted);
+}
+
+.roll-effect {
+  grid-column: 1 / -1;
+}
 
 .item-detail h3 {
   margin: 16px 0 8px;

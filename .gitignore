@@ -9,3 +9,6 @@ data/*.sql
 data/baseline.json
 data/cache/
 data/server/
+
+# Client DBC files: game client data, never committed
+data/dbc/

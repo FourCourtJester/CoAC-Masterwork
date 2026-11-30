@@ -10,6 +10,10 @@ function file(dataVersion: string): ItemDataFile {
     phase: 1,
     maps: [],
     items: [],
+    spells: {},
+    enchantments: {},
+    randomEnchants: {},
+    itemSets: {},
   }
 }
 

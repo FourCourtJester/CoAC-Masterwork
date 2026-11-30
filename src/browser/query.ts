@@ -3,7 +3,7 @@
  * the item list. Kept free of React so it can be tested directly.
  */
 import { SLOTS } from '../data/labels.ts'
-import { STAT_KEYS, type Item, type SourceType, type StatKey } from '../data/schema.ts'
+import { SPELL_STAT_KEYS, STAT_KEYS, type Item, type SourceType, type StatKey } from '../data/schema.ts'
 
 export type SortKey = 'itemLevel' | 'name' | 'requiredLevel' | 'quality' | 'dps' | StatKey
 
@@ -42,7 +42,7 @@ export const DEFAULT_QUERY: ItemQuery = {
   descending: true,
 }
 
-const STAT_KEY_SET = new Set<string>(Object.values(STAT_KEYS))
+const STAT_KEY_SET = new Set<string>([...Object.values(STAT_KEYS), ...SPELL_STAT_KEYS])
 const SORT_KEYS = new Set<string>(['itemLevel', 'name', 'requiredLevel', 'quality', 'dps', ...STAT_KEY_SET])
 const SOURCE_TYPES = new Set<string>(['drop', 'object', 'vendor', 'quest', 'container', 'crafted'])
 
