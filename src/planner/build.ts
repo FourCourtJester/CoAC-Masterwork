@@ -42,6 +42,7 @@ const TWO_HAND = 17
 export interface Build {
   classId?: number
   raceId?: number
+  specId?: number
   /** Item ID in each slot, by slot key. */
   gear: Record<string, number>
 }
@@ -61,13 +62,20 @@ export function parseBuild(params: URLSearchParams): Build {
   }
   const classId = id(params.get('c'))
   const raceId = id(params.get('r'))
-  return { ...(classId !== undefined && { classId }), ...(raceId !== undefined && { raceId }), gear }
+  const specId = id(params.get('s'))
+  return {
+    ...(classId !== undefined && { classId }),
+    ...(raceId !== undefined && { raceId }),
+    ...(specId !== undefined && { specId }),
+    gear,
+  }
 }
 
 export function serializeBuild(build: Build): URLSearchParams {
   const p = new URLSearchParams()
   if (build.classId !== undefined) p.set('c', String(build.classId))
   if (build.raceId !== undefined) p.set('r', String(build.raceId))
+  if (build.specId !== undefined) p.set('s', String(build.specId))
   for (const slot of GEAR_SLOTS) {
     const item = build.gear[slot.key]
     if (item !== undefined) p.set(slot.key, String(item))
@@ -76,7 +84,12 @@ export function serializeBuild(build: Build): URLSearchParams {
 }
 
 export function isEmptyBuild(build: Build): boolean {
-  return build.classId === undefined && build.raceId === undefined && Object.keys(build.gear).length === 0
+  return (
+    build.classId === undefined &&
+    build.raceId === undefined &&
+    build.specId === undefined &&
+    Object.keys(build.gear).length === 0
+  )
 }
 
 /**

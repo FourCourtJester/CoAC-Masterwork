@@ -19,14 +19,14 @@ interface Props {
 
 /**
  * Picks an item for one gear slot: the items that fit the slot and that the class and race may use,
- * searchable and sortable like the item browser. Floats over the page like the browser's item panel.
+ * searchable and sortable like the item browser. Shown in the middle of the character sheet, in
+ * place of the stats.
  */
 export function SlotPicker({ slot, items, classId, raceId, equippedId, sourceOf, onPick, onClose }: Props) {
   const [search, setSearch] = useState('')
   const [armorType, setArmorType] = useState('')
   const [sort, setSort] = useState<SortKey>('itemLevel')
   const [descending, setDescending] = useState(true)
-  const panel = useRef<HTMLElement>(null)
 
   const fitting = useMemo(() => {
     const types = new Set(slot.inventoryTypes)
@@ -39,29 +39,21 @@ export function SlotPicker({ slot, items, classId, raceId, equippedId, sourceOf,
     [fitting, search, armorType, sort, descending, sourceOf],
   )
 
-  // Esc or a click outside closes the picker, as with the item panel.
+  // Esc goes back to the stats.
   const closeRef = useRef(onClose)
   closeRef.current = onClose
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closeRef.current()
-    const onPointer = (e: PointerEvent) => {
-      const target = e.target as Element | null
-      if (target && !panel.current?.contains(target) && !target.closest('.gear-slot')) closeRef.current()
-    }
     document.addEventListener('keydown', onKey)
-    document.addEventListener('pointerdown', onPointer)
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      document.removeEventListener('pointerdown', onPointer)
-    }
+    return () => document.removeEventListener('keydown', onKey)
   }, [])
 
   return (
-    <aside ref={panel} className="slot-picker" aria-label={`Choose ${slot.label}`}>
+    <section className="slot-picker" aria-label={`Choose ${slot.label}`}>
       <header className="slot-picker-head">
         <h2>{slot.label}</h2>
-        <button type="button" className="close" aria-label="Close" onClick={onClose}>
-          ×
+        <button type="button" className="button-secondary" onClick={onClose}>
+          Back to stats
         </button>
       </header>
       <div className="slot-picker-filters">
@@ -102,6 +94,6 @@ export function SlotPicker({ slot, items, classId, raceId, equippedId, sourceOf,
           setSort(key)
         }}
       />
-    </aside>
+    </section>
   )
 }

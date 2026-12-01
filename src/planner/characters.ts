@@ -1,0 +1,89 @@
+/**
+ * Saved characters: each has a name, class, race, spec and gear. The list and the character last
+ * shown are kept in the browser's local storage, so the planner reopens on it.
+ */
+import type { Build } from './build.ts'
+
+export interface Character {
+  id: string
+  name: string
+  classId: number
+  raceId: number
+  specId?: number
+  /** Item ID in each gear slot, by slot key. */
+  gear: Record<string, number>
+}
+
+export interface Roster {
+  characters: Character[]
+  /** The character shown; the first one when unset or gone. */
+  activeId?: string
+}
+
+const KEY = 'coa-characters'
+
+export const EMPTY_ROSTER: Roster = { characters: [] }
+
+export function newCharacterId(): string {
+  return `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
+}
+
+/** Reads a stored roster, dropping anything malformed rather than failing. */
+export function parseRoster(text: string | null): Roster {
+  if (!text) return EMPTY_ROSTER
+  try {
+    const raw = JSON.parse(text) as { characters?: unknown; activeId?: unknown }
+    const characters = (Array.isArray(raw.characters) ? raw.characters : []).filter(
+      (c): c is Character =>
+        typeof c === 'object' &&
+        c !== null &&
+        typeof (c as Character).id === 'string' &&
+        typeof (c as Character).name === 'string' &&
+        Number.isInteger((c as Character).classId) &&
+        Number.isInteger((c as Character).raceId),
+    )
+    for (const c of characters) if (typeof c.gear !== 'object' || c.gear === null) c.gear = {}
+    const activeId = typeof raw.activeId === 'string' ? raw.activeId : undefined
+    return { characters, ...(activeId && { activeId }) }
+  } catch {
+    return EMPTY_ROSTER
+  }
+}
+
+export function loadRoster(): Roster {
+  try {
+    return parseRoster(localStorage.getItem(KEY))
+  } catch {
+    return EMPTY_ROSTER // storage unavailable (a private window)
+  }
+}
+
+export function saveRoster(roster: Roster): void {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(roster))
+  } catch {
+    // Not kept: the planner still works for this visit.
+  }
+}
+
+export function activeCharacter(roster: Roster): Character | undefined {
+  return roster.characters.find((c) => c.id === roster.activeId) ?? roster.characters[0]
+}
+
+export function upsertCharacter(roster: Roster, character: Character): Roster {
+  const exists = roster.characters.some((c) => c.id === character.id)
+  return {
+    characters: exists ? roster.characters.map((c) => (c.id === character.id ? character : c)) : [...roster.characters, character],
+    activeId: character.id,
+  }
+}
+
+export function removeCharacter(roster: Roster, id: string): Roster {
+  const characters = roster.characters.filter((c) => c.id !== id)
+  return { characters, ...(roster.activeId !== id && roster.activeId && { activeId: roster.activeId }) }
+}
+
+/** A character as a build (for the gear and stat helpers and for share links). */
+export function characterBuild(c: Character): Build {
+  return { classId: c.classId, raceId: c.raceId, ...(c.specId !== undefined && { specId: c.specId }), gear: c.gear }
+}

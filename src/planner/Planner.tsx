@@ -1,28 +1,50 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useItemData } from '../data/ItemDataContext.tsx'
-import type { Item } from '../data/schema.ts'
+import type { ClassInfo, Item } from '../data/schema.ts'
 import { parseQuery, serializeQuery } from '../browser/query.ts'
-import { useItemTooltip } from '../items/HoverTooltip.tsx'
+import { useItemTooltip, type TooltipSide } from '../items/HoverTooltip.tsx'
 import { ItemIcon } from '../items/ItemIcon.tsx'
 import { sourceSummary, type SourceSummary } from '../items/sourceSummary.ts'
 import { type Build, equip, GEAR_SLOTS, isEmptyBuild, parseBuild, serializeBuild, statTotals, type GearSlot } from './build.ts'
+import { CharacterCreator, type CharacterDraft, DEFAULT_CLASS_COLOR } from './CharacterCreator.tsx'
+import {
+  activeCharacter,
+  type Character,
+  characterBuild,
+  loadRoster,
+  newCharacterId,
+  removeCharacter,
+  type Roster,
+  saveRoster,
+  upsertCharacter,
+} from './characters.ts'
 import { SlotPicker } from './SlotPicker.tsx'
 import { StatSummary } from './StatSummary.tsx'
-import { loadSavedBuild, saveBuild } from './storage.ts'
+
+type Dialog = { mode: 'create' } | { mode: 'edit' } | { mode: 'shared'; build: Build }
+
+/** Tooltips open inward from each column of the sheet, over the middle. */
+const TOOLTIP_SIDE: Record<GearSlot['column'], TooltipSide> = { left: 'right', right: 'left', weapons: 'above' }
 
 /**
- * The gear planner: pick a class and race, fill the gear slots, and see the stats. The build lives
- * in the URL, so a link shares it, and is saved in the browser for next time.
+ * The gear planner: saved characters, each with a class, race, spec and gear, shown as a character
+ * sheet. The first visit asks for a character before anything else; later visits open the last one.
  */
 export function Planner() {
   const { items, itemsById, file, mapsById } = useItemData()
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
+  const { classes, races, level } = file.characters ?? { level: 60, classes: [], races: [] }
+  const [roster, setRosterState] = useState<Roster>(loadRoster)
+  const [dialog, setDialog] = useState<Dialog>()
   const [picking, setPicking] = useState<GearSlot>()
-  const characters = file.characters ?? { level: 60, classes: [], races: [] }
-  const { classes, races } = characters
-  const build = useMemo(() => parseBuild(params), [params])
+  const [copied, setCopied] = useState(false)
+
+  const setRoster = (next: Roster) => {
+    setRosterState(next)
+    saveRoster(next)
+  }
 
   // Links to the item browser from before it moved to /items land here: send them on.
   const browserLink = params.has('item') || serializeQuery(parseQuery(params)).toString() !== ''
@@ -30,29 +52,14 @@ export function Planner() {
     if (browserLink) navigate({ pathname: '/items', search: params.toString() }, { replace: true })
   }, [browserLink, navigate, params])
 
-  // An empty link opens the build saved in this browser.
+  // A shared build in the link: offer to save it as a character.
+  const shared = useMemo(() => {
+    const b = parseBuild(params)
+    return isEmptyBuild(b) ? undefined : b
+  }, [params])
   useEffect(() => {
-    if (browserLink || !isEmptyBuild(build)) return
-    const saved = loadSavedBuild()
-    if (!isEmptyBuild(saved)) setParams(serializeBuild(saved), { replace: true })
-    // Only on arrival.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  const update = (next: Build) => {
-    setParams(serializeBuild(next), { replace: true })
-    saveBuild(next)
-  }
-
-  const cls = classes.find((c) => c.id === build.classId)
-  const race = races.find((r) => r.id === build.raceId)
-  const raceOptions = cls ? races.filter((r) => cls.races.includes(r.id)) : races
-  const gear = GEAR_SLOTS.flatMap((s) => {
-    const id = build.gear[s.key]
-    const item = id !== undefined ? itemsById.get(id) : undefined
-    return item ? [item] : []
-  })
-  const totals = statTotals(cls, race, gear)
+    if (shared && !browserLink) setDialog({ mode: 'shared', build: shared })
+  }, [shared, browserLink])
 
   const sourceOf = useMemo(() => {
     const cache = new Map<Item, SourceSummary>()
@@ -64,129 +71,267 @@ export function Planner() {
   }, [mapsById])
 
   if (browserLink) return null
+  if (classes.length === 0) {
+    return (
+      <div className="planner-empty">
+        <p>This data has no class information yet: the next data refresh adds it.</p>
+        <Link to="/items">Browse all items →</Link>
+      </div>
+    )
+  }
+
+  const active = activeCharacter(roster)
+  const cls = active && classes.find((c) => c.id === active.classId)
+  const race = active && races.find((r) => r.id === active.raceId)
+  const spec = cls?.specs?.find((s) => s.id === active?.specId)
+  const gearItems = active
+    ? GEAR_SLOTS.flatMap((s) => {
+        const id = active.gear[s.key]
+        const item = id !== undefined ? itemsById.get(id) : undefined
+        return item ? [item] : []
+      })
+    : []
+  const totals = statTotals(cls, race, gearItems)
+  const clearShared = () => setParams(new URLSearchParams(), { replace: true })
+
+  // The first visit: a character is needed before anything else.
+  const firstCharacter = roster.characters.length === 0 && !dialog
+  const creator: Dialog | undefined = firstCharacter ? { mode: 'create' } : dialog
+
+  const submit = (draft: CharacterDraft) => {
+    if (!creator) return
+    if (creator.mode === 'edit' && active) {
+      // A new class or race may not allow the gear: keep it anyway, the slots show what's equipped.
+      setRoster(upsertCharacter(roster, { ...active, ...draft, specId: draft.specId }))
+    } else {
+      const gear = creator.mode === 'shared' ? creator.build.gear : {}
+      setRoster(upsertCharacter(roster, { id: newCharacterId(), ...draft, gear }))
+      if (creator.mode === 'shared') clearShared()
+    }
+    setDialog(undefined)
+    setPicking(undefined)
+  }
+
+  const equipItem = (slot: GearSlot, item: Item | undefined) => {
+    if (!active) return
+    setRoster(upsertCharacter(roster, { ...active, gear: equip(characterBuild(active), slot.key, item, itemsById).gear }))
+    setPicking(undefined)
+  }
+
+  const shareLink = async () => {
+    if (!active) return
+    const url = new URL(window.location.href)
+    url.hash = `#/?${serializeBuild(characterBuild(active)).toString()}`
+    try {
+      await navigator.clipboard.writeText(url.toString())
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      window.prompt('Copy this link to share the character:', url.toString())
+    }
+  }
 
   return (
     <div className="planner">
-      <section className="planner-character" aria-label="Character">
-        <label>
-          <span>Class</span>
-          <select
-            value={build.classId ?? ''}
-            onChange={(e) => {
-              const classId = e.target.value ? Number(e.target.value) : undefined
-              const next = classes.find((c) => c.id === classId)
-              // Keep the race if the new class allows it.
-              const raceId = next && build.raceId !== undefined && !next.races.includes(build.raceId) ? undefined : build.raceId
-              update({ ...build, classId, raceId })
-            }}
-          >
-            <option value="">Choose a class</option>
-            {classes.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          <span>Race</span>
-          <select
-            value={build.raceId ?? ''}
-            onChange={(e) => update({ ...build, raceId: e.target.value ? Number(e.target.value) : undefined })}
-          >
-            <option value="">Choose a race</option>
-            {raceOptions.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <span className="muted small">Level {characters.level}</span>
-        {classes.length === 0 && (
-          <p className="muted small">This data has no class information yet: the next data refresh adds it.</p>
-        )}
-        <Link to="/items" className="planner-browse">
-          Browse all items →
-        </Link>
-      </section>
+      {active && cls && (
+        <section className="planner-bar" aria-label="Character">
+          <CharacterBadge character={active} cls={cls} raceName={race?.name} specName={spec?.name} specIcon={spec?.icon} level={level} />
+          <label className="character-switch">
+            <span className="visually-hidden">Switch character</span>
+            <select
+              value={active.id}
+              onChange={(e) => {
+                setRoster({ ...roster, activeId: e.target.value })
+                setPicking(undefined)
+              }}
+            >
+              {roster.characters.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name} · {classes.find((k) => k.id === c.classId)?.name ?? 'Unknown class'}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="planner-actions">
+            <button type="button" className="button-primary" onClick={() => setDialog({ mode: 'create' })}>
+              New character
+            </button>
+            <button type="button" className="button-secondary" onClick={() => setDialog({ mode: 'edit' })}>
+              Edit
+            </button>
+            <button type="button" className="button-secondary" onClick={shareLink}>
+              {copied ? 'Link copied' : 'Share link'}
+            </button>
+            <button
+              type="button"
+              className="button-secondary button-danger"
+              onClick={() => {
+                if (window.confirm(`Delete ${active.name}? This can't be undone.`)) {
+                  setRoster(removeCharacter(roster, active.id))
+                  setPicking(undefined)
+                }
+              }}
+            >
+              Delete
+            </button>
+          </div>
+        </section>
+      )}
 
-      <section className="paper-doll" aria-label="Gear">
-        {(['left', 'right', 'weapons'] as const).map((column) => (
-          <div key={column} className={`gear-column gear-${column}`}>
-            {GEAR_SLOTS.filter((s) => s.column === column).map((slot) => {
-              const id = build.gear[slot.key]
-              const item = id !== undefined ? itemsById.get(id) : undefined
-              return (
+      {active && (
+        <div className="sheet">
+          {(['left', 'right'] as const).map((column) => (
+            <div key={column} className={`sheet-col sheet-${column}`}>
+              {GEAR_SLOTS.filter((s) => s.column === column).map((slot) => (
                 <GearSlotButton
                   key={slot.key}
                   slot={slot}
-                  item={item}
-                  missingId={item ? undefined : id}
+                  itemId={active.gear[slot.key]}
+                  itemsById={itemsById}
                   active={picking?.key === slot.key}
                   onClick={() => setPicking(picking?.key === slot.key ? undefined : slot)}
                 />
-              )
-            })}
+              ))}
+            </div>
+          ))}
+          <div className="sheet-mid">
+            <div className="sheet-panel">
+              {picking ? (
+                <SlotPicker
+                  key={picking.key}
+                  slot={picking}
+                  items={items}
+                  classId={active.classId}
+                  raceId={active.raceId}
+                  equippedId={active.gear[picking.key]}
+                  sourceOf={sourceOf}
+                  onPick={(item) => equipItem(picking, item)}
+                  onClose={() => setPicking(undefined)}
+                />
+              ) : (
+                <StatSummary totals={totals} power={cls?.power} />
+              )}
+            </div>
+            <div className="sheet-weapons">
+              {GEAR_SLOTS.filter((s) => s.column === 'weapons').map((slot) => (
+                <GearSlotButton
+                  key={slot.key}
+                  slot={slot}
+                  itemId={active.gear[slot.key]}
+                  itemsById={itemsById}
+                  active={picking?.key === slot.key}
+                  onClick={() => setPicking(picking?.key === slot.key ? undefined : slot)}
+                />
+              ))}
+            </div>
           </div>
-        ))}
-      </section>
+        </div>
+      )}
 
-      <StatSummary totals={totals} power={cls?.power} />
-
-      {picking && (
-        <SlotPicker
-          key={picking.key}
-          slot={picking}
-          items={items}
-          classId={build.classId}
-          raceId={build.raceId}
-          equippedId={build.gear[picking.key]}
-          sourceOf={sourceOf}
-          onPick={(item) => {
-            update(equip(build, picking.key, item, itemsById))
-            setPicking(undefined)
+      {creator && (
+        <CharacterCreator
+          key={creator.mode}
+          classes={classes}
+          races={races}
+          title={
+            creator.mode === 'edit'
+              ? `Edit ${active?.name ?? 'character'}`
+              : creator.mode === 'shared'
+                ? 'Save this shared character'
+                : roster.characters.length === 0
+                  ? 'Create your first character'
+                  : 'New character'
+          }
+          submitLabel={creator.mode === 'edit' ? 'Save' : 'Create'}
+          initial={
+            creator.mode === 'edit' && active
+              ? active
+              : creator.mode === 'shared'
+                ? {
+                    ...(creator.build.classId !== undefined && { classId: creator.build.classId }),
+                    ...(creator.build.raceId !== undefined && { raceId: creator.build.raceId }),
+                    ...(creator.build.specId !== undefined && { specId: creator.build.specId }),
+                  }
+                : undefined
+          }
+          closable={!firstCharacter}
+          onSubmit={submit}
+          onCancel={() => {
+            if (creator.mode === 'shared') clearShared()
+            setDialog(undefined)
           }}
-          onClose={() => setPicking(undefined)}
         />
       )}
     </div>
   )
 }
 
+/** The active character: icon, name in the class colour, and spec, race and class. */
+function CharacterBadge({
+  character,
+  cls,
+  raceName,
+  specName,
+  specIcon,
+  level,
+}: {
+  character: Character
+  cls: ClassInfo
+  raceName?: string
+  specName?: string
+  specIcon?: string
+  level: number
+}) {
+  const color = cls.color ?? DEFAULT_CLASS_COLOR
+  return (
+    <div className="character-badge">
+      <ItemIcon icon={specIcon ?? cls.icon} size="xlarge" color={color} />
+      <div>
+        <div className="character-name" style={{ color }}>
+          {character.name}
+        </div>
+        <div className="character-desc">
+          Level {level} {raceName} {specName ? `${specName} ` : ''}
+          {cls.name}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function GearSlotButton({
   slot,
-  item,
-  missingId,
+  itemId,
+  itemsById,
   active,
   onClick,
 }: {
   slot: GearSlot
-  item?: Item
-  /** An item ID in the build that isn't in this phase's data. */
-  missingId?: number
+  itemId?: number
+  itemsById: Map<number, Item>
   active: boolean
   onClick: () => void
 }) {
   const tooltip = useItemTooltip()
+  const item = itemId !== undefined ? itemsById.get(itemId) : undefined
   return (
     <button
       type="button"
-      className={`gear-slot${active ? ' active' : ''}${item ? '' : ' empty'}`}
+      className={`gear-slot gear-slot-${slot.column}${active ? ' active' : ''}${item ? '' : ' empty'}`}
       onClick={onClick}
       aria-pressed={active}
-      {...(item ? tooltip.bind(item) : {})}
+      {...(item ? tooltip.bind(item, TOOLTIP_SIDE[slot.column]) : {})}
     >
-      {item ? <ItemIcon icon={item.icon} quality={item.quality} /> : <span className="gear-slot-blank" aria-hidden="true" />}
+      {item ? <ItemIcon icon={item.icon} quality={item.quality} size="large" /> : <span className="gear-slot-blank" aria-hidden="true" />}
       <span className="gear-slot-text">
         <span className="gear-slot-label">{slot.label}</span>
         {item ? (
           <span className={`gear-slot-name q${item.quality}`}>{item.name}</span>
         ) : (
-          <span className="gear-slot-name muted">{missingId ? `Item ${missingId} isn't in this phase` : 'Empty'}</span>
+          <span className="gear-slot-name muted">{itemId ? `Item ${itemId} isn't in this phase` : 'Empty'}</span>
         )}
+        {item && <span className="gear-slot-ilvl">Item level {item.itemLevel}</span>}
       </span>
-      {item && <span className="gear-slot-ilvl">{item.itemLevel}</span>}
     </button>
   )
 }
