@@ -153,7 +153,7 @@ export function ItemTooltip({ item }: { item: Item }) {
   )
 }
 
-/** CoA's item category (Heroic Dungeon, Worldforged) as a green line under the name, as BisBeard shows it. */
+/** CoAC's item category (Heroic Dungeon, Worldforged) as a green line under the name, as BisBeard shows it. */
 export function ItemTag({ tag }: { tag: NonNullable<Item['tag']> }) {
   return (
     <div className="tooltip-tag" style={tag.color ? { color: tag.color } : undefined}>

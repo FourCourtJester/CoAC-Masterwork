@@ -13,8 +13,8 @@ export type SortKey = 'itemLevel' | 'tier' | 'name' | 'requiredLevel' | 'quality
 
 /**
  * Quality's weight in the "tier" sort. Item level alone misleads at the cap: quality decides the
- * stat budget, so CoA's item level 61 epics beat its item level 65 blues. Heirlooms come after
- * greens; artifact quality, which CoA uses for profession tools, comes last.
+ * stat budget, so CoAC's item level 61 epics beat its item level 65 blues. Heirlooms come after
+ * greens; artifact quality, which CoAC uses for profession tools, comes last.
  */
 const QUALITY_RANK: Record<number, number> = { 6: 0, 0: 1, 1: 1, 7: 2, 2: 3, 3: 4, 4: 5, 5: 6 }
 
@@ -43,7 +43,7 @@ export interface ItemQuery {
   map?: number | LocationGroup
   /** Only items with a source at this difficulty (0 is normal). */
   difficulty?: number
-  /** CoA item category ("Worldforged"); "none" for items without one. */
+  /** CoAC item category ("Worldforged"); "none" for items without one. */
   tag: string
   sort: SortKey
   descending: boolean

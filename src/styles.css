@@ -109,9 +109,32 @@ button {
 }
 
 .app-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   color: var(--accent);
   font-weight: 700;
   text-decoration: none;
+}
+
+.app-crest {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+
+.app-site {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 0.85em;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.app-site:hover {
+  color: var(--text);
 }
 
 .app-nav {
@@ -392,7 +415,7 @@ button {
   background: var(--surface);
 }
 
-/* CoA's landing video is the middle panel's base layer, dimmed so the stats or the slot picker
+/* CoAC's landing video is the middle panel's base layer, dimmed so the stats or the slot picker
    over it stay readable; the picker, with more text, gets a darker dim. */
 .panel-video {
   position: absolute;

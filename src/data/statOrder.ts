@@ -7,7 +7,7 @@ import { RESISTANCES, type Resistance, type StatKey } from './schema.ts'
 /** Core stats, shown as plain white "+N Stat" lines. */
 export const CORE_STATS: StatKey[] = ['strength', 'agility', 'stamina', 'intellect', 'spirit', 'health', 'mana']
 
-/** Green stats, grouped defence, melee and ranged, spell, then regen, PvP and CoA's own. */
+/** Green stats, grouped defence, melee and ranged, spell, then regen, PvP and CoAC's own. */
 export const GREEN_STATS: StatKey[] = [
   'defenseRating',
   'dodgeRating',

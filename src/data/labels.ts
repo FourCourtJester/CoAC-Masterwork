@@ -1,5 +1,5 @@
 /**
- * Display names for game enums used in item data. Values follow the 3.3.5 client that CoA runs on.
+ * Display names for game enums used in item data. Values follow the 3.3.5 client that CoAC runs on.
  */
 import { INVENTORY_TYPES, QUALITY_NAMES, type SourceType } from './schema.ts'
 

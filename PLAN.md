@@ -1,6 +1,6 @@
-# CoA Gear Planner: Project Plan
+# CoAC Gear Planner: Project Plan
 
-A static single-page app for Conquest of Azeroth (CoA) characters: class and race selection, talents, gear slots, an item browser, an enchant browser, stat weights, and a stat summary. Based on the feature set of the BisBeard mirror (bisbeard-coa.pages.dev), rebuilt from data we extract ourselves.
+A static single-page app for Conquest of AzerothCore (CoAC) characters: class and race selection, talents, gear slots, an item browser, an enchant browser, stat weights, and a stat summary. Based on the feature set of the BisBeard mirror (bisbeard-coa.pages.dev), rebuilt from data we extract ourselves.
 
 ## Goals
 
@@ -20,7 +20,7 @@ A static single-page app for Conquest of Azeroth (CoA) characters: class and rac
 
 ## Data source
 
-All data comes from the CoA AzerothCore fork: https://github.com/Conquest-of-AzerothCore/azerothcore-wotlk-coa
+All data comes from the CoAC AzerothCore fork: https://github.com/Conquest-of-AzerothCore/azerothcore-wotlk-coa
 
 The world database ships as `data/coa-world/coa-world-20260912.zip` (93 MB). It contains one SQL dump per table. `data/coa-world/baseline.json` lists the tables and their checksums, which we can use to verify the dump.
 

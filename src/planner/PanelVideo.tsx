@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { COA_LANDING_VIDEO } from '../data/links.ts'
 
 /**
- * CoA's landing video, the middle panel's base layer: the stats and the slot picker swap over it
+ * CoAC's landing video, the middle panel's base layer: the stats and the slot picker swap over it
  * while it keeps playing. Left out for visitors who prefer less motion, and hidden if it fails to load.
  */
 export function PanelVideo() {

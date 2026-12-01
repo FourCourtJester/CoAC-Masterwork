@@ -82,7 +82,7 @@ describe('filterItems', () => {
     expect(ids(filterItems(all, q({ difficulty: 0, map: 645 })))).toEqual([])
   })
 
-  it('filters by CoA category, or by having none', () => {
+  it('filters by CoAC category, or by having none', () => {
     expect(ids(filterItems(all, q({ tag: 'Worldforged' })))).toEqual([4])
     expect(ids(filterItems(all, q({ tag: 'none' })))).toEqual([10012, 3, 2])
   })

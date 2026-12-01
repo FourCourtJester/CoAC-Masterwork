@@ -1,8 +1,8 @@
-# CoA Gear Planner
+# CoAC Gear Planner
 
-A gear planner for Conquest of Azeroth characters. Work in progress; see [PLAN.md](PLAN.md).
+A gear planner for Conquest of AzerothCore characters. Work in progress; see [PLAN.md](PLAN.md).
 
-The planner is the home page: choose a class (CoA's custom classes included) and race, fill the gear
+The planner is the home page: choose a class (CoAC's custom classes included) and race, fill the gear
 slots, and see the stats. A build lives in the page's link, so sharing the link shares the build, and
 the last build is kept in the browser. The item browser is at `#/items`.
 
@@ -25,7 +25,7 @@ npm test
 **To refresh the data, run `npm run update` (details in [docs/updating-data.md](docs/updating-data.md)).** It covers extracting
 the client DBC files, rebuilding, changing phases, and troubleshooting.
 
-The app reads `public/data/items.json`, generated from the CoA server repository
+The app reads `public/data/items.json`, generated from the CoAC server repository
 ([Conquest-of-AzerothCore/azerothcore-wotlk-coa](https://github.com/Conquest-of-AzerothCore/azerothcore-wotlk-coa)).
 The generated file is committed, so you only need the pipeline to refresh it.
 

@@ -22,7 +22,7 @@ export const GEAR_SLOTS: GearSlot[] = [
   { key: 'head', label: 'Head', inventoryTypes: [1], column: 'left', emptyIcon: 'UI-PaperDoll-Slot-Head' },
   { key: 'neck', label: 'Neck', inventoryTypes: [2], column: 'left', emptyIcon: 'UI-PaperDoll-Slot-Neck' },
   { key: 'shoulder', label: 'Shoulder', inventoryTypes: [3], column: 'left', emptyIcon: 'UI-PaperDoll-Slot-Shoulder' },
-  // The stock client draws the chest picture for the back slot; use a back picture if CoA's client
+  // The stock client draws the chest picture for the back slot; use a back picture if CoAC's client
   // has one, else a greyed cloak.
   { key: 'back', label: 'Back', inventoryTypes: [16], column: 'left', emptyIcon: 'UI-PaperDoll-Slot-Back', emptyFallback: 'INV_Misc_Cape_02' },
   { key: 'chest', label: 'Chest', inventoryTypes: [5, 20], column: 'left', emptyIcon: 'UI-PaperDoll-Slot-Chest' },

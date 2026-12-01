@@ -8,7 +8,7 @@ interface Props {
   maps: MapInfo[]
   /** Stats that appear on at least one item, most common first. */
   availableStats: StatKey[]
-  /** CoA item categories present in the data, most common first. */
+  /** CoAC item categories present in the data, most common first. */
   tags: string[]
   /** Weapon type keys that at least one item has, so empty choices aren't offered. */
   weaponTypes: Set<string>
