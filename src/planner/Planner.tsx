@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useItemData } from '../data/ItemDataContext.tsx'
-import type { ClassInfo, Item } from '../data/schema.ts'
+import type { ClassInfo, Item, MapInfo } from '../data/schema.ts'
 import { parseQuery, serializeQuery } from '../browser/query.ts'
 import { useItemTooltip, type TooltipSide } from '../items/HoverTooltip.tsx'
 import { ItemIcon } from '../items/ItemIcon.tsx'
 import { sourceSummary, type SourceSummary } from '../items/sourceSummary.ts'
 import { itemStatsShort } from '../items/statText.ts'
+import { SOURCE_CATEGORY_LABELS, sourceCategory } from '../items/sourceCategory.ts'
 import {
   type Build,
   equip,
@@ -224,7 +225,7 @@ export function Planner() {
                   slot={slot}
                   itemId={active.gear[slot.key]}
                   itemsById={itemsById}
-                  sourceOf={sourceOf}
+                  mapsById={mapsById}
                   active={picking?.key === slot.key}
                   onClick={() => setPicking(picking?.key === slot.key ? undefined : slot)}
                 />
@@ -257,7 +258,7 @@ export function Planner() {
                   slot={slot}
                   itemId={active.gear[slot.key]}
                   itemsById={itemsById}
-                  sourceOf={sourceOf}
+                  mapsById={mapsById}
                   active={picking?.key === slot.key}
                   onClick={() => setPicking(picking?.key === slot.key ? undefined : slot)}
                 />
@@ -343,14 +344,14 @@ function GearSlotButton({
   slot,
   itemId,
   itemsById,
-  sourceOf,
+  mapsById,
   active,
   onClick,
 }: {
   slot: GearSlot
   itemId?: number
   itemsById: Map<number, Item>
-  sourceOf: (item: Item) => SourceSummary
+  mapsById: Map<number, MapInfo>
   active: boolean
   onClick: () => void
 }) {
@@ -370,12 +371,19 @@ function GearSlotButton({
         <span className="gear-slot-blank" aria-hidden="true" />
       )}
       <span className="gear-slot-text">
-        <span className="gear-slot-label">{slot.label}</span>
+        <span className="gear-slot-head">
+          <span className="gear-slot-label">{slot.label}</span>
+          {item && (
+            <span className="gear-slot-ilvl" title="Item level">
+              {item.itemLevel}
+            </span>
+          )}
+        </span>
         {item ? (
           <>
             <span className={`gear-slot-name q${item.quality}`}>{item.name}</span>
             <span className="gear-slot-stats">{itemStatsShort(item) || '\u00a0'}</span>
-            <span className="gear-slot-meta">{gearMeta(item, sourceOf(item))}</span>
+            <GearSource item={item} mapsById={mapsById} />
           </>
         ) : (
           <span className="gear-slot-name muted">{itemId ? `Item ${itemId} isn't in this phase` : 'Empty'}</span>
@@ -385,8 +393,13 @@ function GearSlotButton({
   )
 }
 
-/** "Item level 71 · Blackrock Depths": where the item comes from, as precisely as known. */
-function gearMeta(item: Item, source: SourceSummary): string {
-  const where = source.detail || source.label
-  return where ? `Item level ${item.itemLevel} · ${where}` : `Item level ${item.itemLevel}`
+/** "Dungeon · Emperor Dagran Thaurissan", "Quest · Saving Yenniku", "Crafted". */
+function GearSource({ item, mapsById }: { item: Item; mapsById: Map<number, MapInfo> }) {
+  const { category, detail } = sourceCategory(item, mapsById)
+  return (
+    <span className="gear-slot-meta">
+      <span className={`gear-source gear-source-${category}`}>{SOURCE_CATEGORY_LABELS[category]}</span>
+      {detail && <span className="gear-source-detail"> · {detail}</span>}
+    </span>
+  )
 }

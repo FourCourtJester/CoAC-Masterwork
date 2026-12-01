@@ -443,6 +443,7 @@ button {
 
 .gear-slot-text {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 1px;
   min-width: 0;
@@ -456,6 +457,36 @@ button {
   letter-spacing: 0.04em;
   color: var(--muted);
 }
+
+/* Slot name, and the item level at the far end. */
+.gear-slot-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.gear-slot-right .gear-slot-head {
+  flex-direction: row-reverse;
+}
+
+.gear-slot-ilvl {
+  font-size: 0.8em;
+  font-weight: 600;
+  color: #d6dbe4;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The source's category, each in its own colour, then the detail in grey. */
+.gear-source { font-weight: 600; }
+.gear-source-worldforged { color: var(--tooltip-green); }
+.gear-source-dungeon { color: #6cb4ff; }
+.gear-source-raid { color: #ff9b4d; }
+.gear-source-quest { color: var(--tooltip-yellow); }
+.gear-source-vendor { color: #4fd1c5; }
+.gear-source-crafted { color: #c79cff; }
+.gear-source-world { color: #a8b0bd; }
+.gear-source-other { color: #a8b0bd; }
 
 .gear-slot-name,
 .gear-slot-stats,
@@ -582,8 +613,102 @@ button {
   flex: 0 1 auto;
 }
 
-.slot-picker-ilvl {
-  width: 130px;
+/* A labelled min-max pair, inline with the other filters. */
+.range-input {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0 0 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-2);
+}
+
+.range-input legend {
+  float: left;
+  padding: 0;
+  margin-right: 4px;
+  font-size: 0.8em;
+  color: var(--muted);
+}
+
+.range-input input {
+  width: 64px;
+  min-height: 34px;
+  border: 0;
+  background: transparent;
+}
+
+.range-input span {
+  color: var(--muted);
+}
+
+/* Under the filters: the chosen stats as tags, the count, and the slot's actions. */
+.slot-picker-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 16px;
+}
+
+.slot-picker-actions .result-count {
+  padding: 0;
+}
+
+.filter-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.filter-tag {
+  padding: 3px 8px 3px 10px;
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--border));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface-2));
+  color: var(--text);
+  font-size: 0.85em;
+}
+
+.filter-tag span {
+  margin-left: 2px;
+  color: var(--muted);
+}
+
+.filter-tag:hover span {
+  color: var(--text);
+}
+
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: 0.9em;
+  text-decoration: underline;
+}
+
+/* An action on the equipped item, set apart from the filters. */
+.button-warning {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  padding: 6px 12px;
+  border: 1px solid #c9882a;
+  border-radius: 6px;
+  background: color-mix(in srgb, #e0a040 18%, transparent);
+  color: #ffc46b;
+  font-weight: 600;
+}
+
+.button-warning:hover {
+  background: color-mix(in srgb, #e0a040 30%, transparent);
 }
 
 .slot-picker .item-list-wrap {
