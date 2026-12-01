@@ -39,7 +39,7 @@ function inRange(value: number, range: Range): boolean {
  * stats.
  */
 export function SlotPicker({ slot, items, classId, raceId, proficiency, equippedId, sourceOf, onPick, onClose }: Props) {
-  const { mapsById } = useItemData()
+  const { mapsById, itemsById } = useItemData()
   const [search, setSearch] = useState('')
   const [armorType, setArmorType] = useState('')
   const [category, setCategory] = useState<SourceCategory | ''>('')
@@ -54,8 +54,14 @@ export function SlotPicker({ slot, items, classId, raceId, proficiency, equipped
 
   const fitting = useMemo(() => {
     const types = new Set(slot.inventoryTypes)
-    return items.filter((i) => types.has(i.inventoryType) && canUse(i, classId, raceId, proficiency, slot.key))
-  }, [items, slot, classId, raceId, proficiency])
+    // Only the top rank of an upgrade chain: an item that upgrades into another one here is left out.
+    return items.filter(
+      (i) =>
+        types.has(i.inventoryType) &&
+        canUse(i, classId, raceId, proficiency, slot.key) &&
+        !(i.upgradesTo !== undefined && itemsById.has(i.upgradesTo)),
+    )
+  }, [items, itemsById, slot, classId, raceId, proficiency])
   const categoryOf = useMemo(() => {
     const cache = new Map<Item, SourceCategory>()
     return (i: Item) => {

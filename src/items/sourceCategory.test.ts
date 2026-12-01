@@ -53,3 +53,15 @@ describe('sourceCategory', () => {
     })
   })
 })
+
+describe('sourceCategory for upgrades', () => {
+  it('names the Guardian of Time for an upgraded Worldforged rank, and kits for crafted tiers', () => {
+    expect(
+      sourceCategory(item([{ type: 'upgrade', id: 100, name: 'Guardian of Time', maps: [] }], 'Worldforged'), maps),
+    ).toEqual({ category: 'worldforged', detail: 'Guardian of Time upgrade' })
+    expect(sourceCategory(item([{ type: 'upgrade', id: 10, name: 'Superior upgrade kit', maps: [] }], 'Superior'), maps)).toEqual({
+      category: 'crafted',
+      detail: 'Superior upgrade kit',
+    })
+  })
+})

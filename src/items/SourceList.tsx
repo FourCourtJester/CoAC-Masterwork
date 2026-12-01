@@ -11,7 +11,15 @@ const VIA_LABELS: Record<NonNullable<ItemSource['via']>, string> = {
 
 function describe(source: ItemSource): string {
   if (source.count) {
-    const what = { drop: 'creatures', object: 'objects', vendor: 'vendors', quest: 'quests', container: 'containers', crafted: 'recipes' }
+    const what = {
+      drop: 'creatures',
+      object: 'objects',
+      vendor: 'vendors',
+      quest: 'quests',
+      container: 'containers',
+      crafted: 'recipes',
+      upgrade: 'upgrades',
+    }
     return `${source.count} ${what[source.type]}`
   }
   return source.name || `#${source.id}`
@@ -67,6 +75,15 @@ export function SourceList({
                 </ul>
               </div>
             ) : null}
+            {s.type === 'upgrade' && s.id !== undefined && (
+              <div className="source-cost">
+                Upgrades{' '}
+                <span className={file.itemRefs[s.id] ? `q${file.itemRefs[s.id]!.quality}` : undefined}>
+                  {file.itemRefs[s.id]?.name ?? `item ${s.id}`}
+                </span>
+                {s.unlockedBy && <> · opens after {s.unlockedBy} dies</>}
+              </div>
+            )}
             {s.cost && (
               <div className="source-cost">
                 Price: <CostParts parts={costParts(s.cost, file.itemRefs)} />

@@ -13,9 +13,10 @@ export interface SourceSummary {
 }
 
 /** Which kind of source to headline when an item has several, most telling first. */
-const PRIORITY: SourceType[] = ['drop', 'quest', 'crafted', 'vendor', 'object', 'container']
+const PRIORITY: SourceType[] = ['upgrade', 'drop', 'quest', 'crafted', 'vendor', 'object', 'container']
 
 const TYPE_LABELS: Record<SourceType, string> = {
+  upgrade: 'Upgrade',
   drop: 'Drop',
   quest: 'Quest',
   crafted: 'Crafted',
@@ -72,6 +73,8 @@ function summarise(type: SourceType, sources: ItemSource[], mapsById: Map<number
         : { label: names[0] ?? 'Object', detail: places(sources, mapsById) }
     case 'container':
       return { label: 'Container', detail: many ? `${names.length} containers` : (names[0] ?? '') }
+    case 'upgrade':
+      return { label: 'Upgrade', detail: names[0] ?? '' }
   }
 }
 

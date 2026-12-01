@@ -121,6 +121,7 @@ export const WEAPON_TYPES: { key: string; label: string; matches: [itemClass: nu
 ]
 
 export const SOURCE_TYPE_LABELS: Record<SourceType, string> = {
+  upgrade: 'Upgrade',
   drop: 'Drop',
   object: 'Object',
   vendor: 'Vendor',

@@ -34,12 +34,15 @@ function placeNames(sources: ItemSource[], mapsById: Map<number, MapInfo>): stri
 }
 
 /** The source kinds in the order an item's category is chosen from: a drop says the most. */
-const ORDER: ItemSource['type'][] = ['drop', 'quest', 'vendor', 'crafted', 'object', 'container']
+const ORDER: ItemSource['type'][] = ['drop', 'quest', 'vendor', 'crafted', 'upgrade', 'object', 'container']
 
 /** The category and detail of an item's main source. */
 export function sourceCategory(item: Item, mapsById: Map<number, MapInfo>): CategorisedSource {
   if (item.tag?.text === 'Worldforged') {
-    return { category: 'worldforged', detail: placeNames(item.sources, mapsById) }
+    // An upgraded rank has no place of its own: it comes from the Guardian of Time.
+    const where = placeNames(item.sources, mapsById)
+    const upgrade = item.sources.find((s) => s.type === 'upgrade')
+    return { category: 'worldforged', detail: where || (upgrade ? `${upgrade.name ?? 'Guardian of Time'} upgrade` : '') }
   }
   const type = ORDER.find((t) => item.sources.some((s) => s.type === t))
   const sources = item.sources.filter((s) => s.type === type)
@@ -60,6 +63,9 @@ export function sourceCategory(item: Item, mapsById: Map<number, MapInfo>): Cate
     }
     case 'crafted':
       return { category: 'crafted', detail: '' }
+    case 'upgrade':
+      // Worldforged ranks are caught by their tag above: what's left is a crafted item upgraded with a kit.
+      return { category: 'crafted', detail: names[0] ?? '' }
     case 'object':
     case 'container':
       return { category: 'other', detail: one ? names[0]! : '' }
