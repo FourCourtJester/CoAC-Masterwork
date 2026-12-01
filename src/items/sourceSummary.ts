@@ -13,7 +13,7 @@ export interface SourceSummary {
 }
 
 /** Which kind of source to headline when an item has several, most telling first. */
-const PRIORITY: SourceType[] = ['upgrade', 'drop', 'quest', 'crafted', 'vendor', 'object', 'container']
+const PRIORITY: SourceType[] = ['drop', 'quest', 'crafted', 'vendor', 'object', 'container', 'upgrade']
 
 const TYPE_LABELS: Record<SourceType, string> = {
   upgrade: 'Upgrade',
