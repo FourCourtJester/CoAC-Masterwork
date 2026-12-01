@@ -14,6 +14,39 @@ import { dps } from '../browser/query.ts'
 import { useItemData } from '../data/ItemDataContext.tsx'
 import { equipText, statLineText } from './statText.ts'
 
+/** An item known only from the data's references: a material, token or set piece. */
+export interface ItemRefInfo {
+  id: number
+  name: string
+  quality?: number
+  icon?: string
+  /** How many are needed, for materials and tokens. */
+  count?: number
+}
+
+/**
+ * The tooltip for a material or token: the full tooltip when the item is in the data (gear used as
+ * a material), otherwise its icon, name and how many are needed.
+ */
+export function RefTooltip({ info }: { info: ItemRefInfo }) {
+  const { itemsById } = useItemData()
+  const item = itemsById.get(info.id)
+  return (
+    <div className="tooltip-with-icon">
+      {item ? null : <ItemIcon icon={info.icon} quality={info.quality} size="large" />}
+      {item ? (
+        <ItemTooltip item={item} />
+      ) : (
+        <div className="tooltip">
+          <div className={`tooltip-name${info.quality !== undefined ? ` q${info.quality}` : ''}`}>{info.name}</div>
+          {info.count !== undefined && <div>{info.count} needed</div>}
+          <div className="tooltip-muted">Item ID {info.id}</div>
+        </div>
+      )}
+    </div>
+  )
+}
+
 /** An in-game style tooltip for an item. */
 export function ItemTooltip({ item }: { item: Item }) {
   const { file, itemsById } = useItemData()

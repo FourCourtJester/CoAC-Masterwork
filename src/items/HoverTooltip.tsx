@@ -1,7 +1,7 @@
 import { createContext, use, useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { Item } from '../data/schema.ts'
-import { ItemTooltip } from './ItemTooltip.tsx'
+import { ItemTooltip, RefTooltip, type ItemRefInfo } from './ItemTooltip.tsx'
 
 /** Gap between the cursor and the tooltip, in pixels. */
 const OFFSET = 16
@@ -14,16 +14,22 @@ interface HoverHandlers {
   onMouseLeave: () => void
 }
 
+/** What a tooltip shows: a full item, or an item only known by name and icon (a material). */
+type Content = { item: Item } | { ref: ItemRefInfo }
+
 interface TooltipApi {
   /** Event handlers that show `item`'s tooltip while the pointer is over the element. */
   bind: (item: Item) => HoverHandlers
+  /**
+   * Handlers for something inside a bound element (a material icon in a row): its own tooltip
+   * wins while the pointer is over it, and the row's comes back when it leaves.
+   */
+  bindRef: (ref: ItemRefInfo) => HoverHandlers
   hide: () => void
 }
 
-const TooltipContext = createContext<TooltipApi>({
-  bind: () => ({ onMouseEnter: () => {}, onMouseMove: () => {}, onMouseLeave: () => {} }),
-  hide: () => {},
-})
+const noop: HoverHandlers = { onMouseEnter: () => {}, onMouseMove: () => {}, onMouseLeave: () => {} }
+const TooltipContext = createContext<TooltipApi>({ bind: () => noop, bindRef: () => noop, hide: () => {} })
 
 /** Only devices with a real hover (a mouse or trackpad) get hover tooltips. */
 const canHover = () => typeof window !== 'undefined' && window.matchMedia('(hover: hover) and (pointer: fine)').matches
@@ -48,7 +54,7 @@ export function placeTooltip(
 
 /** Provides hover tooltips to everything below it. Renders the single floating tooltip. */
 export function HoverTooltipProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<{ item: Item; x: number; y: number } | undefined>()
+  const [state, setState] = useState<{ content: Content; x: number; y: number } | undefined>()
   const box = useRef<HTMLDivElement>(null)
   const [position, setPosition] = useState<{ left: number; top: number }>()
   const enabled = useMemo(canHover, [])
@@ -56,10 +62,22 @@ export function HoverTooltipProvider({ children }: { children: ReactNode }) {
   const hide = useCallback(() => setState(undefined), [])
   const bind = useCallback(
     (item: Item): HoverHandlers => ({
-      onMouseEnter: (e) => enabled && setState({ item, x: e.clientX, y: e.clientY }),
-      onMouseMove: (e) => enabled && setState({ item, x: e.clientX, y: e.clientY }),
+      onMouseEnter: (e) => enabled && setState({ content: { item }, x: e.clientX, y: e.clientY }),
+      onMouseMove: (e) => enabled && setState({ content: { item }, x: e.clientX, y: e.clientY }),
       onMouseLeave: hide,
     }),
+    [enabled, hide],
+  )
+  const bindRef = useCallback(
+    (ref: ItemRefInfo): HoverHandlers => {
+      const show = (e: React.MouseEvent) => {
+        // Mouse moves bubble: stop the row underneath from taking the tooltip back.
+        e.stopPropagation()
+        if (enabled) setState({ content: { ref }, x: e.clientX, y: e.clientY })
+      }
+      // Inside a row, the row's own mouse moves bring its tooltip back after this hides.
+      return { onMouseEnter: show, onMouseMove: show, onMouseLeave: hide }
+    },
     [enabled, hide],
   )
 
@@ -79,7 +97,7 @@ export function HoverTooltipProvider({ children }: { children: ReactNode }) {
     )
   }, [state])
 
-  const api = useMemo(() => ({ bind, hide }), [bind, hide])
+  const api = useMemo(() => ({ bind, bindRef, hide }), [bind, bindRef, hide])
 
   return (
     <TooltipContext value={api}>
@@ -92,7 +110,7 @@ export function HoverTooltipProvider({ children }: { children: ReactNode }) {
             role="tooltip"
             style={position ? { left: position.left, top: position.top } : { left: 0, top: 0, visibility: 'hidden' }}
           >
-            <ItemTooltip item={state.item} />
+            {'item' in state.content ? <ItemTooltip item={state.content.item} /> : <RefTooltip info={state.content.ref} />}
           </div>,
           document.body,
         )}

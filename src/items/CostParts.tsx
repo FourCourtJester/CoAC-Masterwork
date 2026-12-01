@@ -1,5 +1,6 @@
 import { Fragment } from 'react'
 import { type CostPart, formatMoney } from './cost.ts'
+import { useItemTooltip } from './HoverTooltip.tsx'
 import { ItemIcon } from './ItemIcon.tsx'
 
 /**
@@ -20,9 +21,10 @@ export function CostParts({ parts, compact = false }: { parts: CostPart[]; compa
 }
 
 function Part({ part, compact }: { part: CostPart; compact: boolean }) {
+  const tooltip = useItemTooltip()
   if (part.kind === 'item') {
     return (
-      <span className="cost-item" title={`${part.count}× ${part.name}`}>
+      <span className="cost-item" {...tooltip.bindRef(part)}>
         <ItemIcon icon={part.icon} quality={part.quality} size="small" alt={compact ? part.name : ''} />
         <span className="cost-count">{part.count}</span>
         {!compact && <span className={part.quality !== undefined ? `q${part.quality}` : undefined}> {part.name}</span>}
