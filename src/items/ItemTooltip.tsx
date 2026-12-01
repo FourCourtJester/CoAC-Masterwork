@@ -10,6 +10,7 @@ import { REPUTATION_RANKS, type Item } from '../data/schema.ts'
 import { statLines } from '../data/statOrder.ts'
 import { GameText } from './GameText.tsx'
 import { ItemIcon } from './ItemIcon.tsx'
+import { sourceSummary } from './sourceSummary.ts'
 import { dps } from '../browser/query.ts'
 import { useItemData } from '../data/ItemDataContext.tsx'
 import { equipText, statLineText } from './statText.ts'
@@ -49,7 +50,8 @@ export function RefTooltip({ info }: { info: ItemRefInfo }) {
 
 /** An in-game style tooltip for an item. */
 export function ItemTooltip({ item }: { item: Item }) {
-  const { file, itemsById } = useItemData()
+  const { file, itemsById, mapsById } = useItemData()
+  const source = sourceSummary(item, mapsById)
   const set = item.itemSet ? file.itemSets[item.itemSet] : undefined
   // Core stats and resistances are white lines above Item Level; green stats are "Equip:" lines.
   const lines = statLines(item.stats, item.resistances)
@@ -142,19 +144,20 @@ export function ItemTooltip({ item }: { item: Item }) {
             "<GameText text={item.description} />"
           </div>
         )}
+        <div className="tooltip-footer">
+          <span className="tooltip-id">ID {item.id}</span>
+          {source.label && <span className="tooltip-muted"> - {source.detail ? `${source.label}, ${source.detail}` : source.label}</span>}
+        </div>
       </div>
     </div>
   )
 }
 
-/** CoA's item category label, in its own colour when it has one. */
+/** CoA's item category (Heroic Dungeon, Worldforged) as a green line under the name, as BisBeard shows it. */
 export function ItemTag({ tag }: { tag: NonNullable<Item['tag']> }) {
   return (
-    <span
-      className="item-tag"
-      style={tag.color ? { background: tag.color, borderColor: tag.color, color: '#fff' } : undefined}
-    >
+    <div className="tooltip-tag" style={tag.color ? { color: tag.color } : undefined}>
       {tag.text}
-    </span>
+    </div>
   )
 }

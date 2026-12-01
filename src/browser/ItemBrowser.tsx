@@ -59,9 +59,10 @@ export function ItemBrowser() {
     return [...counts].sort((a, b) => b[1] - a[1]).map(([t]) => t)
   }, [items])
 
-  const update = (next: ItemQuery, item = selectedId) => {
+  /** `item` defaults to the open item; null closes it. */
+  const update = (next: ItemQuery, item: number | null | undefined = selectedId) => {
     const p = serializeQuery(next)
-    if (item !== undefined) p.set('item', String(item))
+    if (item != null) p.set('item', String(item))
     setParams(p, { replace: true })
   }
 
@@ -95,7 +96,7 @@ export function ItemBrowser() {
       </section>
       {selected && (
         <aside className="browser-detail" aria-label="Selected item">
-          <button type="button" className="close" aria-label="Close item" onClick={() => update(query, undefined)}>
+          <button type="button" className="close" aria-label="Close item" onClick={() => update(query, null)}>
             ×
           </button>
           <ItemDetail item={selected} />

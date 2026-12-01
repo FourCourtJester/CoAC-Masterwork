@@ -562,14 +562,16 @@ fieldset.field-row > legend {
   color: var(--muted);
 }
 
-.item-tag {
-  display: inline-block;
-  margin: 2px 0;
-  padding: 0 6px;
-  border: 1px solid var(--tooltip-yellow);
-  border-radius: 4px;
+.tooltip-tag {
+  color: var(--tooltip-green);
+}
+
+.tooltip-footer {
+  margin-top: 4px;
+}
+
+.tooltip-id {
   color: var(--tooltip-yellow);
-  font-size: 0.85em;
 }
 
 .tooltip-set {
@@ -654,11 +656,10 @@ fieldset.field-row > legend {
   list-style: none;
 }
 
-.sources li {
+.sources > li {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 8px;
+  flex-direction: column;
+  gap: 4px;
   padding: 8px 10px;
   background: var(--surface-2);
   border-radius: 6px;
@@ -672,8 +673,48 @@ fieldset.field-row > legend {
   color: var(--accent);
 }
 
+.source-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.source-tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: baseline;
+  gap: 4px 6px;
+}
+
+.source-skill {
+  font-size: 0.85em;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
 .source-name {
   font-weight: 600;
+}
+
+.source-label {
+  margin-top: 2px;
+  font-size: 0.75em;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.source-materials {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9em;
 }
 
 .source-tag {
@@ -685,7 +726,6 @@ fieldset.field-row > legend {
 
 .source-where,
 .source-cost {
-  flex-basis: 100%;
   font-size: 0.85em;
   color: var(--muted);
 }
