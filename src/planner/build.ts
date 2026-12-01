@@ -2,7 +2,7 @@
  * A planned character: class, race and the item in each gear slot. Builds live in the URL (so a link
  * shares one) and in the browser's storage (so the planner reopens on the last one).
  */
-import type { CharacterData, ClassInfo, Item, PrimaryStats, Resistance, StatKey } from '../data/schema.ts'
+import type { CharacterData, ClassInfo, Item, PrimaryStats, Proficiency, Resistance, StatKey } from '../data/schema.ts'
 
 export interface GearSlot {
   key: string
@@ -117,10 +117,33 @@ export function maskAllows(mask: number, id: number): boolean {
   return ((mask >>> 0) & (1 << (id - 1))) !== 0
 }
 
-/** Whether a character of this class and race may equip the item (by the item's own restrictions). */
-export function canUse(item: Item, classId?: number, raceId?: number): boolean {
+/** Armor subclasses that need a proficiency (cloth, leather, mail, plate, shields). */
+const ARMOR_WITH_PROFICIENCY = new Set([1, 2, 3, 4, 6])
+/** Weapon subclasses that need a weapon skill (not miscellaneous or fishing poles). */
+const WEAPONS_WITH_SKILL = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 13, 15, 16, 18, 19])
+
+/**
+ * Whether a character may equip the item in `slot`: the item's own class and race restrictions,
+ * and, when known, the class's armor and weapon proficiencies (a weapon in the off hand also
+ * needs Dual Wield).
+ */
+export function canUse(
+  item: Item,
+  classId?: number,
+  raceId?: number,
+  proficiency?: Proficiency,
+  slot?: string,
+): boolean {
   if (classId !== undefined && !maskAllows(item.allowableClass, classId)) return false
   if (raceId !== undefined && !maskAllows(item.allowableRace, raceId)) return false
+  if (!proficiency) return true
+  if (item.class === 4 && ARMOR_WITH_PROFICIENCY.has(item.subclass) && !proficiency.armor.includes(item.subclass)) {
+    return false
+  }
+  if (item.class === 2) {
+    if (WEAPONS_WITH_SKILL.has(item.subclass) && !proficiency.weapons.includes(item.subclass)) return false
+    if (slot === 'offHand' && !proficiency.dualWield) return false
+  }
   return true
 }
 

@@ -203,6 +203,7 @@ export function Planner() {
                   items={items}
                   classId={active.classId}
                   raceId={active.raceId}
+                  proficiency={cls?.proficiency}
                   equippedId={active.gear[picking.key]}
                   sourceOf={sourceOf}
                   onPick={(item) => equipItem(picking, item)}

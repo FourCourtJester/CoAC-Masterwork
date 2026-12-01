@@ -4,6 +4,7 @@ import type { Item } from '../data/schema.ts'
 import { ItemList } from '../browser/ItemList.tsx'
 import { DEFAULT_QUERY, defaultDescending, filterItems, type SortKey } from '../browser/query.ts'
 import type { SourceSummary } from '../items/sourceSummary.ts'
+import type { Proficiency } from '../data/schema.ts'
 import { canUse, type GearSlot } from './build.ts'
 
 interface Props {
@@ -11,6 +12,7 @@ interface Props {
   items: Item[]
   classId?: number
   raceId?: number
+  proficiency?: Proficiency
   equippedId?: number
   sourceOf: (item: Item) => SourceSummary
   onPick: (item: Item | undefined) => void
@@ -22,7 +24,7 @@ interface Props {
  * searchable and sortable like the item browser. Shown in the middle of the character sheet, in
  * place of the stats.
  */
-export function SlotPicker({ slot, items, classId, raceId, equippedId, sourceOf, onPick, onClose }: Props) {
+export function SlotPicker({ slot, items, classId, raceId, proficiency, equippedId, sourceOf, onPick, onClose }: Props) {
   const [search, setSearch] = useState('')
   const [armorType, setArmorType] = useState('')
   const [sort, setSort] = useState<SortKey>('itemLevel')
@@ -30,8 +32,8 @@ export function SlotPicker({ slot, items, classId, raceId, equippedId, sourceOf,
 
   const fitting = useMemo(() => {
     const types = new Set(slot.inventoryTypes)
-    return items.filter((i) => types.has(i.inventoryType) && canUse(i, classId, raceId))
-  }, [items, slot, classId, raceId])
+    return items.filter((i) => types.has(i.inventoryType) && canUse(i, classId, raceId, proficiency, slot.key))
+  }, [items, slot, classId, raceId, proficiency])
   const hasArmorTypes = fitting.some((i) => i.class === ITEM_CLASS_ARMOR && i.subclass >= 1 && i.subclass <= 4)
   const results = useMemo(
     () =>
