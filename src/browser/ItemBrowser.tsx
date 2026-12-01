@@ -6,6 +6,7 @@ import { ItemDetail } from '../items/ItemDetail.tsx'
 import { FilterPanel } from './FilterPanel.tsx'
 import { ItemList } from './ItemList.tsx'
 import { sourceSummary, type SourceSummary } from '../items/sourceSummary.ts'
+import { WEAPON_TYPES } from '../data/labels.ts'
 import type { Item } from '../data/schema.ts'
 import { defaultDescending, filterItems, parseQuery, serializeQuery, type ItemQuery, type SortKey } from './query.ts'
 
@@ -29,7 +30,23 @@ export function ItemBrowser() {
       return s
     }
   }, [mapsById])
-  const results = useMemo(() => filterItems(items, query, (i) => sourceOf(i).label), [items, query, sourceOf])
+  const results = useMemo(
+    () =>
+      filterItems(items, query, {
+        sourceLabel: (i) => sourceOf(i).label,
+        mapType: (m) => mapsById.get(m)?.type,
+      }),
+    [items, query, sourceOf, mapsById],
+  )
+  const weaponTypes = useMemo(
+    () =>
+      new Set(
+        WEAPON_TYPES.filter((t) => items.some((i) => t.matches.some(([c, sc]) => i.class === c && i.subclass === sc))).map(
+          (t) => t.key,
+        ),
+      ),
+    [items],
+  )
   const availableStats = useMemo(() => {
     const counts = new Map<StatKey, number>()
     for (const item of items) for (const k of Object.keys(item.stats) as StatKey[]) counts.set(k, (counts.get(k) ?? 0) + 1)
@@ -53,7 +70,7 @@ export function ItemBrowser() {
       <aside className="browser-filters">
         <details open={!startCollapsed} className="filters-toggle">
           <summary>Filters</summary>
-          <FilterPanel query={query} maps={file.maps} availableStats={availableStats} tags={tags} onChange={(q) => update(q)} />
+          <FilterPanel query={query} maps={file.maps} availableStats={availableStats} tags={tags} weaponTypes={weaponTypes} onChange={(q) => update(q)} />
         </details>
       </aside>
       <section className="browser-results" aria-label="Results">

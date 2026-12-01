@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
-import { ARMOR_SUBCLASSES, DIFFICULTY_LABELS, SLOTS, SOURCE_TYPE_LABELS, WEAPON_SUBCLASSES } from '../data/labels.ts'
+import { ARMOR_TYPES, DIFFICULTY_LABELS, SLOTS, SOURCE_TYPE_LABELS, WEAPON_TYPES } from '../data/labels.ts'
 import { QUALITY_NAMES, STAT_LABELS, type MapInfo, type SourceType, type StatKey } from '../data/schema.ts'
-import { DEFAULT_QUERY, defaultDescending, type ItemQuery, type SortKey } from './query.ts'
+import { DEFAULT_QUERY, defaultDescending, LOCATION_GROUPS, type ItemQuery, type LocationGroup, type SortKey } from './query.ts'
 
 interface Props {
   query: ItemQuery
@@ -10,13 +10,12 @@ interface Props {
   availableStats: StatKey[]
   /** CoA item categories present in the data, most common first. */
   tags: string[]
+  /** Weapon type keys that at least one item has, so empty choices aren't offered. */
+  weaponTypes: Set<string>
   onChange: (query: ItemQuery) => void
 }
 
-const ITEM_TYPES: { value: string; label: string }[] = [
-  ...[1, 2, 3, 4, 6].map((s) => ({ value: `4:${s}`, label: ARMOR_SUBCLASSES[s]! })),
-  ...[0, 4, 7, 15, 13, 6, 10, 2, 3, 18, 16, 19].map((s) => ({ value: `2:${s}`, label: WEAPON_SUBCLASSES[s]! })),
-]
+const LOCATION_GROUP_LABELS: Record<LocationGroup, string> = { dungeon: 'All dungeons', raid: 'All raids' }
 const SOURCE_TYPES = Object.keys(SOURCE_TYPE_LABELS) as SourceType[]
 const MAP_GROUPS: { type: MapInfo['type']; label: string }[] = [
   { type: 'world', label: 'World' },
@@ -29,7 +28,7 @@ function numberOrUndefined(value: string): number | undefined {
   return value === '' ? undefined : Number(value)
 }
 
-export function FilterPanel({ query, maps, availableStats, tags, onChange }: Props) {
+export function FilterPanel({ query, maps, availableStats, tags, weaponTypes, onChange }: Props) {
   const set = <K extends keyof ItemQuery>(key: K, value: ItemQuery[K]) => onChange({ ...query, [key]: value })
   const sortedMaps = useMemo(() => [...maps].sort((a, b) => a.name.localeCompare(b.name)), [maps])
   const unusedStats = availableStats.filter((s) => !query.stats.includes(s))
@@ -46,24 +45,45 @@ export function FilterPanel({ query, maps, availableStats, tags, onChange }: Pro
         />
       </label>
 
-      <div className="field-row">
-        <label className="field">
-          <span>Slot</span>
-          <select value={query.slot} onChange={(e) => set('slot', e.target.value)}>
-            <option value="">Any</option>
-            {SLOTS.map((s) => (
+      <label className="field">
+        <span>Slot</span>
+        <select value={query.slot} onChange={(e) => set('slot', e.target.value)}>
+          <option value="">Any</option>
+          <optgroup label="Armor">
+            {SLOTS.filter((s) => s.group === 'armor').map((s) => (
               <option key={s.key} value={s.key}>
                 {s.label}
+              </option>
+            ))}
+          </optgroup>
+          <optgroup label="Weapons">
+            {SLOTS.filter((s) => s.group === 'weapon').map((s) => (
+              <option key={s.key} value={s.key}>
+                {s.label}
+              </option>
+            ))}
+          </optgroup>
+        </select>
+      </label>
+
+      <div className="field-row">
+        <label className="field">
+          <span>Armor type</span>
+          <select value={query.armorType} onChange={(e) => set('armorType', e.target.value)}>
+            <option value="">Any</option>
+            {ARMOR_TYPES.map((t) => (
+              <option key={t.key} value={t.key}>
+                {t.label}
               </option>
             ))}
           </select>
         </label>
         <label className="field">
-          <span>Type</span>
-          <select value={query.itemType} onChange={(e) => set('itemType', e.target.value)}>
+          <span>Weapon type</span>
+          <select value={query.weaponType} onChange={(e) => set('weaponType', e.target.value)}>
             <option value="">Any</option>
-            {ITEM_TYPES.map((t) => (
-              <option key={t.value} value={t.value}>
+            {WEAPON_TYPES.filter((t) => weaponTypes.has(t.key) || t.key === query.weaponType).map((t) => (
+              <option key={t.key} value={t.key}>
                 {t.label}
               </option>
             ))}
@@ -191,9 +211,17 @@ export function FilterPanel({ query, maps, availableStats, tags, onChange }: Pro
           <span>Location</span>
           <select
             value={query.map ?? ''}
-            onChange={(e) => set('map', numberOrUndefined(e.target.value))}
+            onChange={(e) => {
+              const v = e.target.value
+              set('map', (LOCATION_GROUPS as readonly string[]).includes(v) ? (v as LocationGroup) : numberOrUndefined(v))
+            }}
           >
             <option value="">Anywhere</option>
+            {LOCATION_GROUPS.filter((g) => maps.some((m) => m.type === g)).map((g) => (
+              <option key={g} value={g}>
+                {LOCATION_GROUP_LABELS[g]}
+              </option>
+            ))}
             {MAP_GROUPS.map((g) => {
               const group = sortedMaps.filter((m) => m.type === g.type)
               return group.length ? (
