@@ -593,7 +593,7 @@ button {
 .slot-picker-head {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   padding: 12px 16px 0;
 }
 
@@ -614,8 +614,6 @@ button {
   border-radius: 6px;
   background: #8f2f2c;
   color: #fff;
-  font-size: 22px;
-  line-height: 1;
 }
 
 .button-close:hover {
@@ -727,12 +725,14 @@ button {
   text-decoration: underline;
 }
 
-/* An action on the equipped item, set apart from the filters. */
+/* An action on the equipped item, set apart from the filters. Same height as the close button. */
 .button-warning {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 12px;
+  box-sizing: border-box;
+  height: 34px;
+  padding: 0 12px;
   border: 1px solid #c9882a;
   border-radius: 6px;
   background: color-mix(in srgb, #e0a040 18%, transparent);
@@ -826,6 +826,13 @@ button {
   margin: 0;
 }
 
+/* The same width for the Name and Race labels: the race toggle lines up with the name input. */
+.creator-name .creator-label,
+.creator-section-head .creator-label {
+  flex: none;
+  width: 48px;
+}
+
 .creator-name input {
   flex: 1;
   font-size: 1.05em;
@@ -859,6 +866,10 @@ button {
   display: flex;
   align-items: center;
   gap: 12px;
+}
+
+.creator-section-head .segmented {
+  margin-bottom: 6px;
 }
 
 .creator-section-head .creator-label {

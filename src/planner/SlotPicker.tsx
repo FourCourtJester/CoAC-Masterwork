@@ -130,7 +130,7 @@ export function SlotPicker({ slot, items, classId, raceId, proficiency, equipped
           </button>
         )}
         <button type="button" className="button-close" aria-label="Close and show the stats" title="Close (Esc)" onClick={onClose}>
-          ×
+          <Icon name="x" size={18} />
         </button>
       </header>
       <div className="slot-picker-filters">
