@@ -1,0 +1,156 @@
+/**
+ * A planned character: class, race and the item in each gear slot. Builds live in the URL (so a link
+ * shares one) and in the browser's storage (so the planner reopens on the last one).
+ */
+import type { CharacterData, ClassInfo, Item, PrimaryStats, Resistance, StatKey } from '../data/schema.ts'
+
+export interface GearSlot {
+  key: string
+  label: string
+  /** Inventory types the slot takes. */
+  inventoryTypes: number[]
+  /** Where it sits on the character sheet. */
+  column: 'left' | 'right' | 'weapons'
+}
+
+/** The character sheet's slots, in the game's order. Shirt and tabard are left out. */
+export const GEAR_SLOTS: GearSlot[] = [
+  { key: 'head', label: 'Head', inventoryTypes: [1], column: 'left' },
+  { key: 'neck', label: 'Neck', inventoryTypes: [2], column: 'left' },
+  { key: 'shoulder', label: 'Shoulder', inventoryTypes: [3], column: 'left' },
+  { key: 'back', label: 'Back', inventoryTypes: [16], column: 'left' },
+  { key: 'chest', label: 'Chest', inventoryTypes: [5, 20], column: 'left' },
+  { key: 'wrist', label: 'Wrist', inventoryTypes: [9], column: 'left' },
+  { key: 'hands', label: 'Hands', inventoryTypes: [10], column: 'right' },
+  { key: 'waist', label: 'Waist', inventoryTypes: [6], column: 'right' },
+  { key: 'legs', label: 'Legs', inventoryTypes: [7], column: 'right' },
+  { key: 'feet', label: 'Feet', inventoryTypes: [8], column: 'right' },
+  { key: 'finger1', label: 'Finger', inventoryTypes: [11], column: 'right' },
+  { key: 'finger2', label: 'Finger', inventoryTypes: [11], column: 'right' },
+  { key: 'trinket1', label: 'Trinket', inventoryTypes: [12], column: 'right' },
+  { key: 'trinket2', label: 'Trinket', inventoryTypes: [12], column: 'right' },
+  // Main hand: one-hand, main-hand and two-hand weapons. Off hand: one-hand weapons (dual wield),
+  // off-hand weapons, shields and held items. Ranged: bows, guns, crossbows, wands, thrown, relics.
+  { key: 'mainHand', label: 'Main Hand', inventoryTypes: [13, 21, 17], column: 'weapons' },
+  { key: 'offHand', label: 'Off Hand', inventoryTypes: [13, 22, 14, 23], column: 'weapons' },
+  { key: 'ranged', label: 'Ranged', inventoryTypes: [15, 26, 25, 28], column: 'weapons' },
+]
+
+export const SLOT_KEYS = new Set(GEAR_SLOTS.map((s) => s.key))
+const TWO_HAND = 17
+
+export interface Build {
+  classId?: number
+  raceId?: number
+  /** Item ID in each slot, by slot key. */
+  gear: Record<string, number>
+}
+
+export const EMPTY_BUILD: Build = { gear: {} }
+
+/** Reads a build from URL parameters: c (class), r (race), and one parameter per slot. */
+export function parseBuild(params: URLSearchParams): Build {
+  const id = (v: string | null) => {
+    const n = Number(v)
+    return v !== null && Number.isInteger(n) && n > 0 ? n : undefined
+  }
+  const gear: Record<string, number> = {}
+  for (const slot of GEAR_SLOTS) {
+    const item = id(params.get(slot.key))
+    if (item !== undefined) gear[slot.key] = item
+  }
+  const classId = id(params.get('c'))
+  const raceId = id(params.get('r'))
+  return { ...(classId !== undefined && { classId }), ...(raceId !== undefined && { raceId }), gear }
+}
+
+export function serializeBuild(build: Build): URLSearchParams {
+  const p = new URLSearchParams()
+  if (build.classId !== undefined) p.set('c', String(build.classId))
+  if (build.raceId !== undefined) p.set('r', String(build.raceId))
+  for (const slot of GEAR_SLOTS) {
+    const item = build.gear[slot.key]
+    if (item !== undefined) p.set(slot.key, String(item))
+  }
+  return p
+}
+
+export function isEmptyBuild(build: Build): boolean {
+  return build.classId === undefined && build.raceId === undefined && Object.keys(build.gear).length === 0
+}
+
+/**
+ * Puts `item` in `slot`. A two-handed weapon in the main hand empties the off hand, and an off-hand
+ * item takes the place of a two-handed weapon.
+ */
+export function equip(build: Build, slot: string, item: Item | undefined, itemsById: Map<number, Item>): Build {
+  const gear = { ...build.gear }
+  if (!item) {
+    delete gear[slot]
+    return { ...build, gear }
+  }
+  gear[slot] = item.id
+  if (slot === 'mainHand' && item.inventoryType === TWO_HAND) delete gear.offHand
+  if (slot === 'offHand') {
+    const main = gear.mainHand !== undefined ? itemsById.get(gear.mainHand) : undefined
+    if (main?.inventoryType === TWO_HAND) delete gear.mainHand
+  }
+  return { ...build, gear }
+}
+
+/** Whether an allowable-class or allowable-race mask includes `id` (-1 and 0 mean everyone). */
+export function maskAllows(mask: number, id: number): boolean {
+  if (mask === -1 || mask === 0) return true
+  return ((mask >>> 0) & (1 << (id - 1))) !== 0
+}
+
+/** Whether a character of this class and race may equip the item (by the item's own restrictions). */
+export function canUse(item: Item, classId?: number, raceId?: number): boolean {
+  if (classId !== undefined && !maskAllows(item.allowableClass, classId)) return false
+  if (raceId !== undefined && !maskAllows(item.allowableRace, raceId)) return false
+  return true
+}
+
+export interface StatTotals {
+  primary: PrimaryStats
+  health: number
+  mana: number
+  armor: number
+  resistances: Partial<Record<Resistance, number>>
+  /** Every other item stat (ratings, attack power, spell power...), summed over the gear. */
+  other: Partial<Record<StatKey, number>>
+}
+
+const PRIMARY = ['strength', 'agility', 'stamina', 'intellect', 'spirit'] as const
+
+/**
+ * Base stats (class and race) plus gear. Health and mana follow the game: the first 20 stamina give
+ * 1 health each and the rest 10; the first 20 intellect give 1 mana each and the rest 15. Armor
+ * includes 2 per agility.
+ */
+export function statTotals(cls: ClassInfo | undefined, race: CharacterData['races'][number] | undefined, gear: Item[]): StatTotals {
+  const primary: PrimaryStats = { strength: 0, agility: 0, stamina: 0, intellect: 0, spirit: 0 }
+  for (const k of PRIMARY) primary[k] = (cls?.base[k] ?? 0) + (race?.stats[k] ?? 0)
+  let bonusHealth = 0
+  let bonusMana = 0
+  let armor = 0
+  const resistances: StatTotals['resistances'] = {}
+  const other: StatTotals['other'] = {}
+  for (const item of gear) {
+    armor += item.armor ?? 0
+    for (const [k, v] of Object.entries(item.stats) as [StatKey, number][]) {
+      if ((PRIMARY as readonly string[]).includes(k)) primary[k as keyof PrimaryStats] += v
+      else if (k === 'health') bonusHealth += v
+      else if (k === 'mana') bonusMana += v
+      else other[k] = (other[k] ?? 0) + v
+    }
+    for (const [k, v] of Object.entries(item.resistances ?? {}) as [Resistance, number][]) {
+      resistances[k] = (resistances[k] ?? 0) + v
+    }
+  }
+  const fromStat = (value: number, perPoint: number) => Math.min(value, 20) + Math.max(value - 20, 0) * perPoint
+  const health = cls ? cls.base.health + fromStat(primary.stamina, 10) + bonusHealth : 0
+  const mana = cls && cls.base.mana > 0 ? cls.base.mana + fromStat(primary.intellect, 15) + bonusMana : 0
+  armor += primary.agility * 2
+  return { primary, health, mana, armor, resistances, other }
+}

@@ -17,6 +17,7 @@ function file(dataVersion: string): ItemDataFile {
     itemSets: {},
     itemRefs: {},
     factions: {},
+  characters: { level: 60, classes: [], races: [] },
   }
 }
 
