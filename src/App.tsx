@@ -35,7 +35,7 @@ function Layout() {
           </a>
           <a
             className="app-github"
-            href="https://github.com/FourCourtJester/CoA-BiS"
+            href="https://github.com/FourCourtJester/CoAC-BiS"
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Source code on GitHub"
