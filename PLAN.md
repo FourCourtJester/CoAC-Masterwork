@@ -112,6 +112,20 @@ Parsing `item_template` took under a minute in a quick test, so the pipeline is 
 4. Licensing: the repo is GPL-2.0. Confirm that publishing extracted data is acceptable, and whether to credit the source repo.
 5. Should the tool be affiliated with or named after BisBeard? Recommend a distinct name.
 
+## Next up: stat panel feedback
+
+From QA after the stat panels landed:
+
+1. **Ratings as percentages.** Show hit rating (and the other ratings) with its percentage
+   alongside, using the level 60 rating conversions from the server source.
+2. **PvE Power limit.** PvE Power caps at 495; show it against that limit. PvP Power may have a
+   limit too: look for it in the server source.
+3. **Empty panels.** A stat panel where every value is 0 fades further, and comes back to full
+   strength on hover.
+4. **Stat caps.** Many stats, mostly physical and ratings (hit, expertise and the like), have a
+   cap or a requirement. Show progress toward it, either as a fraction ("6.2 / 9 %") or in a
+   tooltip.
+
 ## To verify in game
 
 ### Reputation and holiday vendors above the item level cap
