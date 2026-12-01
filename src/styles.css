@@ -1227,16 +1227,16 @@ fieldset.field-row > legend {
 /* A link to coa-core.cc laid over the end of each row; the row keeps room for it. */
 .item-list-links .item-row,
 .item-list-links .item-list-header {
-  padding-right: 44px;
+  padding-right: 32px;
 }
 
 .item-row-link {
   position: absolute;
-  right: 12px;
+  right: 6px;
   z-index: 1;
   display: flex;
-  padding: 6px;
-  border-radius: 6px;
+  padding: 4px;
+  border-radius: 4px;
   color: var(--muted);
   transform: translateY(-50%);
 }
