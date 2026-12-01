@@ -1,5 +1,3 @@
-import { useSyncExternalStore } from 'react'
-import { COA_LANDING_VIDEO } from '../data/links.ts'
 import { RESISTANCES, type StatKey } from '../data/schema.ts'
 import type { StatTotals } from './build.ts'
 
@@ -71,22 +69,8 @@ const group = (title: string) => GROUPS.find((g) => g.title === title)!
  */
 export function StatSummary({ totals, power }: { totals: StatTotals; power?: number }) {
   const sum = (keys: StatKey[]) => keys.reduce((n, k) => n + (totals.other[k] ?? 0), 0)
-  const reducedMotion = useReducedMotion()
   return (
     <section className="stat-summary" aria-label="Character stats">
-      {/* CoA's landing video behind the stats, dimmed; left out for visitors who prefer less motion. */}
-      {!reducedMotion && (
-        <video
-          className="stat-video"
-          src={COA_LANDING_VIDEO}
-          autoPlay
-          muted
-          loop
-          playsInline
-          aria-hidden="true"
-          onError={(e) => (e.currentTarget.style.display = 'none')}
-        />
-      )}
       {/* Three rows of three, each row's panels the same height. */}
       <div className="stat-groups">
         <StatGroup
@@ -133,18 +117,5 @@ function StatGroup({ title, rows }: { title: string; rows: [label: string, value
         ))}
       </dl>
     </div>
-  )
-}
-
-const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
-
-function useReducedMotion(): boolean {
-  return useSyncExternalStore(
-    (onChange) => {
-      const mq = window.matchMedia(REDUCED_MOTION)
-      mq.addEventListener('change', onChange)
-      return () => mq.removeEventListener('change', onChange)
-    },
-    () => window.matchMedia(REDUCED_MOTION).matches,
   )
 }

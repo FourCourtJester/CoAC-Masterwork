@@ -384,10 +384,36 @@ button {
   min-height: 0;
   display: flex;
   flex-direction: column;
+  position: relative;
+  isolation: isolate;
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--surface);
+}
+
+/* CoA's landing video is the middle panel's base layer, dimmed so the stats or the slot picker
+   over it stay readable; the picker, with more text, gets a darker dim. */
+.panel-video {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.sheet-panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, rgb(15 17 21 / 0.78), rgb(15 17 21 / 0.88));
+}
+
+.sheet-panel.picking::before {
+  background: rgb(15 17 21 / 0.88);
 }
 
 .sheet-weapons {
@@ -529,33 +555,12 @@ button {
 }
 
 
-/* Stats fill the middle panel: small panels of related stats, over CoA's landing video. */
+/* Stats fill the middle panel: small panels of related stats, over the panel's video. */
 .stat-summary {
-  position: relative;
-  isolation: isolate;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   padding: 14px;
-}
-
-/* The video fills the panel behind everything, dimmed by a dark layer so the numbers stay clear. */
-.stat-video {
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  pointer-events: none;
-}
-
-.stat-summary::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(180deg, rgb(15 17 21 / 0.78), rgb(15 17 21 / 0.88));
 }
 
 .stat-groups {
@@ -786,6 +791,19 @@ button {
 .slot-picker .item-list-wrap {
   flex: 1;
   min-height: 0;
+}
+
+/* Over the video: the picker's list lets it show through. */
+.slot-picker .item-list-header {
+  background: color-mix(in srgb, var(--surface) 60%, transparent);
+}
+
+.slot-picker .item-row:hover {
+  background: color-mix(in srgb, var(--surface-2) 70%, transparent);
+}
+
+.slot-picker .item-row[aria-selected='true'] {
+  background: color-mix(in srgb, var(--surface-2) 85%, transparent);
 }
 
 /* ---------- Character creator ---------- */

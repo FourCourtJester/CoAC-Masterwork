@@ -32,6 +32,7 @@ import {
   upsertCharacter,
 } from './characters.ts'
 import { SlotPicker } from './SlotPicker.tsx'
+import { PanelVideo } from './PanelVideo.tsx'
 import { StatSummary } from './StatSummary.tsx'
 import { Icon } from '../ui/icons.tsx'
 
@@ -234,7 +235,8 @@ export function Planner() {
             </div>
           ))}
           <div className="sheet-mid">
-            <div className="sheet-panel">
+            <div className={picking ? 'sheet-panel picking' : 'sheet-panel'}>
+              <PanelVideo />
               {picking ? (
                 <SlotPicker
                   key={picking.key}
