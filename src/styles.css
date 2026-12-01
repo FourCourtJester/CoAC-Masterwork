@@ -529,12 +529,33 @@ button {
 }
 
 
-/* Stats fill the middle panel: small panels of related stats. */
+/* Stats fill the middle panel: small panels of related stats, over CoA's landing video. */
 .stat-summary {
+  position: relative;
+  isolation: isolate;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   padding: 14px;
+}
+
+/* The video fills the panel behind everything, dimmed by a dark layer so the numbers stay clear. */
+.stat-video {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.stat-summary::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, rgb(15 17 21 / 0.78), rgb(15 17 21 / 0.88));
 }
 
 .stat-groups {
@@ -558,9 +579,10 @@ button {
 
 .stat-group {
   padding: 10px 14px 12px;
-  border: 1px solid var(--border);
+  border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
   border-radius: 8px;
-  background: var(--surface-2);
+  background: color-mix(in srgb, var(--surface-2) 72%, transparent);
+  backdrop-filter: blur(6px);
 }
 
 .stat-group h3 {
