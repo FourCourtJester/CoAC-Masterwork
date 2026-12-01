@@ -35,6 +35,20 @@ const GROUPS: { title: string; rows: Row[] }[] = [
     ],
   },
   {
+    title: 'PvE',
+    rows: [
+      { label: 'PvE Power', keys: ['pvePower'] },
+      { label: 'Health per 5 sec', keys: ['healthRegen'] },
+    ],
+  },
+  {
+    title: 'PvP',
+    rows: [
+      { label: 'PvP Power', keys: ['pvpPower'] },
+      { label: 'Resilience', keys: ['resilienceRating'] },
+    ],
+  },
+  {
     title: 'Defense',
     rows: [
       { label: 'Defense', keys: ['defenseRating'] },
@@ -42,18 +56,11 @@ const GROUPS: { title: string; rows: Row[] }[] = [
       { label: 'Parry', keys: ['parryRating'] },
       { label: 'Block', keys: ['blockRating'] },
       { label: 'Block Value', keys: ['blockValue'] },
-      { label: 'Resilience', keys: ['resilienceRating'] },
-    ],
-  },
-  {
-    title: 'CoA',
-    rows: [
-      { label: 'PvE Power', keys: ['pvePower'] },
-      { label: 'PvP Power', keys: ['pvpPower'] },
-      { label: 'Health per 5 sec', keys: ['healthRegen'] },
     ],
   },
 ]
+
+const group = (title: string) => GROUPS.find((g) => g.title === title)!
 
 /**
  * The character's totals, base stats plus gear, grouped into small panels. Every stat is listed,
@@ -64,6 +71,7 @@ export function StatSummary({ totals, power }: { totals: StatTotals; power?: num
   const sum = (keys: StatKey[]) => keys.reduce((n, k) => n + (totals.other[k] ?? 0), 0)
   return (
     <section className="stat-summary" aria-label="Character stats">
+      {/* Three rows of three, each row's panels the same height. */}
       <div className="stat-groups">
         <StatGroup
           title="General"
@@ -73,6 +81,9 @@ export function StatSummary({ totals, power }: { totals: StatTotals; power?: num
             ['Armor', totals.armor],
           ]}
         />
+        {['Physical', 'Ratings', 'Spell', 'PvE', 'PvP'].map((title) => (
+          <StatGroup key={title} title={title} rows={group(title).rows.map((r) => [r.label, sum(r.keys)])} />
+        ))}
         <StatGroup
           title="Attributes"
           rows={[
@@ -83,9 +94,7 @@ export function StatSummary({ totals, power }: { totals: StatTotals; power?: num
             ['Spirit', totals.primary.spirit],
           ]}
         />
-        {GROUPS.map((g) => (
-          <StatGroup key={g.title} title={g.title} rows={g.rows.map((r) => [r.label, sum(r.keys)])} />
-        ))}
+        <StatGroup title="Defense" rows={group('Defense').rows.map((r) => [r.label, sum(r.keys)])} />
         <StatGroup
           title="Resistances"
           rows={RESISTANCES.map((r) => [r[0]!.toUpperCase() + r.slice(1), totals.resistances[r] ?? 0])}

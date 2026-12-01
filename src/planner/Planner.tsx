@@ -370,7 +370,21 @@ function GearSlotButton({
         <ItemIcon icon={item.icon} quality={item.quality} size="large" />
       ) : (
         <span className="gear-slot-blank" aria-hidden="true">
-          <img src={iconUrl(slot.emptyIcon)} alt="" draggable={false} onError={(e) => (e.currentTarget.style.display = 'none')} />
+          <img
+            src={iconUrl(slot.emptyIcon)}
+            alt=""
+            draggable={false}
+            onError={(e) => {
+              const img = e.currentTarget
+              if (slot.emptyFallback && !img.dataset.fallback) {
+                img.dataset.fallback = 'true'
+                img.classList.add('slot-silhouette')
+                img.src = iconUrl(slot.emptyFallback)
+              } else {
+                img.style.display = 'none'
+              }
+            }}
+          />
         </span>
       )}
       <span className="gear-slot-text">

@@ -450,6 +450,11 @@ button {
   opacity: 0.85;
 }
 
+/* An item icon standing in for an empty-slot picture: greyed and dimmed to match. */
+.gear-slot-blank img.slot-silhouette {
+  filter: grayscale(1) brightness(0.55);
+}
+
 .gear-slot-text {
   display: flex;
   flex: 1;
@@ -534,9 +539,21 @@ button {
 
 .stat-groups {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
-  align-items: start;
+  align-items: stretch;
+}
+
+@media (max-width: 1200px) {
+  .stat-groups {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .stat-groups {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .stat-group {
