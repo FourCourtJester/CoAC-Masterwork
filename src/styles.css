@@ -295,21 +295,22 @@ fieldset.field-row > legend {
   flex-direction: column;
 }
 
-/* Name | Source | Cost | Item level, shared by the header and the rows. */
+/* Icon | Name | Source | Cost | Item level, shared by the header and the rows. */
 .item-list-header,
 .item-row {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(9rem, 0.9fr);
+  grid-template-columns: 36px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(9rem, 0.9fr);
   column-gap: 16px;
   padding: 0 16px;
 }
 
 .item-row {
   grid-template-areas:
-    'name source cost ilvl'
-    'meta place cost stats';
+    'icon name source cost ilvl'
+    'icon meta place cost stats';
 }
 
+.item-row-icon { grid-area: icon; align-self: center; display: flex; }
 .item-row-name { grid-area: name; }
 .item-row-source { grid-area: source; }
 .item-row-cost { grid-area: cost; }
@@ -318,13 +319,15 @@ fieldset.field-row > legend {
 .item-row-place { grid-area: place; }
 .item-row-stats { grid-area: stats; }
 
-/* The cost spans both lines and wraps onto the second. */
+/* The cost spans both lines: material and token icons with counts, wrapping onto the second. */
 .item-row > .item-row-cost {
   align-self: center;
-  white-space: normal;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  max-height: 44px;
+  white-space: nowrap;
   font-size: 0.82em;
   color: var(--muted);
 }
@@ -442,15 +445,19 @@ fieldset.field-row > legend {
   }
 
   .item-row {
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: 36px auto minmax(0, 1fr) auto;
     grid-template-rows: repeat(5, auto);
     grid-template-areas:
-      'name name ilvl'
-      'meta meta meta'
-      'stats stats stats'
-      'source place place'
-      'cost cost cost';
+      'icon name name ilvl'
+      'icon meta meta meta'
+      'stats stats stats stats'
+      'source source place place'
+      'cost cost cost cost';
     column-gap: 8px;
+  }
+
+  .item-list-header .col-icon {
+    display: none;
   }
 
   .item-row-name { grid-area: name; }
@@ -459,10 +466,61 @@ fieldset.field-row > legend {
   .item-row-stats { grid-area: stats; text-align: left; }
   .item-row-source { grid-area: source; font-size: 0.82em; }
   .item-row-place { grid-area: place; }
-  .item-row > .item-row-cost { -webkit-line-clamp: 1; }
+  .item-row > .item-row-cost { max-height: 22px; }
 }
 
+/* ---------- Icons ---------- */
+
+/* Game icons, framed in the item's quality colour (the q* class sets currentColor). */
+.item-icon {
+  flex: none;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  background: #000;
+  object-fit: cover;
+}
+
+.item-icon:not([class*=' q']) {
+  color: var(--border);
+}
+
+.item-icon-small { width: 18px; height: 18px; border-radius: 3px; }
+.item-icon-medium { width: 34px; height: 34px; }
+.item-icon-large { width: 52px; height: 52px; border-width: 2px; border-radius: 6px; }
+
+.cost-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  vertical-align: middle;
+}
+
+.cost-count {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.money {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.coin-g { color: #ffd700; }
+.coin-s { color: #c7c7cf; }
+.coin-c { color: #c98a4b; }
+
 /* ---------- Tooltip ---------- */
+
+/* The icon sits outside the tooltip's top-left corner, as on Wowhead. */
+.tooltip-with-icon {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.tooltip-with-icon > .tooltip {
+  min-width: 0;
+}
 
 /* The in-game tooltip: a dark navy panel with a light silver frame. */
 .tooltip {
@@ -527,9 +585,11 @@ fieldset.field-row > legend {
   position: fixed;
   z-index: 100;
   pointer-events: none;
-  max-width: 340px;
+  max-width: 400px;
+}
+
+.hover-tooltip .tooltip {
   box-shadow: 0 6px 24px rgb(0 0 0 / 0.5);
-  border-radius: 6px;
 }
 
 /* ---------- Item detail ---------- */

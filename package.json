@@ -16,6 +16,7 @@
     "data:docker": "npm run data:fetch && npm run data:build-db:docker && npm run data:extract",
     "data:extract": "node --import tsx scripts/extract/main.ts",
     "data:dbc": "node --import tsx scripts/extract-dbc.ts",
+    "data:icons": "node --import tsx scripts/extract-icons.ts",
     "data:check-dbc": "node --import tsx scripts/check-dbc.ts",
     "data": "npm run data:fetch && npm run data:build-db && npm run data:extract"
   },

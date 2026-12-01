@@ -3,7 +3,9 @@ import { inventoryTypeName, subclassName } from '../data/labels.ts'
 import type { Item } from '../data/schema.ts'
 import { statLines } from '../data/statOrder.ts'
 import { useItemTooltip } from '../items/HoverTooltip.tsx'
-import { rowCost } from '../items/cost.ts'
+import { rowCostParts } from '../items/cost.ts'
+import { CostParts } from '../items/CostParts.tsx'
+import { ItemIcon } from '../items/ItemIcon.tsx'
 import { useItemData } from '../data/ItemDataContext.tsx'
 import type { SourceSummary } from '../items/sourceSummary.ts'
 import { statLineShort } from '../items/statText.ts'
@@ -82,6 +84,7 @@ export function ItemList({ items, selectedId, onSelect, sourceOf, sort, descendi
   return (
     <div className="item-list-wrap">
       <div className="item-list-header" role="toolbar" aria-label="Sort items">
+        <span className="col-icon" aria-hidden="true" />
         {COLUMNS.map((c) => {
           if (!c.key) {
             return (
@@ -136,6 +139,9 @@ export function ItemList({ items, selectedId, onSelect, sourceOf, sort, descendi
                 onClick={() => onSelect(item)}
                 {...tooltip.bind(item)}
               >
+                <span className="item-row-icon">
+                  <ItemIcon icon={item.icon} quality={item.quality} />
+                </span>
                 <span className={`item-row-name q${item.quality}`}>{item.name}</span>
                 <span className="item-row-source">{source.label}</span>
                 <span className="item-row-ilvl" title="Item level">
@@ -148,7 +154,9 @@ export function ItemList({ items, selectedId, onSelect, sourceOf, sort, descendi
                   {item.tag ? ` · ${item.tag.text}` : ''}
                 </span>
                 <span className="item-row-place">{source.detail}</span>
-                <span className="item-row-cost">{rowCost(source.type, item.sources, item.reputation, file)}</span>
+                <span className="item-row-cost">
+                  <CostParts parts={rowCostParts(source.type, item.sources, item.reputation, file)} compact />
+                </span>
                 <span className="item-row-stats">{statSummary(item)}</span>
               </button>
             )

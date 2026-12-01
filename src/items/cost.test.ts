@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { ItemSource } from '../data/schema.ts'
-import { costText, formatMoney, reagentsText, reputationText, rowCost } from './cost.ts'
+import { costText, formatMoney, partText, reagentsText, reputationText, rowCostParts } from './cost.ts'
 
 const refs = {
-  12359: { name: 'Thorium Bar', quality: 1 },
+  12359: { name: 'Thorium Bar', quality: 1, icon: 'INV_Ingot_07' },
   12360: { name: 'Arcanite Bar', quality: 2 },
   1414502: { name: 'Mark of Triumph', quality: 4 },
 }
@@ -31,16 +31,23 @@ describe('cost text', () => {
   })
 })
 
-describe('rowCost', () => {
+describe('rowCostParts', () => {
   const craft: ItemSource = { type: 'crafted', id: 1, name: 'Plans', maps: [], reagents: [{ id: 12359, count: 80 }] }
   const vendor: ItemSource = { type: 'vendor', id: 2, name: 'Quartermaster', maps: [0], cost: { money: 50000 } }
 
   it('shows materials for crafts and the price for vendors', () => {
-    expect(rowCost('crafted', [craft], undefined, file)).toBe('80× Thorium Bar')
-    expect(rowCost('vendor', [vendor], { faction: 529, rank: 6 }, file)).toBe('5g · Revered')
+    expect(rowCostParts('crafted', [craft], undefined, file)).toEqual([
+      { kind: 'item', id: 12359, count: 80, name: 'Thorium Bar', quality: 1, icon: 'INV_Ingot_07' },
+    ])
+    const price = rowCostParts('vendor', [vendor], { faction: 529, rank: 6 }, file)
+    expect(price).toEqual([
+      { kind: 'money', copper: 50000 },
+      { kind: 'text', text: 'Revered' },
+    ])
+    expect(price.map(partText)).toEqual(['5g', 'Revered'])
   })
 
   it('shows nothing for drops', () => {
-    expect(rowCost('drop', [{ type: 'drop', id: 3, name: 'Boss', maps: [0] }], undefined, file)).toBe('')
+    expect(rowCostParts('drop', [{ type: 'drop', id: 3, name: 'Boss', maps: [0] }], undefined, file)).toEqual([])
   })
 })
