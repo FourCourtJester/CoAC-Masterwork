@@ -37,29 +37,43 @@ export function SourceList({
         const places = s.maps.map((m) => mapsById.get(m)?.name ?? `Map ${m}`)
         return (
           <li key={i}>
-            <span className={`source-type source-${s.type}`}>{SOURCE_TYPE_LABELS[s.type]}</span>
-            <span className="source-name">{describe(s)}</span>
-            {s.profession && (
-              <span className="source-tag">
-                {s.profession} {s.skillRank}
+            {/* Type on the left; profession and rank, difficulty, chance on the right. */}
+            <div className="source-head">
+              <span className={`source-type source-${s.type}`}>{SOURCE_TYPE_LABELS[s.type]}</span>
+              <span className="source-tags">
+                {s.difficulty ? <span className="source-tag">{DIFFICULTY_LABELS[s.difficulty]}</span> : null}
+                {s.via && <span className="source-tag">{VIA_LABELS[s.via]}</span>}
+                {s.chance !== undefined && (
+                  <span className="source-tag">{s.chance < 1 ? s.chance.toFixed(2) : s.chance.toFixed(1)}%</span>
+                )}
+                {s.profession && (
+                  <span className="source-skill">
+                    {s.profession} {s.skillRank}
+                  </span>
+                )}
               </span>
-            )}
-            {s.difficulty ? <span className="source-tag">{DIFFICULTY_LABELS[s.difficulty]}</span> : null}
-            {s.via && <span className="source-tag">{VIA_LABELS[s.via]}</span>}
-            {s.chance !== undefined && <span className="source-tag">{s.chance < 1 ? s.chance.toFixed(2) : s.chance.toFixed(1)}%</span>}
-            {places.length > 0 && <span className="source-where">{places.join(', ')}</span>}
+            </div>
+            <div className="source-name">{describe(s)}</div>
+            {places.length > 0 && <div className="source-where">{places.join(', ')}</div>}
             {s.reagents?.length ? (
-              <span className="source-cost">
-                Materials: <CostParts parts={reagentParts(s.reagents, file.itemRefs)} />
-              </span>
+              <div className="source-section">
+                <div className="source-label">Materials</div>
+                <ul className="source-materials">
+                  {reagentParts(s.reagents, file.itemRefs).map((part, j) => (
+                    <li key={j}>
+                      <CostParts parts={[part]} />
+                    </li>
+                  ))}
+                </ul>
+              </div>
             ) : null}
             {s.cost && (
-              <span className="source-cost">
+              <div className="source-cost">
                 Price: <CostParts parts={costParts(s.cost, file.itemRefs)} />
-              </span>
+              </div>
             )}
             {s.type === 'vendor' && reputation && (
-              <span className="source-cost">Requires {reputationText(reputation, file.factions)}</span>
+              <div className="source-cost">Requires {reputationText(reputation, file.factions)}</div>
             )}
           </li>
         )

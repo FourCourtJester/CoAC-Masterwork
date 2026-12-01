@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useSearchParams } from 'react-router'
 import { useItemData } from '../data/ItemDataContext.tsx'
 import type { StatKey } from '../data/schema.ts'
@@ -59,11 +59,37 @@ export function ItemBrowser() {
     return [...counts].sort((a, b) => b[1] - a[1]).map(([t]) => t)
   }, [items])
 
-  const update = (next: ItemQuery, item = selectedId) => {
+  /** `item` defaults to the open item; null closes it. */
+  const update = (next: ItemQuery, item: number | null | undefined = selectedId) => {
     const p = serializeQuery(next)
-    if (item !== undefined) p.set('item', String(item))
+    if (item != null) p.set('item', String(item))
     setParams(p, { replace: true })
   }
+
+  // The item panel floats over the list as a drawer: Esc or a click outside it closes it, except
+  // a click on another row, which shows that item instead.
+  const drawer = useRef<HTMLElement>(null)
+  const close = () => update(query, null)
+  const closeRef = useRef(close)
+  closeRef.current = close
+  const open = selected !== undefined
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeRef.current()
+    }
+    const onPointer = (e: PointerEvent) => {
+      const target = e.target as Element | null
+      if (!target || drawer.current?.contains(target) || target.closest('.item-row')) return
+      closeRef.current()
+    }
+    document.addEventListener('keydown', onKey)
+    document.addEventListener('pointerdown', onPointer)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.removeEventListener('pointerdown', onPointer)
+    }
+  }, [open])
 
   return (
     <div className="browser">
@@ -94,8 +120,8 @@ export function ItemBrowser() {
         />
       </section>
       {selected && (
-        <aside className="browser-detail" aria-label="Selected item">
-          <button type="button" className="close" aria-label="Close item" onClick={() => update(query, undefined)}>
+        <aside ref={drawer} className="browser-detail" aria-label="Selected item">
+          <button type="button" className="close" aria-label="Close item" onClick={close}>
             ×
           </button>
           <ItemDetail item={selected} />
