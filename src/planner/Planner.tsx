@@ -7,7 +7,7 @@ import { useItemTooltip, type TooltipSide } from '../items/HoverTooltip.tsx'
 import { ItemIcon } from '../items/ItemIcon.tsx'
 import { sourceSummary, type SourceSummary } from '../items/sourceSummary.ts'
 import { type Build, equip, GEAR_SLOTS, isEmptyBuild, parseBuild, serializeBuild, statTotals, type GearSlot } from './build.ts'
-import { CharacterCreator, type CharacterDraft, DEFAULT_CLASS_COLOR } from './CharacterCreator.tsx'
+import { CharacterCreator, type CharacterDraft, DEFAULT_CLASS_COLOR, readableColor } from './CharacterCreator.tsx'
 import {
   activeCharacter,
   type Character,
@@ -287,7 +287,7 @@ function CharacterBadge({
     <div className="character-badge">
       <ItemIcon icon={specIcon ?? cls.icon} size="xlarge" color={color} />
       <div>
-        <div className="character-name" style={{ color }}>
+        <div className="character-name" style={{ color: readableColor(color) }}>
           {character.name}
         </div>
         <div className="character-desc">

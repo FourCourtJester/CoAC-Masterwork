@@ -5,6 +5,28 @@ import { ItemIcon } from '../items/ItemIcon.tsx'
 /** The colour classes without one from the client fall back to. */
 export const DEFAULT_CLASS_COLOR = '#c8ccd4'
 
+/**
+ * A class colour for text on the dark page: the colour itself when it reads well, else mixed with
+ * white until it does (Barbarian's dark red). Frames and borders keep the exact colour.
+ */
+export function readableColor(hex: string): string {
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex)
+  if (!m) return hex
+  const rgb = m.slice(1).map((h) => parseInt(h, 16))
+  const lum = (c: number[]) => {
+    const [r, g, b] = c.map((v) => {
+      const s = v / 255
+      return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
+    })
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
+  }
+  // At least about 4.5:1 against the page (#0f1115).
+  const target = 0.21
+  let mixed = rgb
+  for (let t = 0; lum(mixed) < target && t <= 1; t += 0.05) mixed = rgb.map((v) => Math.round(v + (255 - v) * t))
+  return `#${mixed.map((v) => v.toString(16).padStart(2, '0')).join('')}`
+}
+
 export interface CharacterDraft {
   name: string
   classId: number
@@ -120,7 +142,7 @@ export function CharacterCreator({ classes, races, initial, title, submitLabel, 
                   type="button"
                   className="choice"
                   aria-pressed={classId === c.id}
-                  style={{ '--class-color': color } as React.CSSProperties}
+                  style={{ '--class-color': color, '--class-text': readableColor(color) } as React.CSSProperties}
                   onClick={() => pickClass(c)}
                 >
                   <ItemIcon icon={c.icon} size="large" color={color} />
@@ -141,7 +163,12 @@ export function CharacterCreator({ classes, races, initial, title, submitLabel, 
                   type="button"
                   className="choice choice-spec"
                   aria-pressed={specId === s.id}
-                  style={{ '--class-color': cls.color ?? DEFAULT_CLASS_COLOR } as React.CSSProperties}
+                  style={
+                    {
+                      '--class-color': cls.color ?? DEFAULT_CLASS_COLOR,
+                      '--class-text': readableColor(cls.color ?? DEFAULT_CLASS_COLOR),
+                    } as React.CSSProperties
+                  }
                   onClick={() => setSpecId(s.id)}
                 >
                   <ItemIcon icon={s.icon} size="large" color={cls.color ?? DEFAULT_CLASS_COLOR} />

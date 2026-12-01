@@ -638,7 +638,7 @@ button {
 }
 
 .class-name {
-  color: var(--class-color);
+  color: var(--class-text, var(--class-color));
   font-weight: 600;
 }
 
@@ -658,7 +658,7 @@ button {
 .choice-spec .choice-name {
   text-align: left;
   font-weight: 600;
-  color: var(--class-color);
+  color: var(--class-text, var(--class-color));
 }
 
 .choice-desc {

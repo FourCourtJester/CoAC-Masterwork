@@ -27,3 +27,17 @@ describe('roster', () => {
     expect(activeCharacter(r)?.id).toBe('b')
   })
 })
+
+describe('readableColor', () => {
+  it('keeps bright colours and lightens dark ones', async () => {
+    const { readableColor } = await import('./CharacterCreator.tsx')
+    expect(readableColor('#75fa00')).toBe('#75fa00')
+    const dark = readableColor('#8a3303')
+    expect(dark).not.toBe('#8a3303')
+    // Lighter in every channel, and still reddish.
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(dark.slice(i, i + 2), 16))
+    expect(r).toBeGreaterThan(0x8a)
+    expect(r).toBeGreaterThan(g!)
+    expect(g).toBeGreaterThan(b! - 1)
+  })
+})
