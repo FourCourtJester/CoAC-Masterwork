@@ -39,7 +39,7 @@ export function ItemDetail({ item }: { item: Item }) {
         <p className="muted small">Random suffix rolls need ItemRandomSuffix.dbc and RandPropPoints.dbc.</p>
       )}
       <h3>Sources</h3>
-      <SourceList sources={item.sources} mapsById={mapsById} />
+      <SourceList sources={item.sources} mapsById={mapsById} file={file} reputation={item.reputation} />
       <p className="muted small">Item ID {item.id}</p>
     </article>
   )
