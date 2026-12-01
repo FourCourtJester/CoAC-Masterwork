@@ -114,6 +114,29 @@ button {
   text-decoration: none;
 }
 
+.app-nav {
+  display: flex;
+  gap: 4px;
+}
+
+.app-nav a {
+  padding: 6px 10px;
+  border-radius: 6px;
+  color: var(--muted);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.app-nav a:hover {
+  color: var(--text);
+  background: var(--surface-2);
+}
+
+.app-nav a.active {
+  color: var(--text);
+  background: var(--surface-2);
+}
+
 .app-data {
   margin-left: auto;
   color: var(--muted);
@@ -166,8 +189,9 @@ button {
   border-bottom: 1px solid var(--border);
 }
 
-/* The item panel: a drawer floating over the right of the list, so the list keeps its width. */
-.browser-detail {
+/* The item panel and the planner's slot picker: drawers floating over the right of the page. */
+.browser-detail,
+.slot-picker {
   position: fixed;
   top: var(--header-height);
   right: 0;
@@ -190,8 +214,257 @@ button {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .browser-detail {
+  .browser-detail,
+  .slot-picker {
     animation: none;
+  }
+}
+
+/* ---------- Planner ---------- */
+
+.planner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  grid-template-areas:
+    'character character'
+    'doll stats';
+  gap: 16px;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+.planner-character {
+  grid-area: character;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 16px;
+}
+
+.planner-character label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 200px;
+}
+
+.planner-character label > span {
+  font-size: 0.75em;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.planner-browse {
+  margin-left: auto;
+  color: var(--accent);
+}
+
+/* The character sheet: armour down the left and right, weapons along the bottom. */
+.paper-doll {
+  grid-area: doll;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-areas:
+    'left right'
+    'weapons weapons';
+  gap: 8px 16px;
+  align-content: start;
+}
+
+.gear-column {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.gear-left { grid-area: left; }
+.gear-right { grid-area: right; }
+
+.gear-weapons {
+  grid-area: weapons;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px 16px;
+  margin-top: 8px;
+}
+
+.gear-slot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+}
+
+.gear-slot:hover,
+.gear-slot.active {
+  border-color: var(--accent);
+  background: var(--surface-2);
+}
+
+.gear-slot-blank {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border: 1px dashed var(--border);
+  border-radius: 4px;
+}
+
+.gear-slot-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.gear-slot-label {
+  font-size: 0.72em;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.gear-slot-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+
+.gear-slot.empty .gear-slot-name {
+  font-weight: 400;
+}
+
+.gear-slot-ilvl {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.85em;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-summary {
+  grid-area: stats;
+  align-self: start;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.stat-summary h2 {
+  margin: 0 0 8px;
+  font-size: 1em;
+}
+
+.stat-summary h3 {
+  margin: 12px 0 4px;
+  font-size: 0.75em;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.stat-summary dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  margin: 0;
+}
+
+.stat-summary .stat-row {
+  display: contents;
+}
+
+.stat-summary dt {
+  color: var(--muted);
+}
+
+.stat-summary dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The slot picker: header, filters, then the item list filling the rest. */
+.slot-picker {
+  width: min(760px, 100vw);
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+
+.slot-picker-head {
+  display: flex;
+  align-items: center;
+  padding: 12px 16px 0;
+}
+
+.slot-picker-head h2 {
+  margin: 0;
+  font-size: 1.1em;
+}
+
+.slot-picker-head .close {
+  position: static;
+  margin-left: auto;
+}
+
+.slot-picker-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 16px 0;
+}
+
+.slot-picker-filters input {
+  flex: 1;
+  min-width: 180px;
+}
+
+.slot-picker .item-list-wrap {
+  flex: 1;
+  min-height: 0;
+}
+
+@media (max-width: 900px) {
+  .planner {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'character'
+      'doll'
+      'stats';
+  }
+
+  .planner-browse {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .paper-doll {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'left'
+      'right'
+      'weapons';
+  }
+
+  .gear-weapons {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .slot-picker {
+    left: 0;
+    width: auto;
   }
 }
 

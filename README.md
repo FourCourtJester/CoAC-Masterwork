@@ -2,6 +2,10 @@
 
 A gear planner for Conquest of Azeroth characters. Work in progress; see [PLAN.md](PLAN.md).
 
+The planner is the home page: choose a class (CoA's custom classes included) and race, fill the gear
+slots, and see the stats. A build lives in the page's link, so sharing the link shares the build, and
+the last build is kept in the browser. The item browser is at `#/items`.
+
 ## Development
 
 ```bash
