@@ -6,7 +6,17 @@ import { parseQuery, serializeQuery } from '../browser/query.ts'
 import { useItemTooltip, type TooltipSide } from '../items/HoverTooltip.tsx'
 import { ItemIcon } from '../items/ItemIcon.tsx'
 import { sourceSummary, type SourceSummary } from '../items/sourceSummary.ts'
-import { type Build, equip, GEAR_SLOTS, isEmptyBuild, parseBuild, serializeBuild, statTotals, type GearSlot } from './build.ts'
+import { itemStatsShort } from '../items/statText.ts'
+import {
+  type Build,
+  equip,
+  GEAR_SLOTS,
+  isEmptyBuild,
+  parseBuild,
+  serializeBuild,
+  statTotals,
+  type GearSlot,
+} from './build.ts'
 import { CharacterCreator, type CharacterDraft, DEFAULT_CLASS_COLOR, readableColor } from './CharacterCreator.tsx'
 import {
   activeCharacter,
@@ -21,6 +31,7 @@ import {
 } from './characters.ts'
 import { SlotPicker } from './SlotPicker.tsx'
 import { StatSummary } from './StatSummary.tsx'
+import { Icon } from '../ui/icons.tsx'
 
 type Dialog = { mode: 'create' } | { mode: 'edit' } | { mode: 'shared'; build: Build }
 
@@ -114,7 +125,9 @@ export function Planner() {
 
   const equipItem = (slot: GearSlot, item: Item | undefined) => {
     if (!active) return
-    setRoster(upsertCharacter(roster, { ...active, gear: equip(characterBuild(active), slot.key, item, itemsById).gear }))
+    setRoster(
+      upsertCharacter(roster, { ...active, gear: equip(characterBuild(active), slot.key, item, itemsById).gear }),
+    )
     setPicking(undefined)
   }
 
@@ -135,36 +148,56 @@ export function Planner() {
     <div className="planner">
       {active && cls && (
         <section className="planner-bar" aria-label="Character">
-          <CharacterBadge character={active} cls={cls} raceName={race?.name} specName={spec?.name} specIcon={spec?.icon} level={level} />
-          <label className="character-switch">
-            <span className="visually-hidden">Switch character</span>
-            <select
-              value={active.id}
-              onChange={(e) => {
-                setRoster({ ...roster, activeId: e.target.value })
-                setPicking(undefined)
-              }}
+          <CharacterBadge
+            character={active}
+            cls={cls}
+            raceName={race?.name}
+            specName={spec?.name}
+            specIcon={spec?.icon}
+            level={level}
+          />
+          <div className="character-switch">
+            <label>
+              <span className="visually-hidden">Switch character</span>
+              <select
+                value={active.id}
+                onChange={(e) => {
+                  setRoster({ ...roster, activeId: e.target.value })
+                  setPicking(undefined)
+                }}
+              >
+                {roster.characters.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} · {classes.find((k) => k.id === c.classId)?.name ?? 'Unknown class'}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              type="button"
+              className="icon-button"
+              title={`Edit ${active.name}`}
+              aria-label={`Edit ${active.name}`}
+              onClick={() => setDialog({ mode: 'edit' })}
             >
-              {roster.characters.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name} · {classes.find((k) => k.id === c.classId)?.name ?? 'Unknown class'}
-                </option>
-              ))}
-            </select>
-          </label>
+              <Icon name="pencil" />
+            </button>
+          </div>
           <div className="planner-actions">
-            <button type="button" className="button-primary" onClick={() => setDialog({ mode: 'create' })}>
-              New character
-            </button>
-            <button type="button" className="button-secondary" onClick={() => setDialog({ mode: 'edit' })}>
-              Edit
-            </button>
-            <button type="button" className="button-secondary" onClick={shareLink}>
-              {copied ? 'Link copied' : 'Share link'}
+            <button
+              type="button"
+              className="icon-button"
+              title={copied ? 'Link copied' : 'Copy a link to share this character'}
+              aria-label="Copy a share link"
+              onClick={shareLink}
+            >
+              <Icon name={copied ? 'check' : 'link'} />
             </button>
             <button
               type="button"
-              className="button-secondary button-danger"
+              className="icon-button icon-button-danger"
+              title={`Delete ${active.name}`}
+              aria-label={`Delete ${active.name}`}
               onClick={() => {
                 if (window.confirm(`Delete ${active.name}? This can't be undone.`)) {
                   setRoster(removeCharacter(roster, active.id))
@@ -172,7 +205,10 @@ export function Planner() {
                 }
               }}
             >
-              Delete
+              <Icon name="trash" />
+            </button>
+            <button type="button" className="button-primary" onClick={() => setDialog({ mode: 'create' })}>
+              <Icon name="plus" /> New character
             </button>
           </div>
         </section>
@@ -188,6 +224,7 @@ export function Planner() {
                   slot={slot}
                   itemId={active.gear[slot.key]}
                   itemsById={itemsById}
+                  sourceOf={sourceOf}
                   active={picking?.key === slot.key}
                   onClick={() => setPicking(picking?.key === slot.key ? undefined : slot)}
                 />
@@ -220,6 +257,7 @@ export function Planner() {
                   slot={slot}
                   itemId={active.gear[slot.key]}
                   itemsById={itemsById}
+                  sourceOf={sourceOf}
                   active={picking?.key === slot.key}
                   onClick={() => setPicking(picking?.key === slot.key ? undefined : slot)}
                 />
@@ -300,16 +338,19 @@ function CharacterBadge({
   )
 }
 
+/** One gear slot: the slot, then the item's name, its stats, and its item level and where it's from. */
 function GearSlotButton({
   slot,
   itemId,
   itemsById,
+  sourceOf,
   active,
   onClick,
 }: {
   slot: GearSlot
   itemId?: number
   itemsById: Map<number, Item>
+  sourceOf: (item: Item) => SourceSummary
   active: boolean
   onClick: () => void
 }) {
@@ -323,16 +364,29 @@ function GearSlotButton({
       aria-pressed={active}
       {...(item ? tooltip.bind(item, TOOLTIP_SIDE[slot.column]) : {})}
     >
-      {item ? <ItemIcon icon={item.icon} quality={item.quality} size="large" /> : <span className="gear-slot-blank" aria-hidden="true" />}
+      {item ? (
+        <ItemIcon icon={item.icon} quality={item.quality} size="large" />
+      ) : (
+        <span className="gear-slot-blank" aria-hidden="true" />
+      )}
       <span className="gear-slot-text">
         <span className="gear-slot-label">{slot.label}</span>
         {item ? (
-          <span className={`gear-slot-name q${item.quality}`}>{item.name}</span>
+          <>
+            <span className={`gear-slot-name q${item.quality}`}>{item.name}</span>
+            <span className="gear-slot-stats">{itemStatsShort(item) || '\u00a0'}</span>
+            <span className="gear-slot-meta">{gearMeta(item, sourceOf(item))}</span>
+          </>
         ) : (
           <span className="gear-slot-name muted">{itemId ? `Item ${itemId} isn't in this phase` : 'Empty'}</span>
         )}
-        {item && <span className="gear-slot-ilvl">Item level {item.itemLevel}</span>}
       </span>
     </button>
   )
+}
+
+/** "Item level 71 · Blackrock Depths": where the item comes from, as precisely as known. */
+function gearMeta(item: Item, source: SourceSummary): string {
+  const where = source.detail || source.label
+  return where ? `Item level ${item.itemLevel} · ${where}` : `Item level ${item.itemLevel}`
 }

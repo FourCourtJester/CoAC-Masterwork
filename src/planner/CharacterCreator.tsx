@@ -27,6 +27,13 @@ export function readableColor(hex: string): string {
   return `#${mixed.map((v) => v.toString(16).padStart(2, '0')).join('')}`
 }
 
+/** Alliance races; the rest are Horde. */
+const ALLIANCE = new Set([1, 3, 4, 7, 11])
+
+type RaceSort = 'name' | 'faction'
+
+const byName = <T extends { name: string }>(a: T, b: T) => a.name.localeCompare(b.name)
+
 export interface CharacterDraft {
   name: string
   classId: number
@@ -57,6 +64,12 @@ export function CharacterCreator({ classes, races, initial, title, submitLabel, 
   const [raceId, setRaceId] = useState(initial?.raceId)
   const [classId, setClassId] = useState(initial?.classId)
   const [specId, setSpecId] = useState(initial?.specId)
+  const [raceSort, setRaceSort] = useState<RaceSort>('name')
+  const sortedClasses = [...classes].sort(byName)
+  const sortedRaces =
+    raceSort === 'name'
+      ? [...races].sort(byName)
+      : [...races].sort((a, b) => Number(!ALLIANCE.has(a.id)) - Number(!ALLIANCE.has(b.id)) || byName(a, b))
   const cls = classes.find((c) => c.id === classId)
   const specs = cls?.specs ?? []
   const valid = name.trim() !== '' && raceId !== undefined && cls !== undefined && (specs.length === 0 || specId !== undefined)
@@ -109,32 +122,54 @@ export function CharacterCreator({ classes, races, initial, title, submitLabel, 
         </label>
 
         <fieldset className="creator-section">
-          <legend className="creator-label">Race</legend>
-          <div className="choice-grid choice-races">
-            {races.map((r) => {
-              const allowed = !cls || cls.races.includes(r.id)
-              return (
-                <button
-                  key={r.id}
-                  type="button"
-                  className="choice"
-                  aria-pressed={raceId === r.id}
-                  disabled={!allowed}
-                  title={allowed ? r.name : `${r.name} can't be a ${cls?.name}`}
-                  onClick={() => setRaceId(r.id)}
-                >
-                  <ItemIcon icon={r.icon} size="large" />
-                  <span className="choice-name">{r.name}</span>
+          <div className="creator-section-head">
+            <legend className="creator-label">Race</legend>
+            <div className="segmented" role="group" aria-label="Sort races">
+              {(['name', 'faction'] as const).map((s) => (
+                <button key={s} type="button" aria-pressed={raceSort === s} onClick={() => setRaceSort(s)}>
+                  {s === 'name' ? 'A–Z' : 'Faction'}
                 </button>
-              )
-            })}
+              ))}
+            </div>
+          </div>
+          <div className="race-groups">
+            {(raceSort === 'name'
+              ? [{ label: undefined, list: sortedRaces }]
+              : [
+                  { label: 'Alliance', list: sortedRaces.filter((r) => ALLIANCE.has(r.id)) },
+                  { label: 'Horde', list: sortedRaces.filter((r) => !ALLIANCE.has(r.id)) },
+                ]
+            ).map((group) => (
+              <div key={group.label ?? 'all'} className="race-group">
+                {group.label && <span className="race-group-label">{group.label}</span>}
+                <div className="choice-grid choice-races">
+                  {group.list.map((r) => {
+                    const allowed = !cls || cls.races.includes(r.id)
+                    return (
+                      <button
+                        key={r.id}
+                        type="button"
+                        className="choice"
+                        aria-pressed={raceId === r.id}
+                        disabled={!allowed}
+                        title={allowed ? r.name : `${r.name} can't be a ${cls?.name}`}
+                        onClick={() => setRaceId(r.id)}
+                      >
+                        <ItemIcon icon={r.icon} size="medium" />
+                        <span className="choice-name">{r.name}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            ))}
           </div>
         </fieldset>
 
         <fieldset className="creator-section">
           <legend className="creator-label">Class</legend>
           <div className="choice-grid choice-classes">
-            {classes.map((c) => {
+            {sortedClasses.map((c) => {
               const color = c.color ?? DEFAULT_CLASS_COLOR
               return (
                 <button
@@ -145,7 +180,7 @@ export function CharacterCreator({ classes, races, initial, title, submitLabel, 
                   style={{ '--class-color': color, '--class-text': readableColor(color) } as React.CSSProperties}
                   onClick={() => pickClass(c)}
                 >
-                  <ItemIcon icon={c.icon} size="large" color={color} />
+                  <ItemIcon icon={c.icon} size="medium" color={color} />
                   <span className="choice-name class-name">{c.name}</span>
                 </button>
               )
@@ -171,7 +206,7 @@ export function CharacterCreator({ classes, races, initial, title, submitLabel, 
                   }
                   onClick={() => setSpecId(s.id)}
                 >
-                  <ItemIcon icon={s.icon} size="large" color={cls.color ?? DEFAULT_CLASS_COLOR} />
+                  <ItemIcon icon={s.icon} size="medium" color={cls.color ?? DEFAULT_CLASS_COLOR} />
                   <span className="choice-text">
                     <span className="choice-name">{s.name}</span>
                     {s.description && <span className="choice-desc">{s.description}</span>}

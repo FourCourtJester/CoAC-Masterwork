@@ -1,14 +1,13 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { inventoryTypeName, subclassName } from '../data/labels.ts'
 import type { Item } from '../data/schema.ts'
-import { statLines } from '../data/statOrder.ts'
 import { useItemTooltip } from '../items/HoverTooltip.tsx'
 import { rowCostParts } from '../items/cost.ts'
 import { CostParts } from '../items/CostParts.tsx'
 import { ItemIcon } from '../items/ItemIcon.tsx'
 import { useItemData } from '../data/ItemDataContext.tsx'
 import type { SourceSummary } from '../items/sourceSummary.ts'
-import { statLineShort } from '../items/statText.ts'
+import { itemStatsShort } from '../items/statText.ts'
 import type { SortKey } from './query.ts'
 
 /** Row heights: two lines on wide screens, five on phones. */
@@ -17,10 +16,6 @@ const ROW_HEIGHT_NARROW = 112
 const NARROW = '(max-width: 640px)'
 const OVERSCAN = 8
 
-/** The item's stats in display order: core, resistances, green. Long lists are cut off by CSS. */
-function statSummary(item: Item): string {
-  return statLines(item.stats, item.resistances).map(statLineShort).join(' · ')
-}
 
 function useNarrow(): boolean {
   return useSyncExternalStore(
@@ -49,13 +44,15 @@ interface Props {
   descending: boolean
   /** Called when a column header is clicked. */
   onSort: (key: SortKey) => void
+  /** False to leave out the stats line under the item level (the planner's slot picker). */
+  showStats?: boolean
 }
 
 /**
  * A windowed list: only the rows in view (plus a few either side) are rendered, so ten thousand
  * items scroll smoothly. Column headers sort; clicking the active one reverses it.
  */
-export function ItemList({ items, selectedId, onSelect, sourceOf, sort, descending, onSort }: Props) {
+export function ItemList({ items, selectedId, onSelect, sourceOf, sort, descending, onSort, showStats = true }: Props) {
   const scroller = useRef<HTMLDivElement>(null)
   const [scrollTop, setScrollTop] = useState(0)
   const [height, setHeight] = useState(600)
@@ -82,7 +79,7 @@ export function ItemList({ items, selectedId, onSelect, sourceOf, sort, descendi
   const last = Math.min(items.length, Math.ceil((scrollTop + height) / rowHeight) + OVERSCAN)
 
   return (
-    <div className="item-list-wrap">
+    <div className={`item-list-wrap${showStats ? '' : ' item-list-no-stats'}`}>
       <div className="item-list-header" role="toolbar" aria-label="Sort items">
         <span className="col-icon" aria-hidden="true" />
         {COLUMNS.map((c) => {
@@ -136,7 +133,11 @@ export function ItemList({ items, selectedId, onSelect, sourceOf, sort, descendi
                 aria-selected={item.id === selectedId}
                 className="item-row"
                 style={{ top: (first + i) * rowHeight, height: rowHeight }}
-                onClick={() => onSelect(item)}
+                onClick={() => {
+                  // The row may move or go away (the planner's picker closes): don't leave its tooltip behind.
+                  tooltip.hide()
+                  onSelect(item)
+                }}
                 {...tooltip.bind(item)}
               >
                 <span className="item-row-icon">
@@ -157,7 +158,7 @@ export function ItemList({ items, selectedId, onSelect, sourceOf, sort, descendi
                 <span className="item-row-cost">
                   <CostParts parts={rowCostParts(source.type, item.sources, item.reputation, file)} compact />
                 </span>
-                <span className="item-row-stats">{statSummary(item)}</span>
+                {showStats && <span className="item-row-stats">{itemStatsShort(item)}</span>}
               </button>
             )
           })}
