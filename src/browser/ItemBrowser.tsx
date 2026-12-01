@@ -17,7 +17,10 @@ const startCollapsed = typeof window !== 'undefined' && window.matchMedia('(max-
 export function ItemBrowser() {
   const { items, itemsById, file, mapsById } = useItemData()
   const [params, setParams] = useSearchParams()
-  const query = useMemo(() => parseQuery(params), [params])
+  // The query is rebuilt only when the filters change, not when an item is opened or closed (which
+  // also changes the URL): new results scroll the list back to the top.
+  const queryKey = serializeQuery(parseQuery(params)).toString()
+  const query = useMemo(() => parseQuery(new URLSearchParams(queryKey)), [queryKey])
   const selectedId = params.has('item') ? Number(params.get('item')) : undefined
   const selected = selectedId !== undefined ? itemsById.get(selectedId) : undefined
 
