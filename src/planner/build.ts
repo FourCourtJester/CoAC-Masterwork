@@ -11,29 +11,31 @@ export interface GearSlot {
   inventoryTypes: number[]
   /** Where it sits on the character sheet. */
   column: 'left' | 'right' | 'weapons'
+  /** The game's picture for the empty slot (Interface\PaperDoll). */
+  emptyIcon: string
 }
 
 /** The character sheet's slots, in the game's order. Shirt and tabard are left out. */
 export const GEAR_SLOTS: GearSlot[] = [
-  { key: 'head', label: 'Head', inventoryTypes: [1], column: 'left' },
-  { key: 'neck', label: 'Neck', inventoryTypes: [2], column: 'left' },
-  { key: 'shoulder', label: 'Shoulder', inventoryTypes: [3], column: 'left' },
-  { key: 'back', label: 'Back', inventoryTypes: [16], column: 'left' },
-  { key: 'chest', label: 'Chest', inventoryTypes: [5, 20], column: 'left' },
-  { key: 'wrist', label: 'Wrist', inventoryTypes: [9], column: 'left' },
-  { key: 'hands', label: 'Hands', inventoryTypes: [10], column: 'right' },
-  { key: 'waist', label: 'Waist', inventoryTypes: [6], column: 'right' },
-  { key: 'legs', label: 'Legs', inventoryTypes: [7], column: 'right' },
-  { key: 'feet', label: 'Feet', inventoryTypes: [8], column: 'right' },
-  { key: 'finger1', label: 'Finger', inventoryTypes: [11], column: 'right' },
-  { key: 'finger2', label: 'Finger', inventoryTypes: [11], column: 'right' },
-  { key: 'trinket1', label: 'Trinket', inventoryTypes: [12], column: 'right' },
-  { key: 'trinket2', label: 'Trinket', inventoryTypes: [12], column: 'right' },
+  { key: 'head', label: 'Head', inventoryTypes: [1], column: 'left' , emptyIcon: 'UI-PaperDoll-Slot-Head' },
+  { key: 'neck', label: 'Neck', inventoryTypes: [2], column: 'left' , emptyIcon: 'UI-PaperDoll-Slot-Neck' },
+  { key: 'shoulder', label: 'Shoulder', inventoryTypes: [3], column: 'left' , emptyIcon: 'UI-PaperDoll-Slot-Shoulder' },
+  { key: 'back', label: 'Back', inventoryTypes: [16], column: 'left' , emptyIcon: 'UI-PaperDoll-Slot-Chest' },
+  { key: 'chest', label: 'Chest', inventoryTypes: [5, 20], column: 'left' , emptyIcon: 'UI-PaperDoll-Slot-Chest' },
+  { key: 'wrist', label: 'Wrist', inventoryTypes: [9], column: 'left' , emptyIcon: 'UI-PaperDoll-Slot-Wrists' },
+  { key: 'hands', label: 'Hands', inventoryTypes: [10], column: 'right' , emptyIcon: 'UI-PaperDoll-Slot-Hands' },
+  { key: 'waist', label: 'Waist', inventoryTypes: [6], column: 'right' , emptyIcon: 'UI-PaperDoll-Slot-Waist' },
+  { key: 'legs', label: 'Legs', inventoryTypes: [7], column: 'right' , emptyIcon: 'UI-PaperDoll-Slot-Legs' },
+  { key: 'feet', label: 'Feet', inventoryTypes: [8], column: 'right' , emptyIcon: 'UI-PaperDoll-Slot-Feet' },
+  { key: 'finger1', label: 'Finger', inventoryTypes: [11], column: 'right' , emptyIcon: 'UI-PaperDoll-Slot-Finger' },
+  { key: 'finger2', label: 'Finger', inventoryTypes: [11], column: 'right' , emptyIcon: 'UI-PaperDoll-Slot-Finger' },
+  { key: 'trinket1', label: 'Trinket', inventoryTypes: [12], column: 'right' , emptyIcon: 'UI-PaperDoll-Slot-Trinket' },
+  { key: 'trinket2', label: 'Trinket', inventoryTypes: [12], column: 'right' , emptyIcon: 'UI-PaperDoll-Slot-Trinket' },
   // Main hand: one-hand, main-hand and two-hand weapons. Off hand: one-hand weapons (dual wield),
   // off-hand weapons, shields and held items. Ranged: bows, guns, crossbows, wands, thrown, relics.
-  { key: 'mainHand', label: 'Main Hand', inventoryTypes: [13, 21, 17], column: 'weapons' },
-  { key: 'offHand', label: 'Off Hand', inventoryTypes: [13, 22, 14, 23], column: 'weapons' },
-  { key: 'ranged', label: 'Ranged', inventoryTypes: [15, 26, 25, 28], column: 'weapons' },
+  { key: 'mainHand', label: 'Main Hand', inventoryTypes: [13, 21, 17], column: 'weapons' , emptyIcon: 'UI-PaperDoll-Slot-MainHand' },
+  { key: 'offHand', label: 'Off Hand', inventoryTypes: [13, 22, 14, 23], column: 'weapons' , emptyIcon: 'UI-PaperDoll-Slot-SecondaryHand' },
+  { key: 'ranged', label: 'Ranged', inventoryTypes: [15, 26, 25, 28], column: 'weapons' , emptyIcon: 'UI-PaperDoll-Slot-Ranged' },
 ]
 
 export const SLOT_KEYS = new Set(GEAR_SLOTS.map((s) => s.key))

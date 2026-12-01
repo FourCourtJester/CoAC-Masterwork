@@ -5,6 +5,7 @@ import type { ClassInfo, Item, MapInfo } from '../data/schema.ts'
 import { parseQuery, serializeQuery } from '../browser/query.ts'
 import { useItemTooltip, type TooltipSide } from '../items/HoverTooltip.tsx'
 import { ItemIcon } from '../items/ItemIcon.tsx'
+import { iconUrl } from '../data/icons.ts'
 import { sourceSummary, type SourceSummary } from '../items/sourceSummary.ts'
 import { itemStatsShort } from '../items/statText.ts'
 import { SOURCE_CATEGORY_LABELS, sourceCategory } from '../items/sourceCategory.ts'
@@ -368,7 +369,9 @@ function GearSlotButton({
       {item ? (
         <ItemIcon icon={item.icon} quality={item.quality} size="large" />
       ) : (
-        <span className="gear-slot-blank" aria-hidden="true" />
+        <span className="gear-slot-blank" aria-hidden="true">
+          <img src={iconUrl(slot.emptyIcon)} alt="" draggable={false} onError={(e) => (e.currentTarget.style.display = 'none')} />
+        </span>
       )}
       <span className="gear-slot-text">
         <span className="gear-slot-head">

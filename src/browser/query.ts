@@ -9,7 +9,19 @@ import { SPELL_STAT_KEYS, STAT_KEYS, type Item, type MapInfo, type SourceType, t
 export const LOCATION_GROUPS = ['dungeon', 'raid'] as const
 export type LocationGroup = (typeof LOCATION_GROUPS)[number]
 
-export type SortKey = 'itemLevel' | 'name' | 'requiredLevel' | 'quality' | 'dps' | 'source' | StatKey
+export type SortKey = 'itemLevel' | 'tier' | 'name' | 'requiredLevel' | 'quality' | 'dps' | 'source' | StatKey
+
+/**
+ * Quality's weight in the "tier" sort. Item level alone misleads at the cap: quality decides the
+ * stat budget, so CoA's item level 61 epics beat its item level 65 blues. Heirlooms come after
+ * greens; artifact quality, which CoA uses for profession tools, comes last.
+ */
+const QUALITY_RANK: Record<number, number> = { 6: 0, 0: 1, 1: 1, 7: 2, 2: 3, 3: 4, 4: 5, 5: 6 }
+
+/** Quality first (epic, blue, green, heirloom), then item level. */
+export function tierValue(item: Item): number {
+  return (QUALITY_RANK[item.quality] ?? 0) * 1000 + item.itemLevel
+}
 
 export interface ItemQuery {
   search: string
@@ -157,6 +169,8 @@ function sortValue(item: Item, key: SortKey, sourceLabel: (item: Item) => string
       return sourceLabel(item).toLowerCase()
     case 'itemLevel':
       return item.itemLevel
+    case 'tier':
+      return tierValue(item)
     case 'requiredLevel':
       return item.requiredLevel
     case 'quality':

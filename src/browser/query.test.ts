@@ -140,3 +140,14 @@ describe('query URL round trip', () => {
     expect(parsed.armorType).toBe('')
   })
 })
+
+describe('tier sort', () => {
+  it('orders by quality (epic, blue, green, heirloom, then tools) before item level', async () => {
+    const { tierValue } = await import('./query.ts')
+    const item = (quality: number, itemLevel: number) => ({ quality, itemLevel }) as never
+    const order = [item(3, 65), item(6, 10), item(4, 61), item(7, 60), item(2, 62), item(4, 60)]
+      .sort((a, b) => tierValue(b) - tierValue(a))
+      .map((i: { quality: number; itemLevel: number }) => `${i.quality}:${i.itemLevel}`)
+    expect(order).toEqual(['4:61', '4:60', '3:65', '2:62', '7:60', '6:10'])
+  })
+})

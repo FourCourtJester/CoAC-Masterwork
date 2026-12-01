@@ -47,7 +47,8 @@ export function SlotPicker({ slot, items, classId, raceId, proficiency, equipped
   const [itemLevel, setItemLevel] = useState<Range>(NO_RANGE)
   const [weaponDps, setWeaponDps] = useState<Range>(NO_RANGE)
   const [speed, setSpeed] = useState<Range>(NO_RANGE)
-  const [sort, setSort] = useState<SortKey>('itemLevel')
+  // Quality first, then item level: at the cap an epic of a lower item level beats a blue.
+  const [sort, setSort] = useState<SortKey>('tier')
   const [descending, setDescending] = useState(true)
   const weapons = slot.column === 'weapons'
 
@@ -123,8 +124,13 @@ export function SlotPicker({ slot, items, classId, raceId, proficiency, equipped
     <section className="slot-picker" aria-label={`Choose ${slot.label}`}>
       <header className="slot-picker-head">
         <h2>{slot.label}</h2>
-        <button type="button" className="button-secondary" onClick={onClose}>
-          Back to stats
+        {equippedId !== undefined && (
+          <button type="button" className="button-warning" onClick={() => onPick(undefined)}>
+            <Icon name="trash" /> Unequip
+          </button>
+        )}
+        <button type="button" className="button-close" aria-label="Close and show the stats" title="Close (Esc)" onClick={onClose}>
+          ×
         </button>
       </header>
       <div className="slot-picker-filters">
@@ -171,17 +177,19 @@ export function SlotPicker({ slot, items, classId, raceId, proficiency, equipped
               </option>
             ))}
         </select>
-        <RangeInput label="Item level" value={itemLevel} onChange={setItemLevel} step={1} />
-        {weapons && (
-          <>
-            <RangeInput label="DPS" value={weaponDps} onChange={setWeaponDps} step={1} />
-            <RangeInput label="Speed" value={speed} onChange={setSpeed} step={0.1} />
-          </>
-        )}
+        {!weapons && <RangeInput label="Item level" value={itemLevel} onChange={setItemLevel} step={1} />}
       </div>
+      {weapons && (
+        // Weapons have three ranges: they get a row of their own.
+        <div className="slot-picker-filters slot-picker-ranges">
+          <RangeInput label="Item level" value={itemLevel} onChange={setItemLevel} step={1} />
+          <RangeInput label="DPS" value={weaponDps} onChange={setWeaponDps} step={1} />
+          <RangeInput label="Speed" value={speed} onChange={setSpeed} step={0.1} />
+        </div>
+      )}
 
-      <div className="slot-picker-actions">
-        {stats.length > 0 && (
+      {stats.length > 0 && (
+        <div className="slot-picker-tags">
           <ul className="filter-tags" aria-label="Required stats">
             {stats.map((k) => (
               <li key={k}>
@@ -196,16 +204,13 @@ export function SlotPicker({ slot, items, classId, raceId, proficiency, equipped
               </li>
             ))}
           </ul>
-        )}
+        </div>
+      )}
+      <div className="slot-picker-count">
         <span className="result-count">{results.length.toLocaleString()} items</span>
         {filtered && (
           <button type="button" className="link-button" onClick={clear}>
             Clear filters
-          </button>
-        )}
-        {equippedId !== undefined && (
-          <button type="button" className="button-warning" onClick={() => onPick(undefined)}>
-            <Icon name="trash" /> Unequip
           </button>
         )}
       </div>
@@ -215,9 +220,11 @@ export function SlotPicker({ slot, items, classId, raceId, proficiency, equipped
         selectedId={equippedId}
         onSelect={(item) => onPick(item)}
         sourceOf={sourceOf}
-        sort={sort}
+        // The Item level column sorts by tier (quality, then item level).
+        sort={sort === 'tier' ? 'itemLevel' : sort}
         descending={descending}
-        onSort={(key) => {
+        onSort={(clicked) => {
+          const key = clicked === 'itemLevel' ? 'tier' : clicked
           setDescending(key === sort ? !descending : defaultDescending(key))
           setSort(key)
         }}

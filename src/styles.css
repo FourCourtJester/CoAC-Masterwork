@@ -434,11 +434,20 @@ button {
 
 .gear-slot-blank {
   flex: none;
+  display: flex;
+  overflow: hidden;
   box-sizing: border-box;
   width: 46px;
   height: 46px;
   border: 1px dashed var(--border);
   border-radius: 6px;
+}
+
+/* The game's empty-slot picture fills the dashed frame (which shows until it's extracted). */
+.gear-slot-blank img {
+  width: 100%;
+  height: 100%;
+  opacity: 0.85;
 }
 
 .gear-slot-text {
@@ -589,12 +598,28 @@ button {
 }
 
 .slot-picker-head h2 {
-  margin: 0;
+  margin: 0 auto 0 0;
   font-size: 1.1em;
 }
 
-.slot-picker-head button {
-  margin-left: auto;
+/* Close: a square red button. */
+.button-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid #b3423e;
+  border-radius: 6px;
+  background: #8f2f2c;
+  color: #fff;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.button-close:hover {
+  background: #a93a36;
 }
 
 .slot-picker-filters {
@@ -644,16 +669,25 @@ button {
   color: var(--muted);
 }
 
-/* Under the filters: the chosen stats as tags, the count, and the slot's actions. */
-.slot-picker-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  padding: 10px 16px;
+/* Weapons' ranges, on a row of their own. */
+.slot-picker-ranges {
+  padding-top: 8px;
 }
 
-.slot-picker-actions .result-count {
+/* The chosen stats as tags, then the count with Clear filters at the far end. */
+.slot-picker-tags {
+  padding: 10px 16px 0;
+}
+
+.slot-picker-count {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+}
+
+.slot-picker-count .result-count {
   padding: 0;
 }
 
@@ -698,7 +732,6 @@ button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin-left: auto;
   padding: 6px 12px;
   border: 1px solid #c9882a;
   border-radius: 6px;
@@ -782,14 +815,20 @@ button {
   color: var(--muted);
 }
 
+/* The name on one line: the label, then the input taking the rest. */
 .creator-name {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.creator-name .creator-label {
+  margin: 0;
 }
 
 .creator-name input {
-  width: min(360px, 100%);
-  font-size: 1.1em;
+  flex: 1;
+  font-size: 1.05em;
 }
 
 .creator-section {
@@ -807,22 +846,13 @@ button {
 .choice-classes { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
 .choice-specs { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
 
-/* Races: one grid, or Alliance and Horde side by side. */
-.race-groups {
-  display: flex;
-  gap: 20px;
+/* Faction order: Alliance tiles tinted blue, Horde red. */
+.choice.faction-alliance {
+  background: color-mix(in srgb, #2f6bd6 18%, var(--surface-2));
 }
 
-.race-group {
-  flex: 1;
-  min-width: 0;
-}
-
-.race-group-label {
-  display: block;
-  margin-bottom: 4px;
-  font-size: 0.75em;
-  color: var(--muted);
+.choice.faction-horde {
+  background: color-mix(in srgb, #c8312b 18%, var(--surface-2));
 }
 
 .creator-section-head {
@@ -1237,13 +1267,13 @@ fieldset.field-row > legend {
   display: flex;
   padding: 4px;
   border-radius: 4px;
-  color: var(--muted);
+  color: #ffc46b;
   transform: translateY(-50%);
 }
 
 .item-row-link:hover {
-  background: var(--surface-2);
-  color: var(--accent);
+  background: color-mix(in srgb, #e0a040 22%, transparent);
+  color: #ffd699;
 }
 
 /* Without the stats line, the item level fills its column, centred. */

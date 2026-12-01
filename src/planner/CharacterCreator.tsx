@@ -132,37 +132,26 @@ export function CharacterCreator({ classes, races, initial, title, submitLabel, 
               ))}
             </div>
           </div>
-          <div className="race-groups">
-            {(raceSort === 'name'
-              ? [{ label: undefined, list: sortedRaces }]
-              : [
-                  { label: 'Alliance', list: sortedRaces.filter((r) => ALLIANCE.has(r.id)) },
-                  { label: 'Horde', list: sortedRaces.filter((r) => !ALLIANCE.has(r.id)) },
-                ]
-            ).map((group) => (
-              <div key={group.label ?? 'all'} className="race-group">
-                {group.label && <span className="race-group-label">{group.label}</span>}
-                <div className="choice-grid choice-races">
-                  {group.list.map((r) => {
-                    const allowed = !cls || cls.races.includes(r.id)
-                    return (
-                      <button
-                        key={r.id}
-                        type="button"
-                        className="choice"
-                        aria-pressed={raceId === r.id}
-                        disabled={!allowed}
-                        title={allowed ? r.name : `${r.name} can't be a ${cls?.name}`}
-                        onClick={() => setRaceId(r.id)}
-                      >
-                        <ItemIcon icon={r.icon} size="medium" />
-                        <span className="choice-name">{r.name}</span>
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-            ))}
+          <div className="choice-grid choice-races">
+            {sortedRaces.map((r) => {
+              const allowed = !cls || cls.races.includes(r.id)
+              // In faction order, Alliance tiles are tinted blue and Horde red.
+              const faction = raceSort === 'faction' ? (ALLIANCE.has(r.id) ? ' faction-alliance' : ' faction-horde') : ''
+              return (
+                <button
+                  key={r.id}
+                  type="button"
+                  className={`choice${faction}`}
+                  aria-pressed={raceId === r.id}
+                  disabled={!allowed}
+                  title={allowed ? r.name : `${r.name} can't be a ${cls?.name}`}
+                  onClick={() => setRaceId(r.id)}
+                >
+                  <ItemIcon icon={r.icon} size="medium" />
+                  <span className="choice-name">{r.name}</span>
+                </button>
+              )
+            })}
           </div>
         </fieldset>
 
