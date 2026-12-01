@@ -1,4 +1,5 @@
 import { useItemData } from '../data/ItemDataContext.tsx'
+import { coaItemUrl } from '../data/links.ts'
 import { rollStats } from '../data/randomEnchant.ts'
 import type { Item, RandomEnchantOption, Resistance } from '../data/schema.ts'
 import { statLines } from '../data/statOrder.ts'
@@ -39,8 +40,13 @@ export function ItemDetail({ item }: { item: Item }) {
         <p className="muted small">Random suffix rolls need ItemRandomSuffix.dbc and RandPropPoints.dbc.</p>
       )}
       <h3>Sources</h3>
-      <SourceList sources={item.sources} mapsById={mapsById} />
-      <p className="muted small">Item ID {item.id}</p>
+      <SourceList sources={item.sources} mapsById={mapsById} file={file} reputation={item.reputation} />
+      <p className="item-meta muted small">
+        <span>Item ID {item.id}</span>
+        <a href={coaItemUrl(item.id)} target="_blank" rel="noopener noreferrer">
+          View on coa-core.cc ↗
+        </a>
+      </p>
     </article>
   )
 }

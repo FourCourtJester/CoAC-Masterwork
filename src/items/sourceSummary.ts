@@ -8,6 +8,8 @@ import type { Item, ItemSource, MapInfo, SourceType } from '../data/schema.ts'
 export interface SourceSummary {
   label: string
   detail: string
+  /** The kind of source the summary headlines. */
+  type?: SourceType
 }
 
 /** Which kind of source to headline when an item has several, most telling first. */
@@ -51,8 +53,13 @@ function summarise(type: SourceType, sources: ItemSource[], mapsById: Map<number
     case 'quest':
       return { label: 'Quest', detail: many ? `${sources.reduce((n, s) => n + (s.count ?? 1), 0)} quests` : (names[0] ?? '') }
     case 'crafted': {
-      const s = sources[0]!
-      return { label: 'Crafted', detail: join(s.profession ?? '', s.skillRank ? String(s.skillRank) : '') }
+      const s = sources.find((x) => x.profession) ?? sources[0]!
+      // A profession craft shows the profession and skill; an item-use creation names the item.
+      if (s.count) return { label: 'Crafted', detail: `${s.count} ways to make it` }
+      return {
+        label: 'Crafted',
+        detail: s.profession ? join(s.profession, s.skillRank ? String(s.skillRank) : '') : (s.name ?? ''),
+      }
     }
     case 'vendor':
       return {
@@ -71,11 +78,14 @@ function summarise(type: SourceType, sources: ItemSource[], mapsById: Map<number
 export function sourceSummary(item: Item, mapsById: Map<number, MapInfo>): SourceSummary {
   const types = PRIORITY.filter((t) => item.sources.some((s) => s.type === t))
   if (types.length === 0) return { label: 'Unknown', detail: '' }
-  const main = summarise(
-    types[0]!,
-    item.sources.filter((s) => s.type === types[0]),
-    mapsById,
-  )
+  const main = {
+    ...summarise(
+      types[0]!,
+      item.sources.filter((s) => s.type === types[0]),
+      mapsById,
+    ),
+    type: types[0]!,
+  }
   const others = types.slice(1).map((t) => TYPE_LABELS[t])
   return others.length ? { ...main, detail: join(main.detail, `also ${others.join(', ')}`) } : main
 }

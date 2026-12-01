@@ -3,13 +3,15 @@ import { inventoryTypeName, subclassName } from '../data/labels.ts'
 import type { Item } from '../data/schema.ts'
 import { statLines } from '../data/statOrder.ts'
 import { useItemTooltip } from '../items/HoverTooltip.tsx'
+import { rowCost } from '../items/cost.ts'
+import { useItemData } from '../data/ItemDataContext.tsx'
 import type { SourceSummary } from '../items/sourceSummary.ts'
 import { statLineShort } from '../items/statText.ts'
 import type { SortKey } from './query.ts'
 
-/** Row heights: two lines on wide screens, four on phones. */
+/** Row heights: two lines on wide screens, five on phones. */
 const ROW_HEIGHT = 52
-const ROW_HEIGHT_NARROW = 92
+const ROW_HEIGHT_NARROW = 112
 const NARROW = '(max-width: 640px)'
 const OVERSCAN = 8
 
@@ -29,9 +31,10 @@ function useNarrow(): boolean {
   )
 }
 
-const COLUMNS: { key: SortKey; label: string; className: string }[] = [
+const COLUMNS: { key?: SortKey; label: string; className: string }[] = [
   { key: 'name', label: 'Name', className: 'col-name' },
   { key: 'source', label: 'Source', className: 'col-source' },
+  { label: 'Cost', className: 'col-cost' },
   { key: 'itemLevel', label: 'Item level', className: 'col-ilvl' },
 ]
 
@@ -56,6 +59,7 @@ export function ItemList({ items, selectedId, onSelect, sourceOf, sort, descendi
   const [height, setHeight] = useState(600)
   const tooltip = useItemTooltip()
   const rowHeight = useNarrow() ? ROW_HEIGHT_NARROW : ROW_HEIGHT
+  const { file } = useItemData()
 
   useEffect(() => {
     const el = scroller.current
@@ -79,7 +83,15 @@ export function ItemList({ items, selectedId, onSelect, sourceOf, sort, descendi
     <div className="item-list-wrap">
       <div className="item-list-header" role="toolbar" aria-label="Sort items">
         {COLUMNS.map((c) => {
-          const active = sort === c.key
+          if (!c.key) {
+            return (
+              <span key={c.label} className={`sort-button ${c.className}`}>
+                {c.label}
+              </span>
+            )
+          }
+          const key = c.key
+          const active = sort === key
           return (
             <button
               key={c.key}
@@ -87,7 +99,7 @@ export function ItemList({ items, selectedId, onSelect, sourceOf, sort, descendi
               className={`sort-button ${c.className}${active ? ' active' : ''}`}
               aria-pressed={active}
               title={active ? 'Click to reverse' : `Sort by ${c.label.toLowerCase()}`}
-              onClick={() => onSort(c.key)}
+              onClick={() => onSort(key)}
             >
               {c.label}
               <span className="sort-arrow" aria-hidden="true">
@@ -136,6 +148,7 @@ export function ItemList({ items, selectedId, onSelect, sourceOf, sort, descendi
                   {item.tag ? ` · ${item.tag.text}` : ''}
                 </span>
                 <span className="item-row-place">{source.detail}</span>
+                <span className="item-row-cost">{rowCost(source.type, item.sources, item.reputation, file)}</span>
                 <span className="item-row-stats">{statSummary(item)}</span>
               </button>
             )

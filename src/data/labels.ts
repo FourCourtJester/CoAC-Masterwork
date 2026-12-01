@@ -56,29 +56,68 @@ export function qualityName(quality: number): string {
   return QUALITY_NAMES[quality] ?? 'Unknown'
 }
 
-/** Equipment slots as a player thinks of them, grouping inventory types that share a slot. */
-export const SLOTS: { key: string; label: string; inventoryTypes: number[] }[] = [
-  { key: 'head', label: 'Head', inventoryTypes: [1] },
-  { key: 'neck', label: 'Neck', inventoryTypes: [2] },
-  { key: 'shoulder', label: 'Shoulder', inventoryTypes: [3] },
-  { key: 'back', label: 'Back', inventoryTypes: [16] },
-  { key: 'chest', label: 'Chest', inventoryTypes: [5, 20] },
-  { key: 'wrist', label: 'Wrist', inventoryTypes: [9] },
-  { key: 'hands', label: 'Hands', inventoryTypes: [10] },
-  { key: 'waist', label: 'Waist', inventoryTypes: [6] },
-  { key: 'legs', label: 'Legs', inventoryTypes: [7] },
-  { key: 'feet', label: 'Feet', inventoryTypes: [8] },
-  { key: 'finger', label: 'Finger', inventoryTypes: [11] },
-  { key: 'trinket', label: 'Trinket', inventoryTypes: [12] },
-  { key: 'one-hand', label: 'One-Hand', inventoryTypes: [13] },
-  { key: 'main-hand', label: 'Main Hand', inventoryTypes: [21] },
-  { key: 'off-hand', label: 'Off Hand', inventoryTypes: [14, 22, 23] },
-  { key: 'two-hand', label: 'Two-Hand', inventoryTypes: [17] },
-  { key: 'ranged', label: 'Ranged', inventoryTypes: [15, 25, 26] },
-  { key: 'relic', label: 'Relic', inventoryTypes: [28] },
-  { key: 'ammo', label: 'Ammo', inventoryTypes: [24] },
-  { key: 'shirt', label: 'Shirt', inventoryTypes: [4] },
-  { key: 'tabard', label: 'Tabard', inventoryTypes: [19] },
+/**
+ * The Slot filter: equipment slots as a player thinks of them. Armour slots, then exactly four
+ * weapon slots. One Hand includes main-hand weapons; Off Hand includes shields and held-in-off-hand
+ * items; Ranged includes bows, guns, crossbows, wands, thrown weapons and relics.
+ */
+export const SLOTS: { key: string; label: string; group: 'armor' | 'weapon'; inventoryTypes: number[] }[] = [
+  { key: 'head', label: 'Head', group: 'armor', inventoryTypes: [1] },
+  { key: 'neck', label: 'Neck', group: 'armor', inventoryTypes: [2] },
+  { key: 'shoulder', label: 'Shoulder', group: 'armor', inventoryTypes: [3] },
+  { key: 'back', label: 'Back', group: 'armor', inventoryTypes: [16] },
+  { key: 'chest', label: 'Chest', group: 'armor', inventoryTypes: [5, 20] },
+  { key: 'wrist', label: 'Wrist', group: 'armor', inventoryTypes: [9] },
+  { key: 'hands', label: 'Hands', group: 'armor', inventoryTypes: [10] },
+  { key: 'waist', label: 'Waist', group: 'armor', inventoryTypes: [6] },
+  { key: 'legs', label: 'Legs', group: 'armor', inventoryTypes: [7] },
+  { key: 'feet', label: 'Feet', group: 'armor', inventoryTypes: [8] },
+  { key: 'finger', label: 'Finger', group: 'armor', inventoryTypes: [11] },
+  { key: 'trinket', label: 'Trinket', group: 'armor', inventoryTypes: [12] },
+  { key: 'shirt', label: 'Shirt', group: 'armor', inventoryTypes: [4] },
+  { key: 'tabard', label: 'Tabard', group: 'armor', inventoryTypes: [19] },
+  { key: 'one-hand', label: 'One Hand', group: 'weapon', inventoryTypes: [13, 21] },
+  { key: 'two-hand', label: 'Two Hand', group: 'weapon', inventoryTypes: [17] },
+  { key: 'off-hand', label: 'Off Hand', group: 'weapon', inventoryTypes: [22, 14, 23] },
+  { key: 'ranged', label: 'Ranged', group: 'weapon', inventoryTypes: [15, 26, 25, 28] },
+]
+
+/** Slot keys from older links, mapped to the current ones. */
+export const LEGACY_SLOTS: Record<string, string> = { 'main-hand': 'one-hand', relic: 'ranged' }
+
+/** The Armor type filter: armour classes (item class 4). */
+export const ARMOR_TYPES: { key: string; label: string; subclass: number }[] = [
+  { key: 'cloth', label: 'Cloth', subclass: 1 },
+  { key: 'leather', label: 'Leather', subclass: 2 },
+  { key: 'mail', label: 'Mail', subclass: 3 },
+  { key: 'plate', label: 'Plate', subclass: 4 },
+]
+
+/**
+ * The Weapon type filter, secondary to Slot. Axes, maces and swords cover both one- and two-handed
+ * subclasses, since Slot already says which hand. Shields and relics are armour subclasses in the
+ * game data but are chosen like weapons.
+ */
+export const WEAPON_TYPES: { key: string; label: string; matches: [itemClass: number, subclass: number][] }[] = [
+  { key: 'axe', label: 'Axe', matches: [[2, 0], [2, 1]] },
+  { key: 'mace', label: 'Mace', matches: [[2, 4], [2, 5]] },
+  { key: 'sword', label: 'Sword', matches: [[2, 7], [2, 8]] },
+  { key: 'dagger', label: 'Dagger', matches: [[2, 15]] },
+  { key: 'fist', label: 'Fist Weapon', matches: [[2, 13]] },
+  { key: 'polearm', label: 'Polearm', matches: [[2, 6]] },
+  { key: 'staff', label: 'Staff', matches: [[2, 10]] },
+  { key: 'spear', label: 'Spear', matches: [[2, 17]] },
+  { key: 'bow', label: 'Bow', matches: [[2, 2]] },
+  { key: 'gun', label: 'Gun', matches: [[2, 3]] },
+  { key: 'crossbow', label: 'Crossbow', matches: [[2, 18]] },
+  { key: 'wand', label: 'Wand', matches: [[2, 19]] },
+  { key: 'thrown', label: 'Thrown', matches: [[2, 16]] },
+  { key: 'shield', label: 'Shield', matches: [[4, 6]] },
+  { key: 'libram', label: 'Libram', matches: [[4, 7]] },
+  { key: 'idol', label: 'Idol', matches: [[4, 8]] },
+  { key: 'totem', label: 'Totem', matches: [[4, 9]] },
+  { key: 'sigil', label: 'Sigil', matches: [[4, 10]] },
+  { key: 'misc', label: 'Miscellaneous', matches: [[2, 14]] },
 ]
 
 export const SOURCE_TYPE_LABELS: Record<SourceType, string> = {

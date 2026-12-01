@@ -6,7 +6,7 @@ import {
   SPELL_TRIGGER_LABELS,
   subclassName,
 } from '../data/labels.ts'
-import type { Item } from '../data/schema.ts'
+import { REPUTATION_RANKS, type Item } from '../data/schema.ts'
 import { statLines } from '../data/statOrder.ts'
 import { GameText } from './GameText.tsx'
 import { dps } from '../browser/query.ts'
@@ -60,6 +60,11 @@ export function ItemTooltip({ item }: { item: Item }) {
         </div>
       ) : null}
       {item.requiredLevel > 1 && <div>Requires Level {item.requiredLevel}</div>}
+      {item.reputation && (
+        <div>
+          Requires {file.factions[item.reputation.faction] ?? 'reputation'} - {REPUTATION_RANKS[item.reputation.rank]}
+        </div>
+      )}
       <div className="tooltip-ilvl">Item Level {item.itemLevel}</div>
       {green.map((line) => (
         <div key={line.stat} className="tooltip-green">
@@ -80,7 +85,7 @@ export function ItemTooltip({ item }: { item: Item }) {
           </div>
           {set.items.map((id) => (
             <div key={id} className="tooltip-muted tooltip-indent">
-              {itemsById.get(id)?.name ?? `Item ${id}`}
+              {itemsById.get(id)?.name ?? file.itemRefs[id]?.name ?? `Item ${id}`}
             </div>
           ))}
           {set.bonuses.map((b) => (

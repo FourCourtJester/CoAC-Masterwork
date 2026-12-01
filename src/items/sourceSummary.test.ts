@@ -16,7 +16,10 @@ function item(sources: ItemSource[]): Item {
   }
 }
 
-const summary = (sources: ItemSource[]) => sourceSummary(item(sources), maps)
+const summary = (sources: ItemSource[]) => {
+  const { type: _type, ...rest } = sourceSummary(item(sources), maps)
+  return rest
+}
 
 describe('sourceSummary', () => {
   it('names the creature when one creature drops it, normal and heroic alike', () => {

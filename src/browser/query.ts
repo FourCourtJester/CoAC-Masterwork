@@ -2,16 +2,23 @@
  * Item browser query: the filters and sort order, how they map to the URL, and how they apply to
  * the item list. Kept free of React so it can be tested directly.
  */
-import { SLOTS } from '../data/labels.ts'
-import { SPELL_STAT_KEYS, STAT_KEYS, type Item, type SourceType, type StatKey } from '../data/schema.ts'
+import { ARMOR_TYPES, LEGACY_SLOTS, SLOTS, WEAPON_TYPES } from '../data/labels.ts'
+import { SPELL_STAT_KEYS, STAT_KEYS, type Item, type MapInfo, type SourceType, type StatKey } from '../data/schema.ts'
+
+/** Location groups the Location filter offers besides single maps. */
+export const LOCATION_GROUPS = ['dungeon', 'raid'] as const
+export type LocationGroup = (typeof LOCATION_GROUPS)[number]
 
 export type SortKey = 'itemLevel' | 'name' | 'requiredLevel' | 'quality' | 'dps' | 'source' | StatKey
 
 export interface ItemQuery {
   search: string
+  /** A key of SLOTS ("head", "one-hand", "ranged"...). The primary filter. */
   slot: string
-  /** "class:subclass", for example "4:4" for plate or "2:7" for swords. */
-  itemType: string
+  /** A key of ARMOR_TYPES ("cloth", "plate"...). */
+  armorType: string
+  /** A key of WEAPON_TYPES ("sword", "shield"...). */
+  weaponType: string
   minQuality: number
   minItemLevel?: number
   maxItemLevel?: number
@@ -20,8 +27,8 @@ export interface ItemQuery {
   /** Items must have every one of these stats. */
   stats: StatKey[]
   sourceTypes: SourceType[]
-  /** Map ID the item must be obtainable on. */
-  map?: number
+  /** Where the item must be obtainable: a map ID, or every map of a kind ("dungeon", "raid"). */
+  map?: number | LocationGroup
   /** Only items with a source at this difficulty (0 is normal). */
   difficulty?: number
   /** CoA item category ("Worldforged"); "none" for items without one. */
@@ -33,7 +40,8 @@ export interface ItemQuery {
 export const DEFAULT_QUERY: ItemQuery = {
   search: '',
   slot: '',
-  itemType: '',
+  armorType: '',
+  weaponType: '',
   minQuality: 0,
   stats: [],
   sourceTypes: [],
@@ -61,13 +69,42 @@ function list(value: string | null): string[] {
   return value ? value.split(',').filter(Boolean) : []
 }
 
+const SLOT_KEYS = new Set(SLOTS.map((s) => s.key))
+const ARMOR_KEYS = new Set(ARMOR_TYPES.map((t) => t.key))
+const WEAPON_KEYS = new Set(WEAPON_TYPES.map((t) => t.key))
+
+/**
+ * Older links used type=<class>:<subclass> for both armour and weapons. Maps one onto the current
+ * armor or weapon type key.
+ */
+function legacyType(value: string | null): { armorType?: string; weaponType?: string } {
+  const m = /^(\d+):(\d+)$/.exec(value ?? '')
+  if (!m) return {}
+  const [itemClass, subclass] = [Number(m[1]), Number(m[2])]
+  const armor = itemClass === 4 ? ARMOR_TYPES.find((t) => t.subclass === subclass) : undefined
+  if (armor) return { armorType: armor.key }
+  const weapon = WEAPON_TYPES.find((t) => t.matches.some(([c, sc]) => c === itemClass && sc === subclass))
+  return weapon ? { weaponType: weapon.key } : {}
+}
+
+function parseLocation(value: string | null): ItemQuery['map'] {
+  if (value && (LOCATION_GROUPS as readonly string[]).includes(value)) return value as LocationGroup
+  return optionalNumber(value)
+}
+
 /** Reads a query from URL search params. Unknown or malformed values fall back to defaults. */
 export function parseQuery(params: URLSearchParams): ItemQuery {
   const sort = params.get('sort') ?? DEFAULT_QUERY.sort
+  const rawSlot = params.get('slot') ?? ''
+  const slot = LEGACY_SLOTS[rawSlot] ?? rawSlot
+  const legacy = legacyType(params.get('type'))
+  const armorType = params.get('armor') ?? legacy.armorType ?? ''
+  const weaponType = params.get('weapon') ?? legacy.weaponType ?? ''
   return {
     search: params.get('q') ?? '',
-    slot: params.get('slot') ?? '',
-    itemType: params.get('type') ?? '',
+    slot: SLOT_KEYS.has(slot) ? slot : '',
+    armorType: ARMOR_KEYS.has(armorType) ? armorType : '',
+    weaponType: WEAPON_KEYS.has(weaponType) ? weaponType : '',
     minQuality: optionalNumber(params.get('quality')) ?? 0,
     minItemLevel: optionalNumber(params.get('ilvl_min')),
     maxItemLevel: optionalNumber(params.get('ilvl_max')),
@@ -75,7 +112,7 @@ export function parseQuery(params: URLSearchParams): ItemQuery {
     maxRequiredLevel: optionalNumber(params.get('req_max')),
     stats: list(params.get('stats')).filter((s): s is StatKey => STAT_KEY_SET.has(s)),
     sourceTypes: list(params.get('source')).filter((s): s is SourceType => SOURCE_TYPES.has(s)),
-    map: optionalNumber(params.get('map')),
+    map: parseLocation(params.get('map')),
     difficulty: optionalNumber(params.get('difficulty')),
     tag: params.get('tag') ?? '',
     sort: (SORT_KEYS.has(sort) ? sort : DEFAULT_QUERY.sort) as SortKey,
@@ -88,7 +125,8 @@ export function serializeQuery(query: ItemQuery): URLSearchParams {
   const p = new URLSearchParams()
   if (query.search) p.set('q', query.search)
   if (query.slot) p.set('slot', query.slot)
-  if (query.itemType) p.set('type', query.itemType)
+  if (query.armorType) p.set('armor', query.armorType)
+  if (query.weaponType) p.set('weapon', query.weaponType)
   if (query.minQuality) p.set('quality', String(query.minQuality))
   if (query.minItemLevel !== undefined) p.set('ilvl_min', String(query.minItemLevel))
   if (query.maxItemLevel !== undefined) p.set('ilvl_max', String(query.maxItemLevel))
@@ -130,21 +168,35 @@ function sortValue(item: Item, key: SortKey, sourceLabel: (item: Item) => string
   }
 }
 
-/**
- * Filters and sorts. `sourceLabel` gives the text the "source" sort orders by (the list's source
- * column); without it that sort keeps item level order.
- */
-export function filterItems(items: Item[], query: ItemQuery, sourceLabel: (item: Item) => string = () => ''): Item[] {
+export interface FilterContext {
+  /** The text the "source" sort orders by (the list's source column). */
+  sourceLabel?: (item: Item) => string
+  /** What kind of place a map is, for location groups ("All dungeons"). */
+  mapType?: (map: number) => MapInfo['type'] | undefined
+}
+
+/** Filters and sorts the items. */
+export function filterItems(items: Item[], query: ItemQuery, ctx: FilterContext = {}): Item[] {
+  const sourceLabel = ctx.sourceLabel ?? (() => '')
   const search = query.search.trim().toLowerCase()
   const searchId = /^\d+$/.test(search) ? Number(search) : undefined
   const slotTypes = query.slot ? new Set(SLOTS.find((s) => s.key === query.slot)?.inventoryTypes ?? []) : undefined
-  const [typeClass, typeSubclass] = query.itemType ? query.itemType.split(':').map(Number) : []
+  const armorSubclass = ARMOR_TYPES.find((t) => t.key === query.armorType)?.subclass
+  const weaponMatches = WEAPON_TYPES.find((t) => t.key === query.weaponType)?.matches
   const sourceTypes = query.sourceTypes.length ? new Set(query.sourceTypes) : undefined
+  const location = query.map
+  const onLocation =
+    location === undefined
+      ? undefined
+      : typeof location === 'number'
+        ? (maps: number[]) => maps.includes(location)
+        : (maps: number[]) => maps.some((m) => ctx.mapType?.(m) === location)
 
   const result = items.filter((item) => {
     if (search && item.id !== searchId && !item.name.toLowerCase().includes(search)) return false
     if (slotTypes && !slotTypes.has(item.inventoryType)) return false
-    if (typeClass !== undefined && (item.class !== typeClass || item.subclass !== typeSubclass)) return false
+    if (armorSubclass !== undefined && (item.class !== 4 || item.subclass !== armorSubclass)) return false
+    if (weaponMatches && !weaponMatches.some(([c, sc]) => item.class === c && item.subclass === sc)) return false
     if (item.quality < query.minQuality) return false
     if (query.minItemLevel !== undefined && item.itemLevel < query.minItemLevel) return false
     if (query.maxItemLevel !== undefined && item.itemLevel > query.maxItemLevel) return false
@@ -152,11 +204,11 @@ export function filterItems(items: Item[], query: ItemQuery, sourceLabel: (item:
     if (query.maxRequiredLevel !== undefined && item.requiredLevel > query.maxRequiredLevel) return false
     for (const stat of query.stats) if (!item.stats[stat]) return false
     if (query.tag && (item.tag?.text ?? 'none') !== query.tag) return false
-    if (sourceTypes || query.map !== undefined || query.difficulty !== undefined) {
+    if (sourceTypes || onLocation || query.difficulty !== undefined) {
       const match = item.sources.some(
         (s) =>
           (!sourceTypes || sourceTypes.has(s.type)) &&
-          (query.map === undefined || s.maps.includes(query.map)) &&
+          (!onLocation || onLocation(s.maps)) &&
           (query.difficulty === undefined || (s.difficulty ?? 0) === query.difficulty),
       )
       if (!match) return false

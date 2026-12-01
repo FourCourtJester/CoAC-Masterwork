@@ -68,6 +68,8 @@ listed in `reports/unplaced-sources.json` after each extraction.
 ### Known gaps
 
 - Random suffix rolls ("of the Bear" style) need `RandPropPoints.dbc`; durations and radii in spell
-  text need `SpellDuration.dbc` and `SpellRadius.dbc`. Without them those show as "?".
+  text need `SpellDuration.dbc` and `SpellRadius.dbc`; vendor token prices need
+  `ItemExtendedCost.dbc`; faction names need `Faction.dbc`. `npm run update` extracts them all.
+- Fishing isn't modelled as a source, so crafts needing fish (mostly cooking) count as blocked.
 - Some raid loot comes from caches filled by C++ when opened (Cache of the Fire Lord, Manastorm
   caches), so the data can't see it.

@@ -15,6 +15,8 @@ function file(dataVersion: string): ItemDataFile {
     randomEnchants: {},
     randomSuffixes: {},
     itemSets: {},
+    itemRefs: {},
+    factions: {},
   }
 }
 

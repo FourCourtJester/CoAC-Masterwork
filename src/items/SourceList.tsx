@@ -1,5 +1,12 @@
 import { DIFFICULTY_LABELS, SOURCE_TYPE_LABELS } from '../data/labels.ts'
-import type { ItemSource, MapInfo } from '../data/schema.ts'
+import type { ItemDataFile, ItemSource, MapInfo } from '../data/schema.ts'
+import { costText, reagentsText, reputationText } from './cost.ts'
+
+const VIA_LABELS: Record<NonNullable<ItemSource['via']>, string> = {
+  skinning: 'Skinning',
+  pickpocketing: 'Pickpocketing',
+  disenchanting: 'Disenchanting',
+}
 
 function describe(source: ItemSource): string {
   if (source.count) {
@@ -10,7 +17,18 @@ function describe(source: ItemSource): string {
 }
 
 /** Lists where an item comes from, one row per source. */
-export function SourceList({ sources, mapsById }: { sources: ItemSource[]; mapsById: Map<number, MapInfo> }) {
+export function SourceList({
+  sources,
+  mapsById,
+  file,
+  reputation,
+}: {
+  sources: ItemSource[]
+  mapsById: Map<number, MapInfo>
+  file: Pick<ItemDataFile, 'itemRefs' | 'factions'>
+  /** The item's required reputation, shown on vendor sources. */
+  reputation?: { faction: number; rank: number }
+}) {
   if (sources.length === 0) return <p className="muted">No known source.</p>
   return (
     <ul className="sources">
@@ -26,8 +44,14 @@ export function SourceList({ sources, mapsById }: { sources: ItemSource[]; mapsB
               </span>
             )}
             {s.difficulty ? <span className="source-tag">{DIFFICULTY_LABELS[s.difficulty]}</span> : null}
+            {s.via && <span className="source-tag">{VIA_LABELS[s.via]}</span>}
             {s.chance !== undefined && <span className="source-tag">{s.chance < 1 ? s.chance.toFixed(2) : s.chance.toFixed(1)}%</span>}
             {places.length > 0 && <span className="source-where">{places.join(', ')}</span>}
+            {s.reagents?.length ? <span className="source-cost">Materials: {reagentsText(s.reagents, file.itemRefs)}</span> : null}
+            {s.cost && <span className="source-cost">Price: {costText(s.cost, file.itemRefs)}</span>}
+            {s.type === 'vendor' && reputation && (
+              <span className="source-cost">Requires {reputationText(reputation, file.factions)}</span>
+            )}
           </li>
         )
       })}
