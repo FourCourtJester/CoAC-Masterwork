@@ -630,6 +630,13 @@ fieldset.field-row > legend {
   color: var(--muted);
 }
 
+.item-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .item-page {
   max-width: 480px;
   padding: 16px;
