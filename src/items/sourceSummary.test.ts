@@ -70,4 +70,13 @@ describe('sourceSummary', () => {
       ]),
     ).toEqual({ label: 'Edwin VanCleef', detail: 'The Deadmines · also Vendor' })
   })
+
+  it("doesn't mention the upgrade line of a crafted rank", () => {
+    expect(
+      summary([
+        { type: 'upgrade', id: 12640, name: 'Superior upgrade kit', maps: [] },
+        { type: 'crafted', id: 1, name: 'Plans: Lionheart Helm', maps: [], profession: 'Blacksmithing', skillRank: 300 },
+      ]),
+    ).toEqual({ label: 'Crafted', detail: 'Blacksmithing · 300' })
+  })
 })

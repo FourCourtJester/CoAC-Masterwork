@@ -89,6 +89,11 @@ export function sourceSummary(item: Item, mapsById: Map<number, MapInfo>): Sourc
     ),
     type: types[0]!,
   }
-  const others = types.slice(1).map((t) => TYPE_LABELS[t])
+  // An upgrade rank is made or found like its base, which the main line already says: leave
+  // "also Upgraded" out.
+  const others = types
+    .slice(1)
+    .filter((t) => t !== 'upgrade')
+    .map((t) => TYPE_LABELS[t])
   return others.length ? { ...main, detail: join(main.detail, `also ${others.join(', ')}`) } : main
 }
