@@ -1224,6 +1224,28 @@ fieldset.field-row > legend {
   text-align: right;
 }
 
+/* A link to coa-core.cc laid over the end of each row; the row keeps room for it. */
+.item-list-links .item-row,
+.item-list-links .item-list-header {
+  padding-right: 44px;
+}
+
+.item-row-link {
+  position: absolute;
+  right: 12px;
+  z-index: 1;
+  display: flex;
+  padding: 6px;
+  border-radius: 6px;
+  color: var(--muted);
+  transform: translateY(-50%);
+}
+
+.item-row-link:hover {
+  background: var(--surface-2);
+  color: var(--accent);
+}
+
 /* Without the stats line, the item level fills its column, centred. */
 @media (min-width: 641px) {
   .item-list-no-stats .item-row-ilvl {

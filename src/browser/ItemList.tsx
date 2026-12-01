@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { inventoryTypeName, subclassName } from '../data/labels.ts'
 import type { Item } from '../data/schema.ts'
 import { useItemTooltip } from '../items/HoverTooltip.tsx'
@@ -9,6 +9,8 @@ import { useItemData } from '../data/ItemDataContext.tsx'
 import type { SourceSummary } from '../items/sourceSummary.ts'
 import { itemStatsShort } from '../items/statText.ts'
 import type { SortKey } from './query.ts'
+import { coaItemUrl } from '../data/links.ts'
+import { Icon } from '../ui/icons.tsx'
 
 /** Row heights: two lines on wide screens, five on phones. */
 const ROW_HEIGHT = 52
@@ -46,13 +48,25 @@ interface Props {
   onSort: (key: SortKey) => void
   /** False to leave out the stats line under the item level (the planner's slot picker). */
   showStats?: boolean
+  /** Adds a link to each item's page on coa-core.cc at the end of its row. */
+  externalLinks?: boolean
 }
 
 /**
  * A windowed list: only the rows in view (plus a few either side) are rendered, so ten thousand
  * items scroll smoothly. Column headers sort; clicking the active one reverses it.
  */
-export function ItemList({ items, selectedId, onSelect, sourceOf, sort, descending, onSort, showStats = true }: Props) {
+export function ItemList({
+  items,
+  selectedId,
+  onSelect,
+  sourceOf,
+  sort,
+  descending,
+  onSort,
+  showStats = true,
+  externalLinks = false,
+}: Props) {
   const scroller = useRef<HTMLDivElement>(null)
   const [scrollTop, setScrollTop] = useState(0)
   const [height, setHeight] = useState(600)
@@ -79,7 +93,7 @@ export function ItemList({ items, selectedId, onSelect, sourceOf, sort, descendi
   const last = Math.min(items.length, Math.ceil((scrollTop + height) / rowHeight) + OVERSCAN)
 
   return (
-    <div className={`item-list-wrap${showStats ? '' : ' item-list-no-stats'}`}>
+    <div className={`item-list-wrap${showStats ? '' : ' item-list-no-stats'}${externalLinks ? ' item-list-links' : ''}`}>
       <div className="item-list-header" role="toolbar" aria-label="Sort items">
         <span className="col-icon" aria-hidden="true" />
         {COLUMNS.map((c) => {
@@ -125,14 +139,15 @@ export function ItemList({ items, selectedId, onSelect, sourceOf, sort, descendi
           {items.slice(first, last).map((item, i) => {
             const subclass = subclassName(item.class, item.subclass)
             const source = sourceOf(item)
-            return (
+            const top = (first + i) * rowHeight
+            const row = (
               <button
                 key={item.id}
                 type="button"
                 role="option"
                 aria-selected={item.id === selectedId}
                 className="item-row"
-                style={{ top: (first + i) * rowHeight, height: rowHeight }}
+                style={{ top, height: rowHeight }}
                 onClick={() => {
                   // The row may move or go away (the planner's picker closes): don't leave its tooltip behind.
                   tooltip.hide()
@@ -160,6 +175,24 @@ export function ItemList({ items, selectedId, onSelect, sourceOf, sort, descendi
                 </span>
                 {showStats && <span className="item-row-stats">{itemStatsShort(item)}</span>}
               </button>
+            )
+            if (!externalLinks) return row
+            // A link can't sit inside the row's button: it is a sibling laid over the row's end.
+            return (
+              <Fragment key={item.id}>
+                {row}
+                <a
+                  className="item-row-link"
+                  style={{ top: top + rowHeight / 2 }}
+                  href={coaItemUrl(item.id)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="View on coa-core.cc"
+                  aria-label={`${item.name} on coa-core.cc`}
+                >
+                  <Icon name="external" />
+                </a>
+              </Fragment>
             )
           })}
         </div>

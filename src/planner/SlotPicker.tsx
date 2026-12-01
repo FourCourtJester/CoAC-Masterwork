@@ -222,6 +222,7 @@ export function SlotPicker({ slot, items, classId, raceId, proficiency, equipped
           setSort(key)
         }}
         showStats={false}
+        externalLinks
       />
     </section>
   )
