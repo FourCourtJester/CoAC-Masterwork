@@ -49,7 +49,8 @@ directly. That data is missing the server's later SQL updates, so don't commit i
 
 - `currentPhase`: the highest phase to include. Override it for one run with
   `npm run data:extract -- --phase 2`.
-- `phases`: the phase list, each with an optional `levelCap` (highest required level).
+- `phases`: the phase list, each with an optional `levelCap` (highest required level of gear, and
+  highest quest level).
 - `maps`: the phase of each map. Unlisted maps use `defaultPhase`.
 - `difficultyPhases`: the earliest phase for Heroic (1), Mythic (2) and Ascended (3) drops.
 - `pvpPhase`: the phase of gear that needs an honor rank.
