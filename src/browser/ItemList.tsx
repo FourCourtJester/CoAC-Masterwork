@@ -166,7 +166,6 @@ export function ItemList({
                 <span className="item-row-meta">
                   {inventoryTypeName(item.inventoryType)}
                   {subclass ? ` · ${subclass}` : ''}
-                  {item.requiredLevel > 1 ? ` · Req ${item.requiredLevel}` : ''}
                   {item.tag ? ` · ${item.tag.text}` : ''}
                 </span>
                 <span className="item-row-place">{source.detail}</span>
