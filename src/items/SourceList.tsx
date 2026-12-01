@@ -1,6 +1,7 @@
 import { DIFFICULTY_LABELS, SOURCE_TYPE_LABELS } from '../data/labels.ts'
 import type { ItemDataFile, ItemSource, MapInfo } from '../data/schema.ts'
-import { costText, reagentsText, reputationText } from './cost.ts'
+import { costParts, reagentParts, reputationText } from './cost.ts'
+import { CostParts } from './CostParts.tsx'
 
 const VIA_LABELS: Record<NonNullable<ItemSource['via']>, string> = {
   skinning: 'Skinning',
@@ -47,8 +48,16 @@ export function SourceList({
             {s.via && <span className="source-tag">{VIA_LABELS[s.via]}</span>}
             {s.chance !== undefined && <span className="source-tag">{s.chance < 1 ? s.chance.toFixed(2) : s.chance.toFixed(1)}%</span>}
             {places.length > 0 && <span className="source-where">{places.join(', ')}</span>}
-            {s.reagents?.length ? <span className="source-cost">Materials: {reagentsText(s.reagents, file.itemRefs)}</span> : null}
-            {s.cost && <span className="source-cost">Price: {costText(s.cost, file.itemRefs)}</span>}
+            {s.reagents?.length ? (
+              <span className="source-cost">
+                Materials: <CostParts parts={reagentParts(s.reagents, file.itemRefs)} />
+              </span>
+            ) : null}
+            {s.cost && (
+              <span className="source-cost">
+                Price: <CostParts parts={costParts(s.cost, file.itemRefs)} />
+              </span>
+            )}
             {s.type === 'vendor' && reputation && (
               <span className="source-cost">Requires {reputationText(reputation, file.factions)}</span>
             )}

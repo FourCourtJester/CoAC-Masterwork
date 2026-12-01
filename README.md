@@ -25,7 +25,8 @@ The app reads `public/data/items.json`, generated from the CoA server repository
 ([Conquest-of-AzerothCore/azerothcore-wotlk-coa](https://github.com/Conquest-of-AzerothCore/azerothcore-wotlk-coa)).
 The generated file is committed, so you only need the pipeline to refresh it.
 
-The pipeline has three steps:
+The pipeline has three steps (plus the client's DBC files and icons, which `npm run update` also
+extracts):
 
 1. `npm run data:fetch` makes a shallow, sparse clone of the server repository into `data/server`:
    the world database package, the SQL updates and the modules' SQL. The source repository and ref
