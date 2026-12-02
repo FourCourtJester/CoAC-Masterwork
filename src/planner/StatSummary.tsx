@@ -3,7 +3,7 @@ import type { TalentInfo } from '../data/schema.ts'
 import type { StatTotals } from './build.ts'
 import { MANA_LINE, type RatingContext, STAT_GROUPS, type StatLine, type Weights, hasWeights } from './statLines.ts'
 import { TalentList } from './TalentList.tsx'
-import type { TalentChoices } from './talents.ts'
+import type { TalentChoices, TrackTier } from './talents.ts'
 
 const POWER_NAMES: Record<number, string> = { 0: 'Mana', 1: 'Rage', 2: 'Focus', 3: 'Energy', 6: 'Runic Power' }
 
@@ -23,7 +23,7 @@ interface Props {
   weights: Weights
   onWeights: (weights: Weights) => void
   /** Talents that change stats: the class tree and the chosen spec's. */
-  talents: { classTree: TalentInfo[]; specTree: TalentInfo[]; specName?: string; available: boolean }
+  talents: { classTree: TalentInfo[]; specTree: TalentInfo[]; track: TrackTier[]; specName?: string; available: boolean }
   talentChoices: TalentChoices
   onTalentChoices: (choices: TalentChoices) => void
 }

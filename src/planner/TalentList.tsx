@@ -1,7 +1,7 @@
 import type { TalentEffect, TalentInfo } from '../data/schema.ts'
 import { GameText } from '../items/GameText.tsx'
 import { ItemIcon } from '../items/ItemIcon.tsx'
-import type { TalentChoices } from './talents.ts'
+import type { TalentChoices, TrackTier } from './talents.ts'
 
 const NOT_COUNTED: Record<NonNullable<TalentEffect['notCounted']>, string> = {
   form: 'only in a form',
@@ -14,6 +14,8 @@ const NOT_COUNTED: Record<NonNullable<TalentEffect['notCounted']>, string> = {
 interface Props {
   classTree: TalentInfo[]
   specTree: TalentInfo[]
+  /** Free choices (a support's buffs), one option per tier. */
+  track: TrackTier[]
   specName?: string
   /** Whether the data has talents at all. */
   available: boolean
@@ -26,7 +28,7 @@ interface Props {
  * character has, and pick the rank of those with several. Spec passives granted without points
  * are always on. The Stats view counts what's ticked.
  */
-export function TalentList({ classTree, specTree, specName, available, choices, onChoices }: Props) {
+export function TalentList({ classTree, specTree, track, specName, available, choices, onChoices }: Props) {
   if (!available) {
     return (
       <p className="talent-empty">
@@ -49,7 +51,93 @@ export function TalentList({ classTree, specTree, specName, available, choices, 
       ) : (
         <p className="talent-empty">Choose a spec for the character (the pencil above) to see its talents.</p>
       )}
+      {track.length > 0 && (
+        <TalentTrack
+          title={specName ? `${specName} track` : 'Track'}
+          tiers={track}
+          choices={choices}
+          onPick={(tier, id) => {
+            // One option per tier: picking one clears the others; picking it again clears it.
+            const next = { ...choices }
+            const wasPicked = !!next[id]
+            for (const o of tier.options) delete next[o.id]
+            if (!wasPicked) next[id] = 1
+            onChoices(next)
+          }}
+        />
+      )}
     </div>
+  )
+}
+
+/**
+ * A support's track: tiers of buffs, each a choice of one (two supports in a raid pick different
+ * ones to cover them all). Nothing counts until it's picked.
+ */
+function TalentTrack({
+  title,
+  tiers,
+  choices,
+  onPick,
+}: {
+  title: string
+  tiers: TrackTier[]
+  choices: TalentChoices
+  onPick: (tier: TrackTier, id: number) => void
+}) {
+  return (
+    <section className="talent-tree talent-track">
+      <h3>
+        {title} <span className="talent-track-hint">pick one per tier</span>
+      </h3>
+      <ol>
+        {tiers.map((tier, i) => (
+          <li key={tier.group} className="talent-tier">
+            <span className="talent-tier-label">{tier.level ? `Level ${tier.level}` : `Tier ${i + 1}`}</span>
+            <div className="talent-tier-options" role="radiogroup" aria-label={`${title}, tier ${i + 1}`}>
+              {tier.options.map((t) => {
+                const on = !!choices[t.id]
+                const shown = t.ranks[t.ranks.length - 1]!
+                const reasons = [...new Set(shown.effects.flatMap((e) => (e.notCounted ? [NOT_COUNTED[e.notCounted]] : [])))]
+                const counted = shown.effects.some((e) => !e.notCounted)
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    className={`talent talent-option${on ? ' on' : ''}`}
+                    onClick={() => onPick(tier, t.id)}
+                  >
+                    <span className="talent-icon">
+                      <ItemIcon icon={t.icon} size="small" />
+                    </span>
+                    <span className="talent-body">
+                      <span className="talent-head">
+                        <span className="talent-name">{t.name}</span>
+                      </span>
+                      <span className="talent-text">
+                        <GameText text={shown.text} />
+                      </span>
+                      {!shown.effects.length ? (
+                        <span className="talent-note">No effect on your stats</span>
+                      ) : (
+                        reasons.length > 0 && (
+                          <span className="talent-note">
+                            {counted ? 'Partly counted: ' : 'Not counted: '}
+                            {reasons.join(', ')}
+                          </span>
+                        )
+                      )}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
   )
 }
 

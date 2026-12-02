@@ -1001,6 +1001,69 @@ button {
   color: #f0b45e;
 }
 
+/* A support's track: under both trees, a row per tier, its options side by side. */
+.talent-track {
+  grid-column: 1 / -1;
+}
+
+.talent-track-hint {
+  margin-left: 6px;
+  color: var(--muted);
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 400;
+}
+
+.talent-track ol {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.talent-tier {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+}
+
+.talent-tier-label {
+  padding-top: 8px;
+  color: var(--muted);
+  font-size: 0.78em;
+}
+
+.talent-tier-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 6px;
+}
+
+.talent-option {
+  grid-template-columns: auto minmax(0, 1fr);
+  width: 100%;
+  border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.talent-option:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  opacity: 1;
+}
+
+.talent-option .talent-body,
+.talent-option .talent-text,
+.talent-option .talent-note {
+  display: block;
+}
+
 /* Unweighted inputs stay findable: quieter than a weighted one, clearer than a zero stat. */
 .weighting .stat-group .stat-zero dd {
   opacity: 0.75;
