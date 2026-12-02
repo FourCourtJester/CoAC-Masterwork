@@ -123,7 +123,12 @@ In order:
    enchants) with source and phase, an enchant per slot in the planner, counted in the totals and
    scored by the weights, and an enchant list in the browser.
 2. General clean-up.
-3. Player feedback from the first public test.
+3. Player feedback from the first public test:
+   - Racials don't reach the stats: Human expertise, the Draenei hit aura and the like should count
+     in the totals and show in the stat breakdowns, so players can see where the number comes from.
+   - Some classes can dual wield two-handers: detect them, and let both weapon slots take a
+     two-hander for those classes.
+   - The weapon slot's item picker needs a 1H / 2H / Shield / Off-hand filter.
 4. Talent trees: the full trees, not just talents that change stats.
 5. Short share links: Copy link carries the character as one packed code (`#/?b=…`, versioned,
    base64, name included) instead of today's query string, which reaches ~1,000 characters for a
