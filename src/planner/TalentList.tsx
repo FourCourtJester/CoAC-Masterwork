@@ -1,4 +1,5 @@
 import type { TalentEffect, TalentInfo } from '../data/schema.ts'
+import { GameText } from '../items/GameText.tsx'
 import { ItemIcon } from '../items/ItemIcon.tsx'
 import type { TalentChoices } from './talents.ts'
 
@@ -6,6 +7,7 @@ const NOT_COUNTED: Record<NonNullable<TalentEffect['notCounted']>, string> = {
   form: 'only in a form',
   weapon: 'only with some weapons',
   school: 'only for one school of magic',
+  active: 'a buff you cast, not always on',
   unmodelled: "a bonus the planner doesn't work out",
 }
 
@@ -120,7 +122,9 @@ function TalentRow({ talent, rank, onSet }: { talent: TalentInfo; rank: number; 
             )
           )}
         </div>
-        <p className="talent-text">{shown.text}</p>
+        <p className="talent-text">
+          <GameText text={shown.text} />
+        </p>
         {reasons.length > 0 && (
           <p className="talent-note">
             {counted ? 'Partly counted: ' : 'Not counted: '}
