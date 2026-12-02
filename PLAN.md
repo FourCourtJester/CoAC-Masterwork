@@ -120,6 +120,12 @@ Parsing `item_template` took under a minute in a quick test, so the pipeline is 
 Preset stat weights per spec are out of scope: weights are the player's own.
 
 - Item browser filter overhaul (Armor/Weapons toggle, stat groups, DPS, special effects).
+- Split Crit and Haste like Hit: Ratings always physical, Spell Haste in the Spell panel, then
+  drop `RatingContext.caster`. Add melee crit from Agility (the extraction already has it:
+  `ClassInfo.crit.melee`).
+- Dual-wield hit cap: the planner says 28% (8% miss + 19% dual wield + the 1% that doesn't count,
+  from `Unit::MeleeSpellMissChance`); the player guide says 27%. Check in game. The penalty hits
+  both hands' auto attacks; off-hand-only bonuses (Fury Mastery's aura) aren't counted.
 - Visual pass on the site's tooltips (`data-tip`, `src/ui/TipLayer.tsx`): they're plain text for
   now. Lay out the stat breakdowns (hit, spell crit, caps) as label/value rows, highlight what
   matters, and keep the short ones (buttons, links) as they are.
