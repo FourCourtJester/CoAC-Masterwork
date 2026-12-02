@@ -140,7 +140,6 @@ Preset stat weights per spec are out of scope: weights are the player's own.
   now. Lay out the stat breakdowns (hit, spell crit, caps) as label/value rows, highlight what
   matters, and keep the short ones (buttons, links) as they are.
 
-
 ## Parked
 
 Waiting until a player asks for it.
