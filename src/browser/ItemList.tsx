@@ -205,7 +205,7 @@ export function ItemList({
                   {...tooltip.bind(variant.item ?? item)}
                 >
                   <span className="item-row-icon">
-                    <ItemIcon icon={item.icon} quality={item.quality} size="small" />
+                    <ItemIcon icon={item.icon} quality={item.quality} />
                   </span>
                   <span className={`item-row-name q${item.quality}`}>{variant.label}</span>
                   {variant.score && <ScoreCell score={variant.score} />}
