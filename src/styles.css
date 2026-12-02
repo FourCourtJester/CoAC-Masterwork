@@ -377,8 +377,14 @@ button {
 .planner-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
   margin-left: auto;
+}
+
+/* The character picker leads the actions, a little apart from the buttons after it. */
+.planner-actions .character-switch {
+  margin-right: 8px;
 }
 
 .button-primary {

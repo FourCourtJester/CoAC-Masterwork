@@ -115,6 +115,18 @@ Parsing `item_template` took under a minute in a quick test, so the pipeline is 
 4. Licensing: the repo is GPL-2.0. Confirm that publishing extracted data is acceptable, and whether to credit the source repo.
 5. Should the tool be affiliated with or named after BisBeard? Recommend a distinct name.
 
+## Road to 1.0
+
+In order:
+
+1. Enchants: what players can get (enchanting recipes, armor kits, librams, ZG head and leg
+   enchants) with source and phase, an enchant per slot in the planner, counted in the totals and
+   scored by the weights, and an enchant list in the browser.
+2. General clean-up.
+3. Player feedback from the first public test.
+4. Talent trees: the full trees, not just talents that change stats.
+5. Import and export characters.
+
 ## Next up
 
 Preset stat weights per spec are out of scope: weights are the player's own.

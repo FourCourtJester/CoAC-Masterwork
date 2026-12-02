@@ -176,34 +176,34 @@ export function Planner() {
             specIcon={spec?.icon}
             level={level}
           />
-          <div className="character-switch">
-            <label>
-              <span className="visually-hidden">Switch character</span>
-              <select
-                value={active.id}
-                onChange={(e) => {
-                  setRoster({ ...roster, activeId: e.target.value })
-                  setPicking(undefined)
-                }}
-              >
-                {roster.characters.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name} · {classes.find((k) => k.id === c.classId)?.name ?? 'Unknown class'}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button
-              type="button"
-              className="icon-button"
-              data-tip={`Edit ${active.name}`}
-              aria-label={`Edit ${active.name}`}
-              onClick={() => setDialog({ mode: 'edit' })}
-            >
-              <Icon name="pencil" />
-            </button>
-          </div>
           <div className="planner-actions">
+            <div className="character-switch">
+              <button
+                type="button"
+                className="icon-button"
+                data-tip={`Edit ${active.name}`}
+                aria-label={`Edit ${active.name}`}
+                onClick={() => setDialog({ mode: 'edit' })}
+              >
+                <Icon name="pencil" />
+              </button>
+              <label>
+                <span className="visually-hidden">Switch character</span>
+                <select
+                  value={active.id}
+                  onChange={(e) => {
+                    setRoster({ ...roster, activeId: e.target.value })
+                    setPicking(undefined)
+                  }}
+                >
+                  {roster.characters.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name} · {classes.find((k) => k.id === c.classId)?.name ?? 'Unknown class'}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
             <button
               type="button"
               className="icon-button"
