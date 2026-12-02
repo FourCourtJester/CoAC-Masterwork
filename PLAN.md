@@ -103,6 +103,9 @@ Parsing `item_template` took under a minute in a quick test, so the pipeline is 
 - Extraction: known-item checks (for example, Crown of Prophecy), row counts, schema checks
 - Scoring: unit tests for the weighted-sum math
 - UI: spot-check against the in-game character sheet where possible
+- Layout baseline: Chrome, maximized on a 1920×1080 screen, no bookmarks bar (a viewport of about
+  1920×950). Everything should fit there without scrolling; smaller windows may scroll, but the
+  sheet should still line up (the stats panel seven slots tall, weapons level with the eighth slot)
 
 ## Open questions
 
