@@ -119,15 +119,11 @@ function TalentTrack({
                       <span className="talent-text">
                         <GameText text={shown.text} />
                       </span>
-                      {!shown.effects.length ? (
-                        <span className="talent-note">No effect on your stats</span>
-                      ) : (
-                        reasons.length > 0 && (
-                          <span className="talent-note">
-                            {counted ? 'Partly counted: ' : 'Not counted: '}
-                            {reasons.join(', ')}
-                          </span>
-                        )
+                      {reasons.length > 0 && (
+                        <span className="talent-note">
+                          {counted ? 'Partly counted: ' : 'Not counted: '}
+                          {reasons.join(', ')}
+                        </span>
                       )}
                     </span>
                   </button>
