@@ -126,6 +126,10 @@ Preset stat weights per spec are out of scope: weights are the player's own.
 - Dual-wield hit cap: the planner says 28% (8% miss + 19% dual wield + the 1% that doesn't count,
   from `Unit::MeleeSpellMissChance`); the player guide says 27%. Check in game. The penalty hits
   both hands' auto attacks; off-hand-only bonuses (Fury Mastery's aura) aren't counted.
+- Word every stat tooltip like the game's own, which players know. The data update (with the
+  client) now writes the game's texts to `reports/client-tooltips.md`: the global strings
+  (`CR_HIT_MELEE_TOOLTIP` and the like) and CoAC's own lines about hit and caps. Hit is done from
+  the in-game screenshots; template the rest from that report, keeping the server's numbers.
 - Visual pass on the site's tooltips (`data-tip`, `src/ui/TipLayer.tsx`): they're plain text for
   now. Lay out the stat breakdowns (hit, spell crit, caps) as label/value rows, highlight what
   matters, and keep the short ones (buttons, links) as they are.
