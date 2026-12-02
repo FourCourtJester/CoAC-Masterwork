@@ -1,12 +1,13 @@
 import { createContext, use, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { indexedDbCache, loadItemData } from './loadItems.ts'
-import type { Item, ItemDataFile, MapInfo } from './schema.ts'
+import type { Enchant, Item, ItemDataFile, MapInfo } from './schema.ts'
 
 export interface ItemData {
   file: ItemDataFile
   items: Item[]
   itemsById: Map<number, Item>
   mapsById: Map<number, MapInfo>
+  enchantsById: Map<number, Enchant>
 }
 
 type State = { status: 'loading' } | { status: 'error'; error: string } | { status: 'ready'; data: ItemData }
@@ -28,6 +29,7 @@ export function ItemDataProvider({ children }: { children: ReactNode }) {
             items: file.items,
             itemsById: new Map(file.items.map((i) => [i.id, i])),
             mapsById: new Map(file.maps.map((m) => [m.id, m])),
+            enchantsById: new Map((file.enchants ?? []).map((e) => [e.id, e])),
           },
         })
       })

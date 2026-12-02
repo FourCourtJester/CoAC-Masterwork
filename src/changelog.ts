@@ -12,6 +12,19 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-02',
+    headline: 'Enchants',
+    changes: [
+      'Every slot that can be enchanted has an enchant button: hover the slot (on a phone it’s always there) and click it to pick an enchant, best first by your stat weights. Enchanted slots show the enchant beside the item level, and in the item’s tooltip.',
+      'An enchant belongs to its slot, so swapping a cloak keeps the cloak enchant. It counts in your stats and scores while the item can take it (a two-hander enchant on a one-hander doesn’t), and leaves when the slot is emptied.',
+      'Enchanting recipes, armor kits and patches, arcanums from librams, and Zandalar signets and head and leg enchants, each with where it comes from: the recipe and its materials, the quest, the vendor or the drop.',
+      'Ring enchants say they need Enchanting. Enchants that do more than stats (a proc, weapon damage, a scope) are marked with a *.',
+      'A new Enchants page lists them all by slot, searchable by name or stat.',
+      'Share links carry enchants.',
+      'On phones, the top bar fits on one line.',
+    ],
+  },
+  {
+    date: '2026-12-02',
     headline: 'Real in-game numbers: stat conversions, racials and class scaling',
     changes: [
       'Stats now come out as the server works them out: Strength and Agility to attack power by your class (a Grovekeeper Primalist gets 2 attack power per Strength, as a Druid does), Agility to crit, dodge and armor, Stamina to health, Intellect to mana and spell crit, and Spirit to mana regen while casting and not.',

@@ -212,6 +212,26 @@ button {
   font-size: 0.85em;
 }
 
+/* Phones: a short title so the pages and the icons fit on one line; the data version is left out. */
+@media (max-width: 640px) {
+  .app-header {
+    gap: 10px;
+  }
+
+  .app-title-rest,
+  .app-data {
+    display: none;
+  }
+
+  .app-header-end {
+    gap: 10px;
+  }
+
+  .app-nav a {
+    padding: 6px 7px;
+  }
+}
+
 .app-main {
   flex: 1;
   min-height: 0;
@@ -610,7 +630,7 @@ button {
     grid-template-rows: minmax(0, 1fr);
   }
 
-  .sheet-col .gear-slot,
+  .sheet-col .gear-slot-wrap,
   .sheet-col .side-box,
   .sheet-weapons {
     flex: none;
@@ -623,7 +643,8 @@ button {
     overflow: hidden;
   }
 
-  .sheet-weapons .gear-slot {
+  .sheet .gear-slot-wrap .gear-slot,
+  .sheet-weapons .gear-slot-wrap {
     height: 100%;
   }
 
@@ -647,8 +668,8 @@ button {
 }
 
 /* Alternate rows, so a column of slots doesn't read as one block. */
-.sheet-col .gear-slot:nth-child(even),
-.sheet-weapons .gear-slot:nth-child(even) {
+.sheet-col .gear-slot-wrap:nth-child(even) .gear-slot,
+.sheet-weapons .gear-slot-wrap:nth-child(even) .gear-slot {
   background: color-mix(in srgb, var(--surface) 55%, var(--surface-2));
 }
 
@@ -763,6 +784,226 @@ button {
 
 .gear-slot.empty .gear-slot-name {
   font-weight: 400;
+}
+
+/* A slot and its enchant button, laid over the item level. */
+.gear-slot-wrap {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+
+.gear-slot-wrap > .gear-slot {
+  flex: 1;
+  min-width: 0;
+}
+
+.gear-slot-ilvl {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* An enchanted item's enchant, small, before its item level. */
+.gear-slot-ilvl .enchant-glyph {
+  width: 13px;
+  height: 13px;
+  border-radius: 3px;
+}
+
+.enchant-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--tooltip-green);
+}
+
+.gear-slot-enchant {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--accent);
+  border-radius: 5px;
+  background: var(--surface-2);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.1s;
+}
+
+.gear-slot-enchant .enchant-glyph {
+  width: 20px;
+  height: 20px;
+  border-radius: 3px;
+}
+
+.gear-slot-wrap-right .gear-slot-enchant {
+  right: auto;
+  left: 6px;
+}
+
+/* Hovering the slot swaps its item level for the enchant button. */
+.gear-slot-wrap:hover .gear-slot-enchant,
+.gear-slot-enchant:focus-visible,
+.gear-slot-enchant.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.gear-slot-wrap.can-enchant:hover .gear-slot-ilvl,
+.gear-slot-wrap.can-enchant:has(.gear-slot-enchant:focus-visible, .gear-slot-enchant.active) .gear-slot-ilvl {
+  visibility: hidden;
+}
+
+.gear-slot-enchant:hover,
+.gear-slot-enchant.active {
+  background: color-mix(in srgb, var(--accent) 25%, var(--surface-2));
+}
+
+/* No hover on touch screens: the button stays, beside the item level. */
+@media (hover: none) {
+  .gear-slot-enchant {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .gear-slot-wrap.can-enchant .gear-slot-ilvl {
+    visibility: visible !important;
+    margin-right: 26px;
+  }
+
+  .gear-slot-wrap-right.can-enchant .gear-slot-ilvl {
+    margin-right: 0;
+    margin-left: 26px;
+  }
+}
+
+/* Enchant lists: the planner's Enchant Browser and the item browser's Enchants view. */
+.enchant-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.enchant-row {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas:
+    'icon name source cost'
+    'icon text place cost';
+  column-gap: 16px;
+  align-items: center;
+  width: 100%;
+  min-height: 52px;
+  padding: 4px 16px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  font: inherit;
+  line-height: 1.3;
+}
+
+.enchant-list-scored .enchant-row {
+  grid-template-columns: 36px minmax(0, 1.4fr) 5.5rem minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas:
+    'icon name score source cost'
+    'icon text score place cost';
+}
+
+button.enchant-row:hover {
+  background: var(--surface-2);
+}
+
+.enchant-row[aria-selected='true'] {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.enchant-row > .item-row-score { grid-area: score; }
+
+.enchant-row-name { grid-area: name; font-weight: 600; }
+.enchant-row-text { grid-area: text; color: var(--tooltip-green); font-size: 0.85em; }
+.enchant-row-source { grid-area: source; font-size: 0.88em; }
+.enchant-row-place { grid-area: place; font-size: 0.8em; color: var(--muted); }
+
+.enchant-row-name,
+.enchant-row-text,
+.enchant-row-source,
+.enchant-row-place {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.enchant-row-partial {
+  color: var(--muted);
+}
+
+.enchant-row > .enchant-row-cost {
+  grid-area: cost;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  font-size: 0.82em;
+  color: var(--muted);
+}
+
+.enchant-search {
+  width: 100%;
+}
+
+/* The item browser's Enchants view: one list per slot, scrolling together. */
+.enchant-groups {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.enchant-groups > .status {
+  padding: 16px;
+}
+
+.enchant-group .enchant-list {
+  overflow: visible;
+}
+
+.enchant-group-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0;
+  padding: 6px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.8em;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 640px) {
+  .enchant-row,
+  .enchant-list-scored .enchant-row {
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+    grid-template-areas:
+      'icon name score'
+      'icon text score'
+      'icon source source'
+      'icon cost cost';
+  }
+
+  .enchant-row-place {
+    display: none;
+  }
 }
 
 
@@ -1592,7 +1833,7 @@ button {
       'mid mid';
   }
 
-  .gear-slot {
+  .gear-slot-wrap {
     flex: none;
   }
 
@@ -1618,9 +1859,15 @@ button {
       'mid';
   }
 
-  .gear-slot-right {
+  .gear-slot-right,
+  .gear-slot-right .gear-slot-head {
     flex-direction: row;
     text-align: left;
+  }
+
+  .gear-slot-wrap-right .gear-slot-enchant {
+    left: auto;
+    right: 6px;
   }
 
   .sheet-weapons {

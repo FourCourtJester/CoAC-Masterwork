@@ -30,6 +30,23 @@ describe('equip', () => {
     expect(b.gear).toEqual({ offHand: 3, mainHand: 1 })
     expect(equip(b, 'offHand', undefined, byId).gear).toEqual({ mainHand: 1 })
   })
+
+  it('keeps enchants with their slot, and drops those of emptied slots', () => {
+    let b = equip({ gear: {}, enchants: { mainHand: 20034, offHand: 20016 } }, 'mainHand', sword, byId)
+    b = equip(b, 'offHand', shield, byId)
+    expect(b.enchants).toEqual({ mainHand: 20034, offHand: 20016 })
+    b = equip(b, 'mainHand', greatsword, byId)
+    expect(b.enchants).toEqual({ mainHand: 20034 })
+    b = equip(b, 'mainHand', undefined, byId)
+    expect(b.enchants).toBeUndefined()
+  })
+
+  it('shares enchants in the link', () => {
+    const p = new URLSearchParams('head=100&e=head~22844;bogus~1;wrist~x')
+    const build = parseBuild(p)
+    expect(build.enchants).toEqual({ head: 22844 })
+    expect(serializeBuild(build).get('e')).toBe('head~22844')
+  })
 })
 
 describe('class and race restrictions', () => {

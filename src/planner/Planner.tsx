@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useItemData } from '../data/ItemDataContext.tsx'
-import type { ClassInfo, Item, MapInfo } from '../data/schema.ts'
+import type { ClassInfo, Enchant, Item, MapInfo } from '../data/schema.ts'
 import { parseQuery, serializeQuery } from '../browser/query.ts'
 import { useItemTooltip, type TooltipSide } from '../items/HoverTooltip.tsx'
 import { ItemIcon } from '../items/ItemIcon.tsx'
@@ -38,7 +38,10 @@ import { type StatView, StatSummary } from './StatSummary.tsx'
 import { SideBoxes } from './SideBoxes.tsx'
 import { talentEffects, visibleTalents } from './talents.ts'
 import { itemRolls, withRoll } from './rolls.ts'
+import { appliedEnchants, enchantFits, enchantItem } from './enchants.ts'
+import { EnchantPicker } from './EnchantPicker.tsx'
 import { Icon } from '../ui/icons.tsx'
+import { ENCHANT_ICON } from '../items/EnchantList.tsx'
 
 type Dialog = { mode: 'create' } | { mode: 'edit' } | { mode: 'shared'; build: Build }
 
@@ -50,13 +53,23 @@ const TOOLTIP_SIDE: Record<GearSlot['column'], TooltipSide> = { left: 'right', r
  * sheet. The first visit asks for a character before anything else; later visits open the last one.
  */
 export function Planner() {
-  const { items, itemsById, file, mapsById } = useItemData()
+  const { items, itemsById, file, mapsById, enchantsById } = useItemData()
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
   const { classes, races, level } = file.characters ?? { level: 60, classes: [], races: [] }
   const [roster, setRosterState] = useState<Roster>(loadRoster)
   const [dialog, setDialog] = useState<Dialog>()
-  const [picking, setPicking] = useState<GearSlot>()
+  const [picking, setPickingState] = useState<GearSlot>()
+  // The slot whose enchants are listed, in place of the item picker.
+  const [enchanting, setEnchantingState] = useState<GearSlot>()
+  const setPicking = (slot: GearSlot | undefined) => {
+    setPickingState(slot)
+    setEnchantingState(undefined)
+  }
+  const setEnchanting = (slot: GearSlot | undefined) => {
+    setEnchantingState(slot)
+    setPickingState(undefined)
+  }
   const [statView, setStatView] = useState<StatView>('stats')
   const [copied, setCopied] = useState(false)
 
@@ -112,8 +125,15 @@ export function Planner() {
     const suffix = active?.rolls?.[s.key]
     equipped.set(s.key, withRoll(item, suffix ? itemRolls(item, file).find((r) => r.suffix === suffix) : undefined))
   }
-  const gearItems = [...equipped.values()]
+  // Enchants count while their slot's item can take them.
+  const enchanted = appliedEnchants(active?.enchants, equipped, enchantsById)
+  const gearItems = [...equipped.values(), ...[...enchanted.values()].map(enchantItem)]
+  // Slots whose item some enchant fits: they get an enchant button.
+  const enchantable = new Set(
+    [...equipped].filter(([, item]) => [...enchantsById.values()].some((e) => enchantFits(e, item))).map(([key]) => key),
+  )
   const totals = statTotals(cls, race, gearItems, talentEffects(cls, active?.specId, active?.talents), level)
+  const enchantingItem = enchanting && equipped.get(enchanting.key)
   const clearShared = () => setParams(new URLSearchParams(), { replace: true })
 
   // The first visit: a character is needed before anything else.
@@ -135,6 +155,7 @@ export function Planner() {
           ...(sharedBuild?.weights && { weights: sharedBuild.weights }),
           ...(sharedBuild?.talents && { talents: sharedBuild.talents }),
           ...(sharedBuild?.rolls && { rolls: sharedBuild.rolls }),
+          ...(sharedBuild?.enchants && { enchants: sharedBuild.enchants }),
         }),
       )
       if (creator.mode === 'shared') clearShared()
@@ -145,10 +166,20 @@ export function Planner() {
 
   const equipItem = (slot: GearSlot, item: Item | undefined, roll?: string) => {
     if (!active) return
-    const { gear, rolls } = equip(characterBuild(active), slot.key, item, itemsById, roll)
-    const { rolls: _old, ...rest } = active
-    setRoster(upsertCharacter(roster, { ...rest, gear, ...(rolls && { rolls }) }))
+    const { gear, rolls, enchants } = equip(characterBuild(active), slot.key, item, itemsById, roll)
+    const { rolls: _old, enchants: _oldEnchants, ...rest } = active
+    setRoster(upsertCharacter(roster, { ...rest, gear, ...(rolls && { rolls }), ...(enchants && { enchants }) }))
     setPicking(undefined)
+  }
+
+  const enchantSlot = (slot: GearSlot, enchant: Enchant | undefined) => {
+    if (!active) return
+    const { enchants: _old, ...rest } = active
+    const enchants = { ...active.enchants }
+    if (enchant) enchants[slot.key] = enchant.id
+    else delete enchants[slot.key]
+    setRoster(upsertCharacter(roster, Object.keys(enchants).length ? { ...rest, enchants } : rest))
+    setEnchanting(undefined)
   }
 
   const shareLink = async () => {
@@ -247,6 +278,10 @@ export function Planner() {
                   mapsById={mapsById}
                   active={picking?.key === slot.key}
                   onClick={() => setPicking(picking?.key === slot.key ? undefined : slot)}
+                  enchant={enchanted.get(slot.key)}
+                  canEnchant={enchantable.has(slot.key)}
+                  enchanting={enchanting?.key === slot.key}
+                  onEnchant={() => setEnchanting(enchanting?.key === slot.key ? undefined : slot)}
                 />
               ))}
               {/* Two boxes under the left column's six slots: both sides hold eight. */}
@@ -254,9 +289,19 @@ export function Planner() {
             </div>
           ))}
           <div className="sheet-mid">
-            <div className={picking ? 'sheet-panel picking' : 'sheet-panel'}>
+            <div className={picking || enchantingItem ? 'sheet-panel picking' : 'sheet-panel'}>
               <PanelVideo />
-              {picking ? (
+              {enchanting && enchantingItem ? (
+                <EnchantPicker
+                  key={enchanting.key}
+                  slot={enchanting}
+                  item={enchantingItem}
+                  enchantId={active.enchants?.[enchanting.key]}
+                  weights={active.weights}
+                  onPick={(enchant) => enchantSlot(enchanting, enchant)}
+                  onClose={() => setEnchanting(undefined)}
+                />
+              ) : picking ? (
                 <SlotPicker
                   key={picking.key}
                   slot={picking}
@@ -317,6 +362,10 @@ export function Planner() {
                   mapsById={mapsById}
                   active={picking?.key === slot.key}
                   onClick={() => setPicking(picking?.key === slot.key ? undefined : slot)}
+                  enchant={enchanted.get(slot.key)}
+                  canEnchant={enchantable.has(slot.key)}
+                  enchanting={enchanting?.key === slot.key}
+                  onEnchant={() => setEnchanting(enchanting?.key === slot.key ? undefined : slot)}
                 />
               ))}
             </div>
@@ -403,6 +452,10 @@ function GearSlotButton({
   mapsById,
   active,
   onClick,
+  enchant,
+  canEnchant,
+  enchanting,
+  onEnchant,
 }: {
   slot: GearSlot
   /** The equipped item, as rolled. */
@@ -412,57 +465,107 @@ function GearSlotButton({
   mapsById: Map<number, MapInfo>
   active: boolean
   onClick: () => void
+  /** The slot's enchant, while its item can take it. */
+  enchant?: Enchant
+  /** Whether any enchant fits the slot's item. */
+  canEnchant: boolean
+  /** Whether the slot's enchants are listed. */
+  enchanting: boolean
+  onEnchant: () => void
 }) {
   const tooltip = useItemTooltip()
   return (
-    <button
-      type="button"
-      className={`gear-slot gear-slot-${slot.column}${active ? ' active' : ''}${item ? '' : ' empty'}`}
-      onClick={onClick}
-      aria-pressed={active}
-      {...(item ? tooltip.bind(item, TOOLTIP_SIDE[slot.column]) : {})}
-    >
-      {item ? (
-        <ItemIcon icon={item.icon} quality={item.quality} size="large" />
-      ) : (
-        <span className="gear-slot-blank" aria-hidden="true">
-          <img
-            src={iconUrl(slot.emptyIcon)}
-            alt=""
-            draggable={false}
-            onError={(e) => {
-              const img = e.currentTarget
-              if (slot.emptyFallback && !img.dataset.fallback) {
-                img.dataset.fallback = 'true'
-                img.classList.add('slot-silhouette')
-                img.src = iconUrl(slot.emptyFallback)
-              } else {
-                img.style.display = 'none'
-              }
-            }}
-          />
-        </span>
-      )}
-      <span className="gear-slot-text">
-        <span className="gear-slot-head">
-          <span className="gear-slot-label">{slot.label}</span>
-          {item && (
-            <span className="gear-slot-ilvl">
-              {item.itemLevel}
-            </span>
+    <div className={`gear-slot-wrap gear-slot-wrap-${slot.column}${canEnchant ? ' can-enchant' : ''}`}>
+      <button
+        type="button"
+        className={`gear-slot gear-slot-${slot.column}${active || enchanting ? ' active' : ''}${item ? '' : ' empty'}`}
+        onClick={onClick}
+        aria-pressed={active}
+        {...(item ? tooltip.bind(item, TOOLTIP_SIDE[slot.column], enchant) : {})}
+      >
+        {item ? (
+          <ItemIcon icon={item.icon} quality={item.quality} size="large" />
+        ) : (
+          <span className="gear-slot-blank" aria-hidden="true">
+            <img
+              src={iconUrl(slot.emptyIcon)}
+              alt=""
+              draggable={false}
+              onError={(e) => {
+                const img = e.currentTarget
+                if (slot.emptyFallback && !img.dataset.fallback) {
+                  img.dataset.fallback = 'true'
+                  img.classList.add('slot-silhouette')
+                  img.src = iconUrl(slot.emptyFallback)
+                } else {
+                  img.style.display = 'none'
+                }
+              }}
+            />
+          </span>
+        )}
+        <span className="gear-slot-text">
+          <span className="gear-slot-head">
+            <span className="gear-slot-label">{slot.label}</span>
+            {item && (
+              <span className="gear-slot-ilvl">
+                {enchant && <EnchantGlyph icon={enchant.icon} />}
+                {item.itemLevel}
+              </span>
+            )}
+          </span>
+          {item ? (
+            <>
+              <span className={`gear-slot-name q${item.quality}`}>{item.name}</span>
+              <span className="gear-slot-stats">{itemStatsShort(item) || '\u00a0'}</span>
+              <GearSource item={item} mapsById={mapsById} />
+            </>
+          ) : (
+            <span className="gear-slot-name muted">{missingId ? `Item ${missingId} isn't in this phase` : 'Empty'}</span>
           )}
         </span>
-        {item ? (
-          <>
-            <span className={`gear-slot-name q${item.quality}`}>{item.name}</span>
-            <span className="gear-slot-stats">{itemStatsShort(item) || '\u00a0'}</span>
-            <GearSource item={item} mapsById={mapsById} />
-          </>
-        ) : (
-          <span className="gear-slot-name muted">{missingId ? `Item ${missingId} isn't in this phase` : 'Empty'}</span>
-        )}
+      </button>
+      {/* A sibling over the item level (buttons can't nest): shown on hover, it opens the slot's enchants. */}
+      {canEnchant && (
+        <button
+          type="button"
+          className={`gear-slot-enchant${enchanting ? ' active' : ''}`}
+          aria-pressed={enchanting}
+          aria-label={enchant ? `${slot.label} enchant: ${enchant.name}. Change it` : `Enchant ${slot.label}`}
+          data-tip={enchant ? `${enchant.name} (${enchant.text})` : `Enchant ${slot.label}`}
+          onClick={onEnchant}
+        >
+          <EnchantGlyph icon={enchant?.icon} />
+        </button>
+      )}
+    </div>
+  )
+}
+
+/** The enchant's icon, or Enchanting's; a sparkle while the data has neither. */
+function EnchantGlyph({ icon }: { icon?: string }) {
+  const [failed, setFailed] = useState(false)
+  if (failed) {
+    return (
+      <span className="enchant-glyph enchant-glyph-sparkle">
+        <Icon name="sparkle" size={14} />
       </span>
-    </button>
+    )
+  }
+  return (
+    <img
+      className="enchant-glyph"
+      src={iconUrl(icon ?? ENCHANT_ICON)}
+      alt=""
+      draggable={false}
+      onError={(e) => {
+        const img = e.currentTarget
+        if (icon && !img.dataset.fallback) {
+          img.dataset.fallback = 'true'
+          img.src = iconUrl(ENCHANT_ICON)
+        } else setFailed(true)
+      }}
+    />
   )
 }
 

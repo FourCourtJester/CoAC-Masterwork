@@ -6,6 +6,7 @@ import type { Item, Proficiency } from '../data/schema.ts'
 import { parseWeights, serializeWeights, type Weights } from './statLines.ts'
 import { parseTalents, serializeTalents, type TalentChoices } from './talents.ts'
 import { parseRolls, serializeRolls } from './rolls.ts'
+import { parseEnchants, serializeEnchants } from './enchants.ts'
 
 export interface GearSlot {
   key: string
@@ -60,11 +61,16 @@ export interface Build {
   talents?: TalentChoices
   /** The random roll ("of the Tiger") of the item in each slot that has one, by slot key. */
   rolls?: Record<string, string>
+  /** The enchant (its spell ID) in each slot, by slot key: it stays when the slot's item changes. */
+  enchants?: Record<string, number>
 }
 
 export const EMPTY_BUILD: Build = { gear: {} }
 
-/** Reads a build from URL parameters: c (class), r (race), s (spec), w (weights), t (talents), and one per slot. */
+/**
+ * Reads a build from URL parameters: c (class), r (race), s (spec), w (weights), t (talents),
+ * x (rolls), e (enchants), and one per slot.
+ */
 export function parseBuild(params: URLSearchParams): Build {
   const id = (v: string | null) => {
     const n = Number(v)
@@ -81,8 +87,10 @@ export function parseBuild(params: URLSearchParams): Build {
   const weights = parseWeights(params.get('w'))
   const talents = parseTalents(params.get('t'))
   const rolls = parseRolls(params.get('x'), SLOT_KEYS)
+  const enchants = parseEnchants(params.get('e'), SLOT_KEYS)
   return {
     ...(rolls && { rolls }),
+    ...(enchants && { enchants }),
     ...(weights && { weights }),
     ...(talents && { talents }),
     ...(classId !== undefined && { classId }),
@@ -104,6 +112,7 @@ export function serializeBuild(build: Build): URLSearchParams {
   if (build.weights && Object.keys(build.weights).length) p.set('w', serializeWeights(build.weights))
   if (build.talents && Object.keys(build.talents).length) p.set('t', serializeTalents(build.talents))
   if (build.rolls && Object.keys(build.rolls).length) p.set('x', serializeRolls(build.rolls))
+  if (build.enchants && Object.keys(build.enchants).length) p.set('e', serializeEnchants(build.enchants))
   return p
 }
 
@@ -119,27 +128,40 @@ export function isEmptyBuild(build: Build): boolean {
 /**
  * Puts `item` in `slot`, with its random roll (`roll`, a suffix) if it has one. A two-handed weapon
  * in the main hand empties the off hand, and an off-hand item takes the place of a two-handed
- * weapon.
+ * weapon. Enchants stay with their slot unless it's left empty.
  */
 export function equip(build: Build, slot: string, item: Item | undefined, itemsById: Map<number, Item>, roll?: string): Build {
   const gear = { ...build.gear }
   const rolls = { ...build.rolls }
+  const enchants = { ...build.enchants }
   const clear = (s: string) => {
     delete gear[s]
     delete rolls[s]
+  }
+  // A slot left empty loses its enchant; a new item in it keeps the enchant.
+  const empty = (s: string) => {
+    clear(s)
+    delete enchants[s]
   }
   clear(slot)
   if (item) {
     gear[slot] = item.id
     if (roll) rolls[slot] = roll
-    if (slot === 'mainHand' && item.inventoryType === TWO_HAND) clear('offHand')
+    if (slot === 'mainHand' && item.inventoryType === TWO_HAND) empty('offHand')
     if (slot === 'offHand') {
       const main = gear.mainHand !== undefined ? itemsById.get(gear.mainHand) : undefined
-      if (main?.inventoryType === TWO_HAND) clear('mainHand')
+      if (main?.inventoryType === TWO_HAND) empty('mainHand')
     }
+  } else {
+    delete enchants[slot]
   }
-  const { rolls: _old, ...rest } = build
-  return { ...rest, gear, ...(Object.keys(rolls).length && { rolls }) }
+  const { rolls: _old, enchants: _oldEnchants, ...rest } = build
+  return {
+    ...rest,
+    gear,
+    ...(Object.keys(rolls).length && { rolls }),
+    ...(Object.keys(enchants).length && { enchants }),
+  }
 }
 
 /** Whether an allowable-class or allowable-race mask includes `id` (-1 and 0 mean everyone). */

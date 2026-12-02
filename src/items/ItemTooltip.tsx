@@ -6,7 +6,7 @@ import {
   SPELL_TRIGGER_LABELS,
   subclassName,
 } from '../data/labels.ts'
-import { REPUTATION_RANKS, type Item } from '../data/schema.ts'
+import { REPUTATION_RANKS, type Enchant, type Item } from '../data/schema.ts'
 import { statLines } from '../data/statOrder.ts'
 import { GameText } from './GameText.tsx'
 import { ItemIcon } from './ItemIcon.tsx'
@@ -49,7 +49,7 @@ export function RefTooltip({ info }: { info: ItemRefInfo }) {
 }
 
 /** An in-game style tooltip for an item. */
-export function ItemTooltip({ item }: { item: Item }) {
+export function ItemTooltip({ item, enchant }: { item: Item; enchant?: Enchant }) {
   const { file, itemsById, mapsById } = useItemData()
   const source = sourceSummary(item, mapsById)
   const set = item.itemSet ? file.itemSets[item.itemSet] : undefined
@@ -87,6 +87,8 @@ export function ItemTooltip({ item }: { item: Item }) {
           <div key={line.kind === 'resistance' ? line.school : line.stat}>{statLineText(line)}</div>
         ))}
         {item.randomEnchant && <div className="tooltip-green">&lt;Random enchantment&gt;</div>}
+        {/* The game shows an enchant in green under the stats. */}
+        {enchant && <div className="tooltip-green">{enchant.text}</div>}
         {item.sockets?.map((color, i) => (
           <div key={i} className="tooltip-muted">
             {SOCKET_LABELS[color] ?? 'Socket'}

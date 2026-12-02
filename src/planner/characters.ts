@@ -6,6 +6,7 @@ import type { Build } from './build.ts'
 import { cleanWeights, type Weights } from './statLines.ts'
 import { cleanTalents, type TalentChoices } from './talents.ts'
 import { cleanRolls } from './rolls.ts'
+import { cleanEnchants } from './enchants.ts'
 import { SLOT_KEYS } from './build.ts'
 
 export interface Character {
@@ -22,6 +23,8 @@ export interface Character {
   talents?: TalentChoices
   /** The random roll of the item in each slot that has one, by slot key. */
   rolls?: Record<string, string>
+  /** The enchant (its spell ID) in each slot, by slot key. */
+  enchants?: Record<string, number>
 }
 
 export interface Roster {
@@ -63,6 +66,9 @@ export function parseRoster(text: string | null): Roster {
       const rolls = cleanRolls(c.rolls, SLOT_KEYS)
       if (rolls) c.rolls = rolls
       else delete c.rolls
+      const enchants = cleanEnchants(c.enchants, SLOT_KEYS)
+      if (enchants) c.enchants = enchants
+      else delete c.enchants
     }
     const activeId = typeof raw.activeId === 'string' ? raw.activeId : undefined
     return { characters, ...(activeId && { activeId }) }
@@ -114,5 +120,6 @@ export function characterBuild(c: Character): Build {
     ...(c.weights && { weights: c.weights }),
     ...(c.talents && { talents: c.talents }),
     ...(c.rolls && { rolls: c.rolls }),
+    ...(c.enchants && { enchants: c.enchants }),
   }
 }

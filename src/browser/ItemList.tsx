@@ -305,7 +305,7 @@ export function ItemList({
   )
 }
 
-function ScoreCell({ score }: { score: ItemScore }) {
+export function ScoreCell({ score }: { score: ItemScore }) {
   const { value, delta } = score
   const change = delta === undefined || Math.abs(delta) < 0.05 ? undefined : delta
   return (

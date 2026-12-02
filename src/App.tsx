@@ -1,4 +1,5 @@
 import { createHashRouter, Link, NavLink, Outlet, RouterProvider, useParams } from 'react-router'
+import { EnchantBrowser } from './browser/EnchantBrowser.tsx'
 import { ItemBrowser } from './browser/ItemBrowser.tsx'
 import { ItemDataProvider, RequireItemData, useItemData, useItemDataState } from './data/ItemDataContext.tsx'
 import { HoverTooltipProvider } from './items/HoverTooltip.tsx'
@@ -18,13 +19,14 @@ function Layout() {
     <div className="app">
       <header className="app-header">
         <Link to="/" className="app-title">
-          CoAC Gear Planner
+          CoAC<span className="app-title-rest"> Gear Planner</span>
         </Link>
         <nav className="app-nav" aria-label="Pages">
           <NavLink to="/" end>
             Planner
           </NavLink>
           <NavLink to="/items">Items</NavLink>
+          <NavLink to="/enchants">Enchants</NavLink>
         </nav>
         <div className="app-header-end">
           {info && (
@@ -89,6 +91,7 @@ const router = createHashRouter([
     children: [
       { path: '/', element: <Planner /> },
       { path: '/items', element: <ItemBrowser /> },
+      { path: '/enchants', element: <EnchantBrowser /> },
       { path: '/item/:id', element: <ItemPage /> },
     ],
   },
