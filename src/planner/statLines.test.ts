@@ -52,6 +52,8 @@ describe('rating details', () => {
     expect(line('hit').detail!(t, { ratings, caster: false })).toMatchObject({ text: '4.5 / 9%', capped: false })
     expect(line('hit').detail!(t, { ratings, caster: true })).toMatchObject({ text: '4.5 / 9%' })
     expect(line('hit').detail!(totals({ hitRating: 90 }), { ratings, caster: false })?.capped).toBe(true)
+    expect(line('hit').detail!(t, { ratings, caster: false, dualWield: true })?.title).toContain('dual wielding: 4.5% of 28%')
+    expect(line('hit').detail!(t, { ratings, caster: false })?.title).not.toContain('dual wielding')
     expect(line('spellHit').detail!(t, { ratings, caster: false })).toMatchObject({ text: '5.6 / 16%', capped: false })
     expect(line('spellHit').detail!(totals({ hitRating: 128 }), { ratings, caster: true })?.capped).toBe(true)
     expect(line('spellHit').detail!(totals({}), { ratings, caster: true })).toMatchObject({ text: '0 / 16%', zero: true })

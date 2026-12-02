@@ -35,6 +35,8 @@ export interface RatingContext {
   ratings?: Partial<Record<RatingKind, number>>
   /** The class's crit chance from agility and intellect. */
   crit?: { melee?: CritCurve; spell?: CritCurve }
+  /** The class can dual wield: its auto attacks miss more while it does. */
+  dualWield?: boolean
   /** Intellect specs: hit, crit and haste show their spell figures. */
   caster: boolean
 }
@@ -52,12 +54,14 @@ export interface StatDetail {
 /**
  * Caps at level 60 against a level 63 boss, from CoAC's combat rules (ClassicPlusCombat.h and
  * Unit.cpp): melee and ranged attacks miss 8% of the time and the first 1% of hit doesn't count;
- * spells hit at most 99%, from 83%; a boss dodges 6.5%, and each expertise takes 0.25% off; a
+ * spells hit at most 99%, from 83%; dual wielding adds 19% to auto attacks' miss chance, with both
+ * hands (Unit::MeleeSpellMissChance), so they need 28%; a boss dodges 6.5%, and each expertise takes 0.25% off; a
  * boss crits 5.6% at 300 defense, 0.04% less per point above it. PvE and PvP Power stop at 495
  * points (AscensionPvpPowerPolicy.h), 0.05% damage each.
  */
 export const CAPS = {
   hitMelee: 9,
+  hitDualWield: 28,
   hitSpell: 16,
   expertise: 26,
   baseDefense: 300,
@@ -288,6 +292,7 @@ export const STAT_GROUPS: StatGroupDef[] = [
           text: `${num(melee)} / ${CAPS.hitMelee}%`,
           title:
             `Hit against a level 63 boss: ${pct(melee)} of ${CAPS.hitMelee}%\nMelee: ${pct(melee)} of ${CAPS.hitMelee}%\nRanged: ${pct(ranged)} of ${CAPS.hitMelee}%\n` +
+            (ctx.dualWield ? `Auto attacks while dual wielding: ${pct(melee)} of ${CAPS.hitDualWield}%\n` : '') +
             (talents ? `Talents: +${pct(talents)}\n` : '') +
             `Attacks miss 8% and the first 1% of hit doesn't count against bosses. Spell hit is in the Spell panel.`,
           capped: melee >= CAPS.hitMelee,

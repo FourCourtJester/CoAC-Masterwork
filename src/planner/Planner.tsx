@@ -278,6 +278,7 @@ export function Planner() {
                   ratingContext={{
                     ...(cls?.ratings && { ratings: cls.ratings }),
                     ...(cls?.crit && { crit: cls.crit }),
+                    ...(cls?.proficiency?.dualWield && { dualWield: true }),
                     // Intellect and Spirit specs (Chronomancer's main stat is Spirit) cast.
                     caster: ['Intellect', 'Spirit'].includes(spec?.primaryStat ?? cls?.primaryStat ?? ''),
                   }}
