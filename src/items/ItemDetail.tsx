@@ -1,4 +1,5 @@
 import { useItemData } from '../data/ItemDataContext.tsx'
+import { formatChance } from '../data/labels.ts'
 import { coaItemUrl } from '../data/links.ts'
 import { rollStats } from '../data/randomEnchant.ts'
 import type { Item, RandomEnchantOption, Resistance } from '../data/schema.ts'
@@ -27,7 +28,7 @@ export function ItemDetail({ item }: { item: Item }) {
                 <span className="roll-suffix">
                   {item.name} {r.suffix}
                 </span>
-                <span className="roll-chance">{r.chance < 1 ? r.chance.toFixed(2) : r.chance.toFixed(1)}%</span>
+                <span className="roll-chance">{formatChance(r.chance)}</span>
                 <span className="roll-effect">
                   <RollEffect option={r} factor={random?.kind === 'suffix' ? random.factor : undefined} />
                 </span>

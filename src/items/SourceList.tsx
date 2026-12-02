@@ -1,4 +1,4 @@
-import { DIFFICULTY_LABELS, SOURCE_TYPE_LABELS } from '../data/labels.ts'
+import { DIFFICULTY_LABELS, formatChance, SOURCE_TYPE_LABELS } from '../data/labels.ts'
 import type { ItemDataFile, ItemSource, MapInfo } from '../data/schema.ts'
 import { costParts, reagentParts, reputationText } from './cost.ts'
 import { CostParts } from './CostParts.tsx'
@@ -52,7 +52,7 @@ export function SourceList({
                 {s.difficulty ? <span className="source-tag">{DIFFICULTY_LABELS[s.difficulty]}</span> : null}
                 {s.via && <span className="source-tag">{VIA_LABELS[s.via]}</span>}
                 {s.chance !== undefined && (
-                  <span className="source-tag">{s.chance < 1 ? s.chance.toFixed(2) : s.chance.toFixed(1)}%</span>
+                  <span className="source-tag">{formatChance(s.chance)}</span>
                 )}
                 {s.profession && (
                   <span className="source-skill">

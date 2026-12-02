@@ -131,6 +131,7 @@ export function SlotPicker({
           key: roll.suffix,
           label: roll.suffix,
           detail: itemStatsShort({ stats: roll.stats } as Item),
+          chance: roll.chance,
           item: withRoll(i, roll),
           ...(scoring && { score: toScore(value) }),
         })),

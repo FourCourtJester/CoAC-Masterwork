@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { inventoryTypeName, subclassName } from '../data/labels.ts'
+import { formatChance, inventoryTypeName, subclassName } from '../data/labels.ts'
 import type { Item } from '../data/schema.ts'
 import { useItemTooltip } from '../items/HoverTooltip.tsx'
 import { rowCostParts } from '../items/cost.ts'
@@ -45,6 +45,8 @@ export interface ItemVariant {
   label: string
   /** Its stats, short. */
   detail: string
+  /** Chance to roll it, in percent; shown in the Source column. */
+  chance?: number
   score?: ItemScore
   /** The item as this version (name and stats), for its tooltip. */
   item?: Item
@@ -211,6 +213,11 @@ export function ItemList({
                     <ItemIcon icon={item.icon} quality={item.quality} />
                   </span>
                   <span className={`item-row-name q${item.quality}`}>{variant.label}</span>
+                  {variant.chance !== undefined && (
+                    <span className="item-row-source item-row-chance" data-tip="Chance to roll">
+                      {formatChance(variant.chance)}
+                    </span>
+                  )}
                   {variant.score && <ScoreCell score={variant.score} />}
                   <span className="item-row-meta">{variant.detail}</span>
                 </button>

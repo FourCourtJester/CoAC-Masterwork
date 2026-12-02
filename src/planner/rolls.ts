@@ -11,6 +11,8 @@ export interface Roll {
   /** The suffix ("of the Tiger"): the roll's key in saved characters and links. */
   suffix: string
   stats: Partial<Record<StatKey, number>>
+  /** Chance to roll it, in percent: the sum over every row of the group with this suffix. */
+  chance: number
 }
 
 /** Every roll an item can have, with its stats; empty for items without random rolls. */
@@ -18,17 +20,21 @@ export function itemRolls(item: Item, file: Pick<ItemDataFile, 'enchantments' | 
   const random = item.randomEnchant
   if (!random) return []
   const options = (random.kind === 'property' ? file.randomEnchants : file.randomSuffixes)?.[random.group] ?? []
+  // A group can list one suffix several times (+11 or +12 of each stat); each is a separate
+  // chance, so the suffix's chance is their sum.
+  const chances = new Map<string, number>()
+  for (const o of options) chances.set(o.suffix, (chances.get(o.suffix) ?? 0) + o.chance)
   const seen = new Set<string>()
   return options.flatMap((o) => {
     if (seen.has(o.suffix)) return []
     seen.add(o.suffix)
     const stats = rollStats(o, file.enchantments ?? {}, random.kind === 'suffix' ? random.factor : undefined)
-    return Object.keys(stats).length ? [{ suffix: o.suffix, stats }] : []
+    return Object.keys(stats).length ? [{ suffix: o.suffix, stats, chance: chances.get(o.suffix)! }] : []
   })
 }
 
 /** The item as rolled: the suffix on its name and the roll's stats added to its own. */
-export function withRoll(item: Item, roll: Roll | undefined): Item {
+export function withRoll(item: Item, roll: Pick<Roll, 'suffix' | 'stats'> | undefined): Item {
   if (!roll) return item
   const stats = { ...item.stats }
   for (const [k, v] of Object.entries(roll.stats) as [StatKey, number][]) stats[k] = (stats[k] ?? 0) + v
