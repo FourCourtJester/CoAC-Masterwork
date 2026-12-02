@@ -132,9 +132,6 @@ Triumph Exchange and Terrance Denman's rings. Then run the data update.
 
 | Vendor (npc_vendor entry) | Faction | Gear above the cap | Examples |
 |---|---|---|---|
-| Halrin Kenari (115175) | Cenarion Circle | 19 | Cowl of the Inside Circle (71 epic), Sentinel Guardian Vestments (67 blue) |
-| Quartermaster Miranda Breechlock (11536) | Argent Dawn | 18 | The Light's Hope (71 epic), Breakthrough Charging Pauldrons (67 blue) |
-| Lokhtos Darkbargainer (12944) | Thorium Brotherhood | 19 | Crystalline Gavel (71 epic), Black Visor of the Brotherhood (67 blue) |
 | Penney and Nardstrum Copperpinch, Wulmort and Khole Jinglepocket (13420, 13429, 13433, 13435) | Winter Veil | 2 | Musket of the Gate Warden (68 epic), Crystalized Water Spike (72 epic) |
 
 To list them again after a server update: lift the cap for every vendor for one run (make
@@ -143,8 +140,9 @@ folder, and compare its items with a normal run.
 
 ### Settled
 
-- Meilosh (Timbermaw Hold) sells his item level 67 and 71 gear in phase 1 (checked in game): he's in
-  `uncappedSources`.
+- The reputation quartermasters sell their item level 67 and 71 gear in phase 1 (Meilosh checked in
+  game; Halrin Kenari, Miranda Breechlock and Lokhtos Darkbargainer taken to sell the same way):
+  they're in `uncappedSources`. The Winter Veil vendors stay out: they only appear for the holiday.
 - The Silithus Abyssal Council (the Dukes, Templars and Lords) and Alterac Valley's bosses are
   disabled on the server: they stay unplaced, so their loot stays out.
 
