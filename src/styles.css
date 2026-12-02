@@ -649,6 +649,102 @@ button {
   font-weight: 400;
 }
 
+/* A panel with nothing in it fades further, back to full on hover. */
+.stat-group {
+  transition: opacity 0.15s;
+}
+
+.stat-group-empty {
+  opacity: 0.45;
+}
+
+.stat-group-empty:hover {
+  opacity: 1;
+}
+
+/* Stats / Stat weights toggle, above the panels. */
+.stat-summary-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 28px;
+  margin-bottom: 10px;
+}
+
+.stat-summary-bar .segmented {
+  margin-bottom: 0;
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+}
+
+.stat-summary-bar .segmented button {
+  padding: 4px 12px;
+  font-size: 0.82em;
+  font-weight: 600;
+}
+
+.stat-summary-bar .segmented button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--accent) 22%, var(--surface-2));
+  color: var(--accent);
+}
+
+.stat-summary-hint {
+  flex: 1;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 0.8em;
+}
+
+.stat-summary-bar .link-button {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+/* Weights: an input in place of each number. Weighted stats are lit; the rest stay quiet. */
+.stat-group dt label {
+  cursor: text;
+}
+
+.stat-group .weight-input {
+  width: 4.5em;
+  min-height: 0;
+  padding: 0 6px;
+  line-height: 1.35;
+  border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--bg) 60%, transparent);
+  color: var(--text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.stat-group .weight-input::placeholder {
+  color: color-mix(in srgb, var(--muted) 60%, transparent);
+}
+
+.stat-group .weight-input:focus {
+  outline: none;
+  border-color: var(--focus);
+  opacity: 1;
+}
+
+/* Unweighted inputs stay findable: quieter than a weighted one, clearer than a zero stat. */
+.weighting .stat-group .stat-zero dd {
+  opacity: 0.75;
+}
+
+.stat-group .weight-set dt {
+  color: var(--text);
+}
+
+.stat-group .weight-set .weight-input {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, var(--bg));
+  color: var(--accent);
+  font-weight: 700;
+  box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
 /* The slot picker, in place of the stats. */
 .slot-picker {
   flex: 1;
@@ -1362,6 +1458,50 @@ fieldset.field-row > legend {
   transform: translateY(-50%);
 }
 
+/* The planner's Score column: the score, and below it the change against what's equipped. */
+.item-list-scored .item-list-header,
+.item-list-scored .item-row {
+  grid-template-columns: 36px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) 5.5rem minmax(5rem, 0.6fr);
+}
+
+.item-list-scored .item-row {
+  grid-template-areas:
+    'icon name source cost score ilvl'
+    'icon meta place cost score stats';
+}
+
+.item-row-score {
+  grid-area: score;
+  grid-row: 1 / span 2;
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-variant-numeric: tabular-nums;
+}
+
+.score-value {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.score-delta {
+  font-size: 0.78em;
+  font-weight: 600;
+}
+
+.score-delta.up {
+  color: #4ade80;
+}
+
+.score-delta.down {
+  color: #f87171;
+}
+
+.sort-button.col-score {
+  justify-content: flex-end;
+}
+
 .item-row-link:hover {
   background: color-mix(in srgb, #e0a040 22%, transparent);
   color: #ffd699;
@@ -1414,6 +1554,22 @@ fieldset.field-row > legend {
   .item-row-source { grid-area: source; font-size: 0.82em; }
   .item-row-place { grid-area: place; }
   .item-row > .item-row-cost { max-height: 22px; }
+
+  .item-list-scored .item-row {
+    grid-template-columns: 36px auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'icon name name ilvl'
+      'icon meta meta score'
+      'stats stats stats stats'
+      'source source place place'
+      'cost cost cost cost';
+  }
+
+  .item-row-score {
+    grid-row: auto;
+    flex-direction: row;
+    gap: 6px;
+  }
 }
 
 /* ---------- Icons ---------- */

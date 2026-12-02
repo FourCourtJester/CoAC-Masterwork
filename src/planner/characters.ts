@@ -3,6 +3,7 @@
  * shown are kept in the browser's local storage, so the planner reopens on it.
  */
 import type { Build } from './build.ts'
+import { cleanWeights, type Weights } from './statLines.ts'
 
 export interface Character {
   id: string
@@ -12,6 +13,8 @@ export interface Character {
   specId?: number
   /** Item ID in each gear slot, by slot key. */
   gear: Record<string, number>
+  /** Stat weights for scoring items. */
+  weights?: Weights
 }
 
 export interface Roster {
@@ -42,7 +45,12 @@ export function parseRoster(text: string | null): Roster {
         Number.isInteger((c as Character).classId) &&
         Number.isInteger((c as Character).raceId),
     )
-    for (const c of characters) if (typeof c.gear !== 'object' || c.gear === null) c.gear = {}
+    for (const c of characters) {
+      if (typeof c.gear !== 'object' || c.gear === null) c.gear = {}
+      const weights = cleanWeights(c.weights)
+      if (weights) c.weights = weights
+      else delete c.weights
+    }
     const activeId = typeof raw.activeId === 'string' ? raw.activeId : undefined
     return { characters, ...(activeId && { activeId }) }
   } catch {
@@ -85,5 +93,11 @@ export function removeCharacter(roster: Roster, id: string): Roster {
 
 /** A character as a build (for the gear and stat helpers and for share links). */
 export function characterBuild(c: Character): Build {
-  return { classId: c.classId, raceId: c.raceId, ...(c.specId !== undefined && { specId: c.specId }), gear: c.gear }
+  return {
+    classId: c.classId,
+    raceId: c.raceId,
+    ...(c.specId !== undefined && { specId: c.specId }),
+    gear: c.gear,
+    ...(c.weights && { weights: c.weights }),
+  }
 }

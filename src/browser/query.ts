@@ -9,7 +9,8 @@ import { SPELL_STAT_KEYS, STAT_KEYS, type Item, type MapInfo, type SourceType, t
 export const LOCATION_GROUPS = ['dungeon', 'raid'] as const
 export type LocationGroup = (typeof LOCATION_GROUPS)[number]
 
-export type SortKey = 'itemLevel' | 'tier' | 'name' | 'requiredLevel' | 'quality' | 'dps' | 'source' | StatKey
+/** `score` is the planner's: items scored by the character's stat weights (sorted by the picker). */
+export type SortKey = 'itemLevel' | 'tier' | 'name' | 'requiredLevel' | 'quality' | 'dps' | 'source' | 'score' | StatKey
 
 /**
  * Quality's weight in the "tier" sort. Item level alone misleads at the cap: quality decides the
@@ -177,6 +178,8 @@ function sortValue(item: Item, key: SortKey, sourceLabel: (item: Item) => string
       return item.quality
     case 'dps':
       return dps(item)
+    case 'score':
+      return 0 // the planner's slot picker sorts by score itself
     default:
       return item.stats[key] ?? 0
   }

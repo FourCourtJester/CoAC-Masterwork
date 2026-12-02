@@ -120,9 +120,7 @@ From QA after the stat panels landed:
    alongside, using the level 60 rating conversions from the server source.
 2. **PvE Power limit.** PvE Power caps at 495; show it against that limit. PvP Power may have a
    limit too: look for it in the server source.
-3. **Empty panels.** A stat panel where every value is 0 fades further, and comes back to full
-   strength on hover.
-4. **Stat caps.** Many stats, mostly physical and ratings (hit, expertise and the like), have a
+3. **Stat caps.** Many stats, mostly physical and ratings (hit, expertise and the like), have a
    cap or a requirement. Show progress toward it, either as a fraction ("6.2 / 9 %") or in a
    tooltip.
 
