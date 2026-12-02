@@ -37,6 +37,8 @@ export interface RatingContext {
   crit?: { melee?: CritCurve; spell?: CritCurve }
   /** The class can dual wield: its auto attacks miss more while it does. */
   dualWield?: boolean
+  /** The character's level, for tooltips that name it. */
+  level?: number
   /** Intellect specs: hit, crit and haste show their spell figures. */
   caster: boolean
 }
@@ -49,6 +51,8 @@ export interface StatDetail {
   capped?: boolean
   /** Comes to nothing: dimmed like a zero. */
   zero?: boolean
+  /** The title already names the rating, so the tooltip doesn't add a line for it. */
+  namesRating?: boolean
 }
 
 /**
@@ -62,6 +66,8 @@ export interface StatDetail {
 export const CAPS = {
   hitMelee: 9,
   hitDualWield: 28,
+  hitPlayer: 5,
+  hitDualWieldPlayer: 24,
   hitSpell: 16,
   expertise: 26,
   baseDefense: 300,
@@ -288,13 +294,30 @@ export const STAT_GROUPS: StatGroupDef[] = [
         const talents = t.bonus.hitMelee ?? 0
         const melee = meleeRating + talents
         const ranged = rangedRating + talents
+        // Worded like the game's own Hit Rating and Off-Hand Hit tooltips, with the server's caps
+        // (the game's say 8% and 27%: they leave out the 1% a boss ignores).
+        const rating = (t.other.hitRating ?? 0) + (t.other.hitMeleeRating ?? 0)
+        const p2 = (n: number) => `${n.toFixed(2)}%`
+        const lines = [
+          `Hit Rating ${rating}`,
+          `Increases your melee chance to hit a target of level ${ctx.level ?? 60} by ${p2(melee)}` +
+            (talents ? ` (${p2(talents)} from talents)` : ''),
+          ...(ranged !== melee ? [`Ranged: ${p2(ranged)}`] : []),
+          '',
+          `${p2(CAPS.hitMelee)} chance to hit is required to never miss a raid boss.`,
+          `${p2(CAPS.hitPlayer)} chance to hit is required to never miss a player.`,
+          ...(ctx.dualWield
+            ? [
+                '',
+                `Dual wielding, your auto attacks need ${p2(CAPS.hitDualWield)} to never miss a raid boss, and ` +
+                  `${p2(CAPS.hitDualWieldPlayer)} a player. Abilities use the caps above.`,
+              ]
+            : []),
+        ]
         return {
           text: `${num(melee)} / ${CAPS.hitMelee}%`,
-          title:
-            `Hit against a level 63 boss: ${pct(melee)} of ${CAPS.hitMelee}%\nMelee: ${pct(melee)} of ${CAPS.hitMelee}%\nRanged: ${pct(ranged)} of ${CAPS.hitMelee}%\n` +
-            (ctx.dualWield ? `Auto attacks while dual wielding: ${pct(melee)} of ${CAPS.hitDualWield}%\n` : '') +
-            (talents ? `Talents: +${pct(talents)}\n` : '') +
-            `Attacks miss 8% and the first 1% of hit doesn't count against bosses. Spell hit is in the Spell panel.`,
+          title: lines.join('\n'),
+          namesRating: true,
           capped: melee >= CAPS.hitMelee,
           ...(melee === 0 && { zero: true }),
         }

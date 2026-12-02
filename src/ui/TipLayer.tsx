@@ -84,9 +84,7 @@ export function TipLayer() {
       {rest.length ? (
         <>
           <div className="tip-head">{head}</div>
-          {rest.map((line, i) => (
-            <div key={i}>{line}</div>
-          ))}
+          {rest.map((line, i) => (line ? <div key={i}>{line}</div> : <div key={i} className="tip-gap" />))}
         </>
       ) : (
         head

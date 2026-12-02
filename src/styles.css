@@ -2142,6 +2142,10 @@ button {
   animation: tip-in 0.1s ease-out;
 }
 
+.tip-gap {
+  height: 6px;
+}
+
 .tip-head {
   margin-bottom: 3px;
   font-weight: 600;
