@@ -16,6 +16,7 @@ import {
   isEmptyBuild,
   parseBuild,
   serializeBuild,
+  raceTraits,
   statTotals,
   type GearSlot,
 } from './build.ts'
@@ -112,7 +113,7 @@ export function Planner() {
     equipped.set(s.key, withRoll(item, suffix ? itemRolls(item, file).find((r) => r.suffix === suffix) : undefined))
   }
   const gearItems = [...equipped.values()]
-  const totals = statTotals(cls, race, gearItems, talentEffects(cls, active?.specId, active?.talents))
+  const totals = statTotals(cls, race, gearItems, talentEffects(cls, active?.specId, active?.talents), level)
   const clearShared = () => setParams(new URLSearchParams(), { replace: true })
 
   // The first visit: a character is needed before anything else.
@@ -175,38 +176,38 @@ export function Planner() {
             specIcon={spec?.icon}
             level={level}
           />
-          <div className="character-switch">
-            <label>
-              <span className="visually-hidden">Switch character</span>
-              <select
-                value={active.id}
-                onChange={(e) => {
-                  setRoster({ ...roster, activeId: e.target.value })
-                  setPicking(undefined)
-                }}
-              >
-                {roster.characters.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name} · {classes.find((k) => k.id === c.classId)?.name ?? 'Unknown class'}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button
-              type="button"
-              className="icon-button"
-              title={`Edit ${active.name}`}
-              aria-label={`Edit ${active.name}`}
-              onClick={() => setDialog({ mode: 'edit' })}
-            >
-              <Icon name="pencil" />
-            </button>
-          </div>
           <div className="planner-actions">
+            <div className="character-switch">
+              <button
+                type="button"
+                className="icon-button"
+                data-tip={`Edit ${active.name}`}
+                aria-label={`Edit ${active.name}`}
+                onClick={() => setDialog({ mode: 'edit' })}
+              >
+                <Icon name="pencil" />
+              </button>
+              <label>
+                <span className="visually-hidden">Switch character</span>
+                <select
+                  value={active.id}
+                  onChange={(e) => {
+                    setRoster({ ...roster, activeId: e.target.value })
+                    setPicking(undefined)
+                  }}
+                >
+                  {roster.characters.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name} · {classes.find((k) => k.id === c.classId)?.name ?? 'Unknown class'}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
             <button
               type="button"
               className="icon-button"
-              title={copied ? 'Link copied' : 'Copy a link to share this character'}
+              data-tip={copied ? 'Link copied' : 'Copy a link to share this character'}
               aria-label="Copy a share link"
               onClick={shareLink}
             >
@@ -215,7 +216,7 @@ export function Planner() {
             <button
               type="button"
               className="icon-button icon-button-danger"
-              title={`Delete ${active.name}`}
+              data-tip={`Delete ${active.name}`}
               aria-label={`Delete ${active.name}`}
               onClick={() => {
                 if (window.confirm(`Delete ${active.name}? This can't be undone.`)) {
@@ -277,6 +278,9 @@ export function Planner() {
                   power={cls?.power}
                   ratingContext={{
                     ...(cls?.ratings && { ratings: cls.ratings }),
+                    ...(cls?.crit && { crit: cls.crit }),
+                    ...(cls?.proficiency?.dualWield && { dualWield: true }),
+                    level,
                     // Intellect and Spirit specs (Chronomancer's main stat is Spirit) cast.
                     caster: ['Intellect', 'Spirit'].includes(spec?.primaryStat ?? cls?.primaryStat ?? ''),
                   }}
@@ -289,7 +293,10 @@ export function Planner() {
                   }}
                   talents={{
                     ...visibleTalents(cls, active.specId),
+                    racials: raceTraits(cls, race),
                     ...(spec && { specName: spec.name }),
+                    ...(race && { raceName: race.name }),
+                    ...(cls && { className: cls.name }),
                     available: !!cls?.talents?.length,
                   }}
                   talentChoices={active.talents ?? {}}
@@ -440,7 +447,7 @@ function GearSlotButton({
         <span className="gear-slot-head">
           <span className="gear-slot-label">{slot.label}</span>
           {item && (
-            <span className="gear-slot-ilvl" title="Item level">
+            <span className="gear-slot-ilvl">
               {item.itemLevel}
             </span>
           )}

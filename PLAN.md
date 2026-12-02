@@ -115,11 +115,57 @@ Parsing `item_template` took under a minute in a quick test, so the pipeline is 
 4. Licensing: the repo is GPL-2.0. Confirm that publishing extracted data is acceptable, and whether to credit the source repo.
 5. Should the tool be affiliated with or named after BisBeard? Recommend a distinct name.
 
+## Road to 1.0
+
+In order:
+
+1. Enchants: what players can get (enchanting recipes, armor kits, librams, ZG head and leg
+   enchants) with source and phase, an enchant per slot in the planner, counted in the totals and
+   scored by the weights, and an enchant list in the browser.
+2. General clean-up.
+3. Player feedback from the first public test.
+4. Talent trees: the full trees, not just talents that change stats.
+5. Short share links: Copy link carries the character as one packed code (`#/?b=…`, versioned,
+   base64, name included) instead of today's query string, which reaches ~1,000 characters for a
+   full rolled build; old links still open. Rolls go by the server's suffix id rather than their
+   name, so a renamed suffix doesn't drop off. Settle the format after Enchants, which add a field
+   per slot. Import and Export buttons (paste or copy the bare code, like BISBeard) only if the
+   link turns out not to be enough.
+
 ## Next up
 
 Preset stat weights per spec are out of scope: weights are the player's own.
 
 - Item browser filter overhaul (Armor/Weapons toggle, stat groups, DPS, special effects).
+- Hit caps, server against client (Issue 5 with the CoAC team). The client's `Constants.lua` has
+  `HIT_CAP_MELEE`/`RANGED` 8, `HIT_CAP_SPELLS` 17, `HIT_CAP_AUTO_ATTACK` 27, `_PVP` 23, melee and
+  ranged PvP 5, spells PvP 4, and `HIT_CAP_TITANS_GRIP_REDUCTION` 6; behind
+  `CONFIG_USE_CUSTOM_BASE_MISS_CHANCE` it uses 14/14/14/33/29 instead. The server agrees on spells
+  (17% and 4%, `Unit::MagicSpellHitResult`) but needs 9% and 28% for melee
+  (`Unit::MeleeSpellMissChance` counts the 1% a boss ignores). The planner uses the server's
+  numbers; if the team says the client is right, change `CAPS.hitMelee` and `hitDualWield`. The
+  dual-wield penalty hits both hands' auto attacks; off-hand-only bonuses (Fury Mastery's aura)
+  aren't counted. Titan's Grip isn't modelled.
+- Word every stat tooltip like the game's own, which players know. The data update (with the
+  client) now writes the game's texts to `reports/client-tooltips.md`: the global strings
+  (`CR_HIT_MELEE_TOOLTIP` and the like) and CoAC's own lines about hit and caps. Hit is done from
+  the in-game screenshots; template the rest from that report, keeping the server's numbers.
+  Spell Hit is done too. The report has the 3.3.5 strings (`CR_*_TOOLTIP`, `DEFAULT_STAT*_TOOLTIP`,
+  `RESILIENCE_TOOLTIP`, `MANA_REGEN_TOOLTIP`...) and how `PaperDollFrame.lua` fills them, but not
+  CoAC's "required to never miss a raid boss" sentence, which lives outside the scanned Lua.
+- Visual pass on the site's tooltips (`data-tip`, `src/ui/TipLayer.tsx`): they're plain text for
+  now. Lay out the stat breakdowns (hit, spell crit, caps) as label/value rows, highlight what
+  matters, and keep the short ones (buttons, links) as they are.
+
+## Parked
+
+Waiting until a player asks for it.
+
+- Split Crit and Haste like Hit: Ratings always physical, Spell Haste in the Spell panel, then drop
+  `RatingContext.caster`. Hardly any item splits them (2 with spell crit, 5 with spell haste,
+  against about 1,600 and 770 with the shared ratings), and at level 60 haste rating is the same
+  for melee and spells. Casters' Crit under Ratings still shows spell crit; Spell Crit is in the
+  Spell panel either way.
 
 ## To verify in game
 
@@ -132,9 +178,6 @@ Triumph Exchange and Terrance Denman's rings. Then run the data update.
 
 | Vendor (npc_vendor entry) | Faction | Gear above the cap | Examples |
 |---|---|---|---|
-| Halrin Kenari (115175) | Cenarion Circle | 19 | Cowl of the Inside Circle (71 epic), Sentinel Guardian Vestments (67 blue) |
-| Quartermaster Miranda Breechlock (11536) | Argent Dawn | 18 | The Light's Hope (71 epic), Breakthrough Charging Pauldrons (67 blue) |
-| Lokhtos Darkbargainer (12944) | Thorium Brotherhood | 19 | Crystalline Gavel (71 epic), Black Visor of the Brotherhood (67 blue) |
 | Penney and Nardstrum Copperpinch, Wulmort and Khole Jinglepocket (13420, 13429, 13433, 13435) | Winter Veil | 2 | Musket of the Gate Warden (68 epic), Crystalized Water Spike (72 epic) |
 
 To list them again after a server update: lift the cap for every vendor for one run (make
@@ -143,8 +186,9 @@ folder, and compare its items with a normal run.
 
 ### Settled
 
-- Meilosh (Timbermaw Hold) sells his item level 67 and 71 gear in phase 1 (checked in game): he's in
-  `uncappedSources`.
+- The reputation quartermasters sell their item level 67 and 71 gear in phase 1 (Meilosh checked in
+  game; Halrin Kenari, Miranda Breechlock and Lokhtos Darkbargainer taken to sell the same way):
+  they're in `uncappedSources`. The Winter Veil vendors stay out: they only appear for the holiday.
 - The Silithus Abyssal Council (the Dukes, Templars and Lords) and Alterac Valley's bosses are
   disabled on the server: they stay unplaced, so their loot stays out.
 
@@ -158,5 +202,8 @@ coa-gear-planner/
   public/data/     generated JSON
   src/             app
 ```
+
+Pull requests to `main` publish the site, so each one updates the changelog in `src/changelog.ts`
+(the planner's Changelog box) at the same time. The pull request template has the checklist.
 
 Do not commit the 93 MB zip or the 208 MB extracted SQL. Generate the JSON in the repo and commit only the output, or fetch the zip in CI.

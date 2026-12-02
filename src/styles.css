@@ -118,23 +118,54 @@ button {
 }
 
 .app-crest {
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   object-fit: contain;
 }
 
+/* Help, beside the crest and GitHub. */
+.app-help {
+  display: flex;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.app-help:hover {
+  color: var(--text);
+}
+
+.modal.help {
+  width: min(760px, 100%);
+}
+
+.modal.help section h3 {
+  margin: 0 0 6px;
+  font-size: 1em;
+  color: var(--accent);
+}
+
+.modal.help ul {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.modal.help strong {
+  color: var(--text);
+}
+
+/* CoAC's crest, beside the GitHub icon: a link to coa-core.cc. */
 .app-site {
   display: flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--muted);
-  font-size: 0.85em;
-  font-weight: 600;
-  text-decoration: none;
+  opacity: 0.85;
 }
 
 .app-site:hover {
-  color: var(--text);
+  opacity: 1;
 }
 
 .app-nav {
@@ -346,8 +377,14 @@ button {
 .planner-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
   margin-left: auto;
+}
+
+/* The character picker leads the actions, a little apart from the buttons after it. */
+.planner-actions .character-switch {
+  margin-right: 8px;
 }
 
 .button-primary {
@@ -386,6 +423,17 @@ button {
   border: 1px dashed color-mix(in srgb, var(--border) 85%, var(--accent));
   border-radius: 8px;
   background: color-mix(in srgb, var(--surface) 70%, transparent);
+}
+
+.side-box-clickable {
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.side-box-clickable:hover,
+.side-box-clickable:focus-visible {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
 }
 
 .side-box h3 {
@@ -762,22 +810,29 @@ button {
   color: var(--accent);
 }
 
+/* Each row lays out on its own, so a long value on one row (PvE Power's percentages) doesn't
+   squeeze the names of the others. */
 .stat-group dl {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 3px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
   margin: 0;
 }
 
 .stat-group .stat-row {
-  display: contents;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .stat-group dt {
+  min-width: 0;
   color: var(--muted);
 }
 
 .stat-group dd {
+  flex: none;
   display: flex;
   justify-content: flex-end;
   align-items: baseline;
@@ -795,11 +850,12 @@ button {
   font-weight: 500;
 }
 
-.stat-detail.capped {
+.stat-detail.capped,
+.stat-value-capped {
   color: #4ade80;
 }
 
-.stat-row[title] dt {
+.stat-row[data-tip] dt {
   cursor: help;
   text-decoration: underline dotted color-mix(in srgb, var(--muted) 50%, transparent);
   text-underline-offset: 3px;
@@ -825,12 +881,20 @@ button {
 }
 
 /* Stats / Stat weights toggle, above the panels. */
+/* A header pinned to the top of the panel: the views stay in reach however far the content
+   scrolls. It reaches the panel's edges, frosted over what scrolls under it. */
 .stat-summary-bar {
+  position: sticky;
+  top: -12px;
+  z-index: 2;
   display: flex;
   align-items: center;
   gap: 12px;
   min-height: 28px;
-  margin-bottom: 8px;
+  margin: -12px -14px 8px;
+  padding: 12px 14px 8px;
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  backdrop-filter: blur(8px);
 }
 
 .stat-summary-bar .segmented {
@@ -975,12 +1039,29 @@ button {
   cursor: pointer;
 }
 
-.talent-head select {
-  width: auto;
-  min-height: 0;
+/* Rank 1 | 2: picking one ticks the talent. */
+.talent-rank {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   margin-left: auto;
-  padding: 1px 6px;
-  font-size: 0.8em;
+  color: var(--muted);
+  font-size: 0.78em;
+}
+
+.talent-rank .segmented {
+  margin-bottom: 0;
+}
+
+.talent-rank .segmented button {
+  min-width: 1.8em;
+  padding: 1px 8px;
+  font-size: 1em;
+}
+
+.talent-rank .segmented button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--accent) 22%, var(--surface-2));
+  color: var(--accent);
 }
 
 .talent-tag {
@@ -999,6 +1080,69 @@ button {
 
 .talent-note {
   color: #f0b45e;
+}
+
+/* A support's track: under both trees, a row per tier, its options side by side. */
+.talent-track {
+  grid-column: 1 / -1;
+}
+
+.talent-track-hint {
+  margin-left: 6px;
+  color: var(--muted);
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 400;
+}
+
+.talent-track ol {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.talent-tier {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+}
+
+.talent-tier-label {
+  padding-top: 8px;
+  color: var(--muted);
+  font-size: 0.78em;
+}
+
+.talent-tier-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 6px;
+}
+
+.talent-option {
+  grid-template-columns: auto minmax(0, 1fr);
+  width: 100%;
+  border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.talent-option:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  opacity: 1;
+}
+
+.talent-option .talent-body,
+.talent-option .talent-text,
+.talent-option .talent-note {
+  display: block;
 }
 
 /* Unweighted inputs stay findable: quieter than a weighted one, clearer than a zero stat. */
@@ -1746,6 +1890,14 @@ button {
   padding-left: 12px;
 }
 
+/* A roll's chance, right-aligned in a fixed width so the decimal points line up down the list. */
+.item-row-chance {
+  justify-self: start;
+  width: 5.5ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
 
 /* The planner's Score column: the score, and below it the change against what's equipped. */
 .item-list-scored .item-list-header,
@@ -1985,6 +2137,38 @@ button {
 
 .hover-tooltip .tooltip {
   box-shadow: 0 6px 24px rgb(0 0 0 / 0.5);
+}
+
+/* The site's own tooltips (data-tip), in place of the browser's. */
+.tip {
+  position: fixed;
+  z-index: 110;
+  pointer-events: none;
+  max-width: 340px;
+  padding: 7px 10px;
+  border: 1px solid #3a404d;
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 12.5px;
+  line-height: 1.45;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.5);
+  animation: tip-in 0.1s ease-out;
+}
+
+.tip-gap {
+  height: 6px;
+}
+
+.tip-head {
+  margin-bottom: 3px;
+  font-weight: 600;
+}
+
+@keyframes tip-in {
+  from {
+    opacity: 0;
+  }
 }
 
 /* ---------- Item detail ---------- */

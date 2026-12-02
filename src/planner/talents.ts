@@ -7,22 +7,46 @@ import type { ClassInfo, TalentEffect, TalentInfo } from '../data/schema.ts'
 /** The rank chosen for each talent, by talent ID (1 for the first rank). */
 export type TalentChoices = Record<string, number>
 
-/** The talents shown for a class and spec: the class tree, then the spec's tree. */
-export function visibleTalents(cls: ClassInfo | undefined, specId: number | undefined): { classTree: TalentInfo[]; specTree: TalentInfo[] } {
-  const all = cls?.talents ?? []
+/** One tier of a track: the options of one free choice, of which the player picks at most one. */
+export interface TrackTier {
+  group: number
+  level?: number
+  options: TalentInfo[]
+}
+
+/**
+ * The talents shown for a class and spec: the class tree, the spec's tree, and the track of free
+ * choices (a support's buffs: one option per tier), tiers in level order.
+ */
+export function visibleTalents(
+  cls: ClassInfo | undefined,
+  specId: number | undefined,
+): { classTree: TalentInfo[]; specTree: TalentInfo[]; track: TrackTier[] } {
+  const all = (cls?.talents ?? []).filter((t) => t.spec === undefined || t.spec === specId)
+  const tiers = new Map<number, TrackTier>()
+  for (const t of all) {
+    if (!t.choiceGroup) continue
+    let tier = tiers.get(t.choiceGroup)
+    if (!tier) tiers.set(t.choiceGroup, (tier = { group: t.choiceGroup, ...(t.level !== undefined && { level: t.level }), options: [] }))
+    tier.options.push(t)
+  }
   return {
-    classTree: all.filter((t) => t.spec === undefined),
-    specTree: specId === undefined ? [] : all.filter((t) => t.spec === specId),
+    classTree: all.filter((t) => t.spec === undefined && !t.choiceGroup),
+    specTree: specId === undefined ? [] : all.filter((t) => t.spec === specId && !t.choiceGroup),
+    track: [...tiers.values()].sort((a, b) => (a.level ?? 0) - (b.level ?? 0) || a.group - b.group),
   }
 }
 
 /**
  * The effects the character's talents give: the chosen rank of each chosen talent of the class
- * tree and the spec's, and the top rank of the passives granted without points.
+ * tree and the spec's, the option picked in each tier of the track, and the top rank of the
+ * passives granted without points.
  */
 export function talentEffects(cls: ClassInfo | undefined, specId: number | undefined, choices: TalentChoices = {}): TalentEffect[] {
-  const { classTree, specTree } = visibleTalents(cls, specId)
-  return [...classTree, ...specTree].flatMap((t) => {
+  const { classTree, specTree, track } = visibleTalents(cls, specId)
+  // One option per tier of the track: the first chosen counts.
+  const picked = track.flatMap((tier) => tier.options.filter((t) => choices[t.id]).slice(0, 1))
+  return [...classTree, ...specTree, ...picked].flatMap((t) => {
     const rank = t.automatic ? t.ranks.length : (choices[t.id] ?? 0)
     return rank > 0 ? (t.ranks[Math.min(rank, t.ranks.length) - 1]?.effects ?? []) : []
   })

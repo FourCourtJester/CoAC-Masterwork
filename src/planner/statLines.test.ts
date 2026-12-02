@@ -47,11 +47,17 @@ describe('rating details', () => {
     ({ primary: {}, health: 0, mana: 0, armor: 0, resistances: {}, other, bonus: {}, weaponDps: 0 }) as unknown as StatTotals
   const line = (id: string) => STAT_GROUPS.flatMap((g) => g.lines).find((l) => l.id === id)!
 
-  it('shows hit against the boss cap: melee for melee specs, spells for casters', () => {
+  it('shows melee hit against the boss cap for everyone, and spell hit in its own line', () => {
     const t = totals({ hitRating: 45, hitSpellRating: 0 })
     expect(line('hit').detail!(t, { ratings, caster: false })).toMatchObject({ text: '4.5 / 9%', capped: false })
-    expect(line('hit').detail!(t, { ratings, caster: true })).toMatchObject({ text: '5.6 / 16%' })
+    expect(line('hit').detail!(t, { ratings, caster: true })).toMatchObject({ text: '4.5 / 9%' })
     expect(line('hit').detail!(totals({ hitRating: 90 }), { ratings, caster: false })?.capped).toBe(true)
+    expect(line('hit').detail!(t, { ratings, caster: false, dualWield: true })?.title).toContain('need 28.00% to never miss a raid boss')
+    expect(line('hit').detail!(t, { ratings, caster: false })?.title).not.toContain('Dual wielding')
+    expect(line('spellHit').detail!(t, { ratings, caster: false })).toMatchObject({ text: '5.6 / 17%', capped: false })
+    expect(line('spellHit').detail!(totals({ hitRating: 136 }), { ratings, caster: true })?.capped).toBe(true)
+    expect(line('spellHit').detail!(totals({}), { ratings, caster: true })).toMatchObject({ text: '0 / 17%', zero: true })
+    expect(line('spellHit').detail!(t, { ratings, caster: false })?.title).toContain('4.00% chance to hit is required to never miss a player')
   })
 
   it('counts expertise and defense in points toward their caps', () => {
@@ -70,6 +76,25 @@ describe('rating details', () => {
   it('shows PvE Power toward 495 points, as a percentage', () => {
     expect(line('pvePower').detail!(totals({ pvePower: 184 }), { caster: false })).toMatchObject({ text: '9.2 / 24.75%', capped: false })
     expect(line('pvePower').detail!(totals({ pvePower: 600 }), { caster: false })).toMatchObject({ text: '24.75 / 24.75%', capped: true })
+  })
+
+  it('works out spell crit from intellect, crit rating and talents', () => {
+    const t = { ...totals({ critRating: 14, critSpellRating: 14 }), primary: { intellect: 300 }, bonus: { critSpell: 1 } } as unknown as StatTotals
+    const crit = { spell: { base: 1.5, perPoint: 0.01 } }
+    // 1.5 base + 3 from 300 intellect + 2 from 28 rating + 1 from talents.
+    expect(line('spellCrit').detail!(t, { ratings, crit, caster: true })?.text).toBe('7.5%')
+    // Without the crit tables, the rating and talents still count.
+    expect(line('spellCrit').detail!(t, { ratings, caster: true })?.text).toBe('3%')
+    expect(line('spellCrit').detail!(totals({}), { caster: true })).toBeUndefined()
+  })
+
+  it("doesn't weigh stats worked out from others", () => {
+    expect(cleanWeights({ spellCrit: 2, crit: 1 })).toEqual({ crit: 1 })
+  })
+
+  it('shows 0%, dimmed, for a rating the gear has none of', () => {
+    expect(line('haste').detail!(totals({}), { ratings, caster: false })).toMatchObject({ text: '0%', zero: true })
+    expect(line('pvePower').detail!(totals({}), { caster: false })).toMatchObject({ zero: true })
   })
 
   it('shows only the rating without the class conversions', () => {

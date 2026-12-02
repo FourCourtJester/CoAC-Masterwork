@@ -17,6 +17,33 @@ const cls = {
   ],
 } as unknown as ClassInfo
 
+describe('a support track', () => {
+  const support = {
+    ...cls,
+    talents: [
+      { id: 10, name: 'Presence', spec: 7, choiceGroup: 3, level: 20, ranks: [{ spell: 1, text: '', effects: [{ target: 'hitMelee', value: 1 }] }] },
+      { id: 11, name: 'Other aura', spec: 7, choiceGroup: 3, level: 20, ranks: [{ spell: 2, text: '', effects: [] }] },
+      { id: 12, name: 'Growth', spec: 7, choiceGroup: 2, level: 10, ranks: [{ spell: 3, text: '', effects: [{ target: 'strength', value: 5 }] }] },
+    ],
+  } as unknown as ClassInfo
+
+  it('lists the track apart from the trees, a tier per choice in level order', async () => {
+    const { visibleTalents } = await import('./talents.ts')
+    const { specTree, track } = visibleTalents(support, 7)
+    expect(specTree).toEqual([])
+    expect(track.map((t) => [t.level, t.options.map((o) => o.id)])).toEqual([
+      [10, [12]],
+      [20, [10, 11]],
+    ])
+  })
+
+  it('counts nothing until picked, and one option per tier', () => {
+    expect(statTotals(support, undefined, [], talentEffects(support, 7, {})).bonus.hitMelee).toBeUndefined()
+    expect(statTotals(support, undefined, [], talentEffects(support, 7, { 10: 1 })).bonus.hitMelee).toBe(1)
+    expect(talentEffects(support, 7, { 10: 1, 11: 1 })).toHaveLength(1)
+  })
+})
+
 describe('talent effects', () => {
   it('counts the chosen rank, and the chosen spec passives', () => {
     const effects = talentEffects(cls, 7, { 1: 2, 2: 1 })

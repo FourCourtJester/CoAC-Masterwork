@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import type { TalentInfo } from '../data/schema.ts'
+import type { RaceTrait, TalentInfo } from '../data/schema.ts'
 import type { StatTotals } from './build.ts'
 import { MANA_LINE, type RatingContext, STAT_GROUPS, type StatLine, type Weights, hasWeights } from './statLines.ts'
 import { TalentList } from './TalentList.tsx'
-import type { TalentChoices } from './talents.ts'
+import type { TalentChoices, TrackTier } from './talents.ts'
 
 const POWER_NAMES: Record<number, string> = { 0: 'Mana', 1: 'Rage', 2: 'Focus', 3: 'Energy', 6: 'Runic Power' }
 
@@ -23,7 +23,16 @@ interface Props {
   weights: Weights
   onWeights: (weights: Weights) => void
   /** Talents that change stats: the class tree and the chosen spec's. */
-  talents: { classTree: TalentInfo[]; specTree: TalentInfo[]; specName?: string; available: boolean }
+  talents: {
+    classTree: TalentInfo[]
+    specTree: TalentInfo[]
+    track: TrackTier[]
+    racials: RaceTrait[]
+    className?: string
+    specName?: string
+    raceName?: string
+    available: boolean
+  }
   talentChoices: TalentChoices
   onTalentChoices: (choices: TalentChoices) => void
 }
@@ -32,7 +41,7 @@ interface Props {
  * The character's totals, base stats plus gear, grouped into small panels. Every stat is listed,
  * zeros dimmed, so it's clear what the gear gives and what it doesn't; a panel with nothing in it
  * fades further. The Weights view puts an input in place of each number: the weight of that stat
- * when scoring items in the slot picker. Percentages (crit chance, dodge) come later.
+ * when scoring items in the slot picker.
  */
 export function StatSummary({
   totals,
@@ -61,7 +70,7 @@ export function StatSummary({
           <>
             <span
               className="stat-summary-hint"
-              title="An item's score is each of its stats times that stat's weight, added up. The slot picker sorts by it."
+              data-tip="An item's score is each of its stats times that stat's weight, added up. The slot picker sorts by it."
             >
               Score = each stat × its weight, added up. The slot picker sorts by it.
             </span>
@@ -74,8 +83,11 @@ export function StatSummary({
         )}
         {view === 'talents' && (
           <>
-            <span className="stat-summary-hint" title="Tick the talents your character has; the Stats view counts them.">
-              Tick the talents you have; Stats counts them.
+            <span
+              className="stat-summary-hint"
+              data-tip="Your class's talents that affect stats. Tick the ones your character has; the Stats view counts them."
+            >
+              Your class&apos;s talents that affect stats. Tick the ones you have.
             </span>
             {Object.keys(talentChoices).length > 0 && (
               <button type="button" className="link-button" onClick={() => onTalentChoices({})}>
@@ -92,10 +104,18 @@ export function StatSummary({
       <div className="stat-groups">
         {STAT_GROUPS.map((g) => {
           // Classes without mana show their power type, which has nothing to weigh.
-          const lines = g.lines.map((l): StatLine | string =>
+          const lines = g.lines
+            // Stats worked out from others have no weight of their own.
+            .filter((l) => !(weighting && l.derived))
+            .map((l): StatLine | string =>
             l === MANA_LINE && totals.mana <= 0 ? (power !== undefined ? (POWER_NAMES[power] ?? '') : '') : l,
           )
-          const empty = lines.every((l) => typeof l !== 'string' && l.total(totals) === 0)
+          // Empty when every line comes to nothing (a crit chance counts even without crit rating).
+          const empty = lines.every((l) => {
+            if (typeof l === 'string') return false
+            const detail = l.detail?.(totals, ratingContext)
+            return detail ? !!detail.zero : l.total(totals) === 0
+          })
           return (
             <div key={g.title} className={`stat-group${empty && !weighting ? ' stat-group-empty' : ''}`}>
               <h3>{g.title}</h3>
@@ -136,11 +156,23 @@ export function StatSummary({
 function StatRow({ line, totals, ratingContext }: { line: StatLine; totals: StatTotals; ratingContext: RatingContext }) {
   const value = line.total(totals)
   const detail = line.detail?.(totals, ratingContext)
+  // What a rating comes to shows in its place; the rating itself moves to the tooltip, under the heading.
+  if (detail || line.derived) {
+    const [head, ...rest] = detail?.title.split('\n') ?? []
+    const amount = line.derived || detail?.namesRating ? [] : [`${line.amountLabel ?? `${line.label} rating`}: ${fmt(value, line.decimals)}`]
+    return (
+      <div className={`stat-row${detail && !detail.zero ? '' : ' stat-zero'}`} data-tip={detail && [head, ...amount, ...rest].join('\n')}>
+        <dt>{line.label}</dt>
+        <dd>
+          <span className={detail?.capped ? 'stat-value-capped' : undefined}>{detail?.text ?? '–'}</span>
+        </dd>
+      </div>
+    )
+  }
   return (
-    <div className={`stat-row${value === 0 ? ' stat-zero' : ''}`} title={detail?.title}>
+    <div className={`stat-row${value === 0 ? ' stat-zero' : ''}`}>
       <dt>{line.label}</dt>
       <dd>
-        {detail && <span className={`stat-detail${detail.capped ? ' capped' : ''}`}>{detail.text}</span>}
         <span>{fmt(value, line.decimals)}</span>
       </dd>
     </div>

@@ -1,0 +1,76 @@
+import { ISSUES_URL } from '../data/links.ts'
+import { Dialog } from './Dialog.tsx'
+
+/** How to use the site, from the top bar's help button. */
+export function HelpDialog({ onClose }: { onClose: () => void }) {
+  return (
+    <Dialog title="How to use the planner" className="help" onClose={onClose}>
+      <section>
+        <h3>Characters</h3>
+        <ul>
+          <li>
+            <strong>New character</strong> picks a name, class, race and spec. Every CoAC class can be any race.
+          </li>
+          <li>Characters are saved in this browser. Switch between them from the menu beside the name; the pencil edits one.</li>
+          <li>
+            The link button copies a link to the character, with its gear, weights and talents. Whoever opens it can save a copy.
+          </li>
+        </ul>
+      </section>
+      <section>
+        <h3>Gear</h3>
+        <ul>
+          <li>Click a slot to choose its item. The list holds what your class can use in that slot, in the current phase.</li>
+          <li>Filter by source, armor type, stats you want, item level, and for weapons DPS and speed.</li>
+          <li>
+            Crafted gear rolls a random bonus (&ldquo;of the Tiger&rdquo;). Click the item to see every roll with its score, then pick
+            the one you want.
+          </li>
+          <li>The arrow at the end of a row opens the item on coa-core.cc.</li>
+        </ul>
+      </section>
+      <section>
+        <h3>Stats, weights and talents</h3>
+        <ul>
+          <li>
+            <strong>Stats</strong> adds up your gear and talents. Beside each rating is what it comes to: a percentage, or progress
+            toward a cap against a level 63 boss (9% melee hit, 17% spell hit, 26 expertise, 440 defense). Hover a stat with a
+            dotted line to see how it&rsquo;s worked out.
+          </li>
+          <li>
+            <strong>Stat weights</strong>: give a weight to the stats you care about. The slot picker then scores every item (each
+            stat times its weight, added up), sorts by it, and shows how each compares with what you have on.
+          </li>
+          <li>
+            <strong>Talents</strong> lists your class&rsquo;s talents that affect stats. Tick the ones you have and pick their rank;
+            supports pick one buff per tier of their track. Buffs you cast, and bonuses that need a form or a weapon type, are
+            listed but not counted.
+          </li>
+        </ul>
+      </section>
+      <section>
+        <h3>Items</h3>
+        <ul>
+          <li>The Items page searches everything in the current phase, with the same filters plus slot, weapon type and location.</li>
+          <li>Click an item to see where it comes from and what it costs.</li>
+        </ul>
+      </section>
+      <section>
+        <h3>What&rsquo;s included</h3>
+        <ul>
+          <li>
+            Items come from the CoAC server&rsquo;s own data, limited to the live phase (shown in the top bar): Heroic dungeons
+            now, with raids added as they open.
+          </li>
+          <li>
+            Something wrong or missing?{' '}
+            <a href={ISSUES_URL} target="_blank" rel="noopener noreferrer">
+              Report a problem
+            </a>
+            .
+          </li>
+        </ul>
+      </section>
+    </Dialog>
+  )
+}

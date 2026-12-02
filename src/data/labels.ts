@@ -166,3 +166,8 @@ export const SPELL_TRIGGER_LABELS: Record<number, string> = {
   1: 'Equip',
   2: 'Chance on hit',
 }
+
+/** A chance in percent: two decimals below 1% (0.18%), one above (12.4%). */
+export function formatChance(percent: number): string {
+  return `${percent < 1 ? percent.toFixed(2) : percent.toFixed(1)}%`
+}

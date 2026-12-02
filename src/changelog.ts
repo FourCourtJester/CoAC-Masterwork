@@ -1,5 +1,5 @@
 /**
- * What's changed, newest first, for the planner's What's new box. Add an entry when something
+ * What's changed, newest first, for the planner's Changelog box. Add an entry when something
  * players would notice ships: a short headline, then the details.
  */
 export interface ChangelogEntry {
@@ -10,6 +10,28 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    date: '2026-12-02',
+    headline: 'Real in-game numbers: stat conversions, racials and class scaling',
+    changes: [
+      'Stats now come out as the server works them out: Strength and Agility to attack power by your class (a Grovekeeper Primalist gets 2 attack power per Strength, as a Druid does), Agility to crit, dodge and armor, Stamina to health, Intellect to mana and spell crit, and Spirit to mana regen while casting and not.',
+      'Crit, Dodge, Parry and Block show your full chance (base, from stats, rating and talents), with dodge and parry diminishing as the game does. Classes that can’t parry don’t get parry, and only classes that wear shields get block.',
+      'Talents that convert one stat into another (Attack Power from Strength, Spell Power from Intellect, Strength from Stamina) and percentage talents now count, percentages multiplying as in game.',
+      'Your race’s racials are listed under Talents and counted when your class has them.',
+      'Hover any stat for its breakdown: base, race, gear, talents and what each attribute gives.',
+      'The reputation quartermasters’ item level 67 and 71 gear is in: Meilosh (Timbermaw), Halrin Kenari (Cenarion Circle), Quartermaster Miranda Breechlock (Argent Dawn) and Lokhtos Darkbargainer (Thorium Brotherhood).',
+      'Crafted items no longer list Refined or Superior versions when no upgrade kit matches their materials (Engineering goggles, Dark Iron gear).',
+      'Random rolls in the gear picker show their chance to roll in the Source column. A roll that comes in several versions (+11 or +12 of each stat) shows its range, “11–12 Str · 11–12 Sta”, and counts at the top of it.',
+      'The character picker and its edit button sit with the other buttons on the right of the bar.',
+      'Changelog and Support boxes under the left column, so both sides of the sheet line up.',
+      'A help button in the top bar explains how to use the planner; CoAC’s crest beside it links to coa-core.cc.',
+      'Support classes’ tracks get their own panel under the talent trees: pick one buff per tier. Only the spec’s defining passive is always on; track buffs count once picked.',
+      'Talents list only what affects stats, and ranks pick with a Rank 1 | 2 toggle that also ticks the talent.',
+      'Spell Hit and Spell Crit in the Spell panel: spell hit toward the 17% cap, and your crit chance from Intellect, crit rating and talents. Hit under Ratings is now always melee and ranged, and its tooltip shows auto attacks while dual wielding (28% to cap) for classes that can. Ratings, Expertise, Armor Penetration, PvE and PvP Power and the Defense panel show what they come to (a percentage, or progress toward a cap); the rating itself is in the tooltip. The stat panels are reordered: Attributes, Physical and Spell first, then Ratings, PvE and PvP, then General (now with Health and Mana per 5 sec), Defense and Resistances.',
+      'The Stats / Stat weights / Talents bar stays at the top of the panel as you scroll.',
+      'The site’s own tooltips replace the browser’s, with a breakdown for hit and spell crit.',
+    ],
+  },
   {
     date: '2026-12-02',
     headline: 'First public test',
