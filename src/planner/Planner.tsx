@@ -16,6 +16,7 @@ import {
   isEmptyBuild,
   parseBuild,
   serializeBuild,
+  raceTraits,
   statTotals,
   type GearSlot,
 } from './build.ts'
@@ -112,7 +113,7 @@ export function Planner() {
     equipped.set(s.key, withRoll(item, suffix ? itemRolls(item, file).find((r) => r.suffix === suffix) : undefined))
   }
   const gearItems = [...equipped.values()]
-  const totals = statTotals(cls, race, gearItems, talentEffects(cls, active?.specId, active?.talents))
+  const totals = statTotals(cls, race, gearItems, talentEffects(cls, active?.specId, active?.talents), level)
   const clearShared = () => setParams(new URLSearchParams(), { replace: true })
 
   // The first visit: a character is needed before anything else.
@@ -292,7 +293,9 @@ export function Planner() {
                   }}
                   talents={{
                     ...visibleTalents(cls, active.specId),
+                    racials: raceTraits(cls, race),
                     ...(spec && { specName: spec.name }),
+                    ...(race && { raceName: race.name }),
                     ...(cls && { className: cls.name }),
                     available: !!cls?.talents?.length,
                   }}

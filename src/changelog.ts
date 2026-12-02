@@ -12,8 +12,13 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-02',
-    headline: 'Reputation gear, and a tidier sheet',
+    headline: 'Real in-game numbers: stat conversions, racials and class scaling',
     changes: [
+      'Stats now come out as the server works them out: Strength and Agility to attack power by your class (a Grovekeeper Primalist gets 2 attack power per Strength, as a Druid does), Agility to crit, dodge and armor, Stamina to health, Intellect to mana and spell crit, and Spirit to mana regen while casting and not.',
+      'Crit, Dodge, Parry and Block show your full chance (base, from stats, rating and talents), with dodge and parry diminishing as the game does. Classes that can’t parry or block don’t get them.',
+      'Talents that convert one stat into another (Attack Power from Strength, Spell Power from Intellect, Strength from Stamina) and percentage talents now count, percentages multiplying as in game.',
+      'Your race’s racials are listed under Talents and counted when your class has them.',
+      'Hover any stat for its breakdown: base, race, gear, talents and what each attribute gives.',
       'The reputation quartermasters’ item level 67 and 71 gear is in: Meilosh (Timbermaw), Halrin Kenari (Cenarion Circle), Quartermaster Miranda Breechlock (Argent Dawn) and Lokhtos Darkbargainer (Thorium Brotherhood).',
       'Crafted items no longer list Refined or Superior versions when no upgrade kit matches their materials (Engineering goggles, Dark Iron gear).',
       'Changelog and Support boxes under the left column, so both sides of the sheet line up.',

@@ -5,7 +5,7 @@
  */
 import { type CritCurve, type Item, RESISTANCES, type RatingKind, type Resistance, type StatKey } from '../data/schema.ts'
 import { dps } from '../browser/query.ts'
-import type { BonusKey, StatTotals } from './build.ts'
+import type { BonusKey, Part, PartKey, StatTotals } from './totals.ts'
 
 export interface StatLine {
   id: string
@@ -134,6 +134,43 @@ function physicalOrSpell(
   }
 }
 
+/** A part of a total, signed: "Gear: +50", "Base: -10", "Agility: +4.2%". */
+function partText(p: Part, percent = false): string {
+  const v = percent || p.percent ? pct(Math.abs(p.value)) : fmtNumber(Math.abs(p.value))
+  return `${p.label}: ${p.value < 0 ? '-' : '+'}${v}`
+}
+const fmtNumber = (n: number) => String(Number(n.toFixed(Number.isInteger(n) ? 0 : 1)))
+
+/** The parts of a total, one per line; the first one unsigned when it's the base. */
+function partLines(parts: Part[] | undefined, percent = false): string[] {
+  return (parts ?? []).map((p, i) =>
+    i === 0 && p.label === 'Base' && p.value > 0 ? `Base: ${percent ? pct(p.value) : fmtNumber(p.value)}` : partText(p, percent),
+  )
+}
+
+/**
+ * A total worked out from its parts (attack power from Strength, gear and talents): the total,
+ * with where it comes from in the tooltip.
+ */
+function breakdown(key: PartKey, heading: string, value: (t: StatTotals) => number | undefined, percent = false) {
+  return (t: StatTotals): StatDetail | undefined => {
+    const v = value(t)
+    if (v === undefined) return undefined
+    const shown = percent ? pct(v) : fmtNumber(v)
+    return {
+      text: shown,
+      title: [`${heading} ${shown}`, ...partLines(t.parts[key], percent)].join('\n'),
+      namesRating: true,
+      ...(v === 0 && { zero: true }),
+    }
+  }
+}
+
+/** A total the server works out: the planner's figure, with an item's own stat for weighing. */
+function computed(id: string, label: string, keys: StatKey[], key: PartKey, value: (t: StatTotals) => number): StatLine {
+  return { ...fromKeys(id, label, keys, breakdown(key, label, value)), total: value }
+}
+
 export interface StatGroupDef {
   title: string
   lines: StatLine[]
@@ -152,8 +189,27 @@ function fromKeys(id: string, label: string, keys: StatKey[], detail?: StatLine[
 
 const PRIMARY = ['strength', 'agility', 'stamina', 'intellect', 'spirit'] as const
 
+/** A primary stat: its total, where it comes from, and what it gives (attack power, crit...). */
 function primary(k: (typeof PRIMARY)[number]): StatLine {
-  return { id: k, label: k[0]!.toUpperCase() + k.slice(1), total: (t) => t.primary[k], item: (i) => i.stats[k] ?? 0 }
+  const label = k[0]!.toUpperCase() + k.slice(1)
+  return {
+    id: k,
+    label,
+    total: (t) => t.primary[k],
+    item: (i) => i.stats[k] ?? 0,
+    detail: (t) => {
+      const v = t.primary[k]
+      const gives = t.gives[k] ?? []
+      return {
+        text: String(v),
+        title: [`${label} ${v}`, ...partLines(t.parts[k]), ...(gives.length ? ['', 'Gives:', ...gives.map((p) => partText(p))] : [])].join(
+          '\n',
+        ),
+        namesRating: true,
+        ...(v === 0 && { zero: true }),
+      }
+    },
+  }
 }
 
 function resistance(r: Resistance): StatLine {
@@ -163,6 +219,28 @@ function resistance(r: Resistance): StatLine {
     total: (t) => t.resistances[r] ?? 0,
     item: (i) => i.resistances?.[r] ?? 0,
   }
+}
+
+/** What loses some of its worth to diminishing returns. */
+const DIMINISHED: Partial<Record<string, string>> = {
+  dodge: 'Dodge rating, defense rating and Agility above your base count for less the more you have.',
+  parry: 'Parry rating and defense rating count for less the more you have.',
+}
+
+/**
+ * Dodge, parry or block: the full chance where the class's tables allow (base, Agility, ratings
+ * and talents, after diminishing returns), else what the rating and talents add.
+ */
+function avoidance(key: 'dodge' | 'parry' | 'block', label: string, rating: StatKey, what: string): StatLine {
+  const fallback = plainPercent(key, [rating], what, key)
+  return fromKeys(key, label, [rating], (t, ctx) => {
+    const v = t[key]
+    if (v === undefined) return fallback(t, ctx)
+    return {
+      text: pct(v),
+      title: [`${what}: ${pct(v)}`, ...partLines(t.parts[key], true), ...(DIMINISHED[key] ? ['', DIMINISHED[key]] : [])].join('\n'),
+    }
+  })
 }
 
 /** PvE or PvP Power: progress toward 495 points, as the percentage it gives. */
@@ -246,7 +324,29 @@ const SPELL_HIT_LINE: StatLine = {
 }
 
 /** The mana line; the stats view shows the class's power type in its place when it has no mana. */
-export const MANA_LINE: StatLine = { id: 'mana', label: 'Mana', total: (t) => t.mana, item: (i) => i.stats.mana ?? 0 }
+export const MANA_LINE: StatLine = computed('mana', 'Mana', ['mana'], 'mana', (t) => t.mana)
+
+/**
+ * Mana regenerated every 5 seconds while not casting: Spirit's (scaled by Intellect) and mana per
+ * 5 sec. While casting only mana per 5 sec counts, plus what talents let Spirit's go on.
+ */
+const MANA_REGEN_LINE: StatLine = {
+  ...fromKeys('manaRegen', 'Mana per 5 sec', ['manaRegen']),
+  total: (t) => t.manaRegen?.notCasting ?? t.other.manaRegen ?? 0,
+  detail: (t) => {
+    const r = t.manaRegen
+    if (!r) return undefined
+    return {
+      text: fmtNumber(Math.trunc(r.notCasting)),
+      title: [
+        `Mana regenerated every 5 seconds: ${Math.trunc(r.notCasting)} while not casting, ${Math.trunc(r.casting)} while casting`,
+        ...partLines(t.parts.manaRegen),
+      ].join('\n'),
+      namesRating: true,
+      ...(r.notCasting === 0 && { zero: true }),
+    }
+  },
+}
 
 /** The stats view's panels, in order: three rows of three. */
 export const STAT_GROUPS: StatGroupDef[] = [
@@ -255,8 +355,8 @@ export const STAT_GROUPS: StatGroupDef[] = [
     title: 'Physical',
     lines: [
       { id: 'weaponDps', label: 'Weapon DPS', decimals: 1, total: (t) => t.weaponDps, item: (i) => dps(i) },
-      fromKeys('attackPower', 'Attack Power', ['attackPower']),
-      fromKeys('rangedAttackPower', 'Ranged Attack Power', ['rangedAttackPower']),
+      computed('attackPower', 'Attack Power', ['attackPower'], 'attackPower', (t) => t.attackPower),
+      computed('rangedAttackPower', 'Ranged Attack Power', ['rangedAttackPower'], 'rangedAttackPower', (t) => t.rangedAttackPower),
       fromKeys('expertise', 'Expertise', ['expertiseRating'], (t, ctx) => {
         const per = ctx.ratings?.expertise
         if (!per) return undefined
@@ -281,7 +381,7 @@ export const STAT_GROUPS: StatGroupDef[] = [
   {
     title: 'Spell',
     lines: [
-      fromKeys('spellPower', 'Spell Power', ['spellPower', 'spellDamage']),
+      computed('spellPower', 'Spell Power', ['spellPower', 'spellDamage'], 'spellPower', (t) => t.spellPower),
       SPELL_HIT_LINE,
       SPELL_CRIT_LINE,
       fromKeys('spellPenetration', 'Spell Penetration', ['spellPenetration']),
@@ -326,16 +426,25 @@ export const STAT_GROUPS: StatGroupDef[] = [
           ...(melee === 0 && { zero: true }),
         }
       }),
-      fromKeys(
-        'crit',
-        'Crit',
-        ['critRating', 'critMeleeRating', 'critRangedRating', 'critSpellRating'],
-        physicalOrSpell(
-          { kind: 'critMelee', keys: ['critRating', 'critMeleeRating'], bonus: 'critMelee' },
-          { kind: 'critSpell', keys: ['critRating', 'critSpellRating'], bonus: 'critSpell' },
-          'Critical strike chance',
-        ),
-      ),
+      fromKeys('crit', 'Crit', ['critRating', 'critMeleeRating', 'critRangedRating', 'critSpellRating'], (t, ctx) => {
+        // Casters see their spell figures from crit rating; the rest their melee crit chance.
+        if (ctx.caster || t.critMelee === undefined) {
+          return physicalOrSpell(
+            { kind: 'critMelee', keys: ['critRating', 'critMeleeRating'], bonus: 'critMelee' },
+            { kind: 'critSpell', keys: ['critRating', 'critSpellRating'], bonus: 'critSpell' },
+            'Critical strike chance',
+          )(t, ctx)
+        }
+        const ranged = t.critRanged !== undefined && Math.abs(t.critRanged - t.critMelee) > 0.005
+        return {
+          text: pct(t.critMelee),
+          title: [
+            `Melee crit chance: ${pct(t.critMelee)}`,
+            ...partLines(t.parts.critMelee, true),
+            ...(ranged ? [`Ranged: ${pct(t.critRanged!)}`] : []),
+          ].join('\n'),
+        }
+      }),
       fromKeys(
         'haste',
         'Haste',
@@ -387,11 +496,11 @@ export const STAT_GROUPS: StatGroupDef[] = [
   {
     title: 'General',
     lines: [
-      { id: 'health', label: 'Health', total: (t) => t.health, item: (i) => i.stats.health ?? 0 },
+      { ...computed('health', 'Health', ['health'], 'health', (t) => t.health) },
       MANA_LINE,
-      { id: 'armor', label: 'Armor', total: (t) => t.armor, item: (i) => i.armor ?? 0 },
+      { ...computed('armor', 'Armor', [], 'armor', (t) => t.armor), item: (i) => i.armor ?? 0 },
       fromKeys('healthRegen', 'Health per 5 sec', ['healthRegen']),
-      fromKeys('manaRegen', 'Mana per 5 sec', ['manaRegen']),
+      MANA_REGEN_LINE,
     ],
   },
   {
@@ -411,10 +520,10 @@ export const STAT_GROUPS: StatGroupDef[] = [
           ...(skill === CAPS.baseDefense && { zero: true }),
         }
       }),
-      fromKeys('dodge', 'Dodge', ['dodgeRating'], plainPercent('dodge', ['dodgeRating'], 'Dodge chance', 'dodge')),
-      fromKeys('parry', 'Parry', ['parryRating'], plainPercent('parry', ['parryRating'], 'Parry chance', 'parry')),
-      fromKeys('block', 'Block', ['blockRating'], plainPercent('block', ['blockRating'], 'Block chance', 'block')),
-      fromKeys('blockValue', 'Block Value', ['blockValue']),
+      avoidance('dodge', 'Dodge', 'dodgeRating', 'Dodge chance'),
+      avoidance('parry', 'Parry', 'parryRating', 'Parry chance'),
+      avoidance('block', 'Block', 'blockRating', 'Block chance'),
+      computed('blockValue', 'Block Value', ['blockValue'], 'blockValue', (t) => t.blockValue),
     ],
   },
   { title: 'Resistances', lines: RESISTANCES.map(resistance) },

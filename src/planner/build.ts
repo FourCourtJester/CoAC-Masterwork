@@ -2,8 +2,7 @@
  * A planned character: class, race and the item in each gear slot. Builds live in the URL (so a link
  * shares one) and in the browser's storage (so the planner reopens on the last one).
  */
-import type { CharacterData, ClassInfo, Item, PrimaryStats, Proficiency, Resistance, StatKey, TalentEffect } from '../data/schema.ts'
-import { dps } from '../browser/query.ts'
+import type { Item, Proficiency } from '../data/schema.ts'
 import { parseWeights, serializeWeights, type Weights } from './statLines.ts'
 import { parseTalents, serializeTalents, type TalentChoices } from './talents.ts'
 import { parseRolls, serializeRolls } from './rolls.ts'
@@ -179,105 +178,4 @@ export function canUse(
   return true
 }
 
-/** Talent bonuses counted in percentage points (crit, hit...), expertise points or defense skill. */
-export type BonusKey =
-  | 'hitMelee'
-  | 'hitSpell'
-  | 'critMelee'
-  | 'critSpell'
-  | 'hasteMelee'
-  | 'hasteSpell'
-  | 'dodge'
-  | 'parry'
-  | 'block'
-  | 'expertise'
-  | 'defense'
-
-export interface StatTotals {
-  primary: PrimaryStats
-  health: number
-  mana: number
-  armor: number
-  resistances: Partial<Record<Resistance, number>>
-  /** Every other item stat (ratings, attack power, spell power...), summed over the gear and talents. */
-  other: Partial<Record<StatKey, number>>
-  /** Talent bonuses that aren't ratings: added to what the ratings come to. */
-  bonus: Partial<Record<BonusKey, number>>
-  /** The best melee weapon's damage per second (the main hand, usually). */
-  weaponDps: number
-}
-
-const BONUS_KEYS = new Set<string>(['hitMelee', 'hitSpell', 'critMelee', 'critSpell', 'hasteMelee', 'hasteSpell', 'dodge', 'parry', 'block', 'expertise', 'defense'])
-/** Ranged weapon inventory types: not counted in weapon DPS. */
-const RANGED_TYPES = new Set([15, 25, 26, 28])
-
-const PRIMARY = ['strength', 'agility', 'stamina', 'intellect', 'spirit'] as const
-
-/**
- * Base stats (class and race) plus gear and talents. Health and mana follow the game: the first 20
- * stamina give 1 health each and the rest 10; the first 20 intellect give 1 mana each and the rest
- * 15. Armor includes 2 per agility. Talents add their points first, then their percentages apply
- * (+10% Stamina counts the gear's stamina too). Effects marked not counted are left out.
- */
-export function statTotals(
-  cls: ClassInfo | undefined,
-  race: CharacterData['races'][number] | undefined,
-  gear: Item[],
-  talents: TalentEffect[] = [],
-): StatTotals {
-  const primary: PrimaryStats = { strength: 0, agility: 0, stamina: 0, intellect: 0, spirit: 0 }
-  for (const k of PRIMARY) primary[k] = (cls?.base[k] ?? 0) + (race?.stats[k] ?? 0)
-  let bonusHealth = 0
-  let bonusMana = 0
-  let armor = 0
-  const resistances: StatTotals['resistances'] = {}
-  const other: StatTotals['other'] = {}
-  for (const item of gear) {
-    armor += item.armor ?? 0
-    for (const [k, v] of Object.entries(item.stats) as [StatKey, number][]) {
-      if ((PRIMARY as readonly string[]).includes(k)) primary[k as keyof PrimaryStats] += v
-      else if (k === 'health') bonusHealth += v
-      else if (k === 'mana') bonusMana += v
-      else other[k] = (other[k] ?? 0) + v
-    }
-    for (const [k, v] of Object.entries(item.resistances ?? {}) as [Resistance, number][]) {
-      resistances[k] = (resistances[k] ?? 0) + v
-    }
-  }
-  // Talents: points first, then percentages.
-  const bonus: StatTotals['bonus'] = {}
-  const pct: Partial<Record<string, number>> = {}
-  for (const e of talents) {
-    if (e.notCounted) continue
-    if (e.percent) {
-      pct[e.target] = (pct[e.target] ?? 0) + e.value
-      continue
-    }
-    const t = e.target
-    if (t === 'allStats') for (const k of PRIMARY) primary[k] += e.value
-    else if ((PRIMARY as readonly string[]).includes(t)) primary[t as keyof PrimaryStats] += e.value
-    else if (t === 'health') bonusHealth += e.value
-    else if (t === 'mana') bonusMana += e.value
-    else if (t === 'armor') armor += e.value
-    else if (t.endsWith('Resistance') && !t.endsWith('Rating')) {
-      const r = t.slice(0, -'Resistance'.length) as Resistance
-      resistances[r] = (resistances[r] ?? 0) + e.value
-    } else if (BONUS_KEYS.has(t)) bonus[t as BonusKey] = (bonus[t as BonusKey] ?? 0) + e.value
-    else if (t !== 'other') other[t as StatKey] = (other[t as StatKey] ?? 0) + e.value
-  }
-  for (const k of PRIMARY) {
-    const p = (pct[k] ?? 0) + (pct.allStats ?? 0)
-    if (p) primary[k] = Math.round(primary[k] * (1 + p / 100))
-  }
-  if (pct.attackPower) other.attackPower = Math.round((other.attackPower ?? 0) * (1 + pct.attackPower / 100))
-
-  const fromStat = (value: number, perPoint: number) => Math.min(value, 20) + Math.max(value - 20, 0) * perPoint
-  let health = cls ? cls.base.health + fromStat(primary.stamina, 10) + bonusHealth : 0
-  let mana = cls && cls.base.mana > 0 ? cls.base.mana + fromStat(primary.intellect, 15) + bonusMana : 0
-  armor += primary.agility * 2
-  if (pct.health) health = Math.round(health * (1 + pct.health / 100))
-  if (pct.mana && mana) mana = Math.round(mana * (1 + pct.mana / 100))
-  if (pct.armor) armor = Math.round(armor * (1 + pct.armor / 100))
-  const weaponDps = Math.max(0, ...gear.filter((i) => i.class === 2 && !RANGED_TYPES.has(i.inventoryType)).map(dps))
-  return { primary, health, mana, armor, resistances, other, bonus, weaponDps }
-}
+export { raceTraits, statTotals, type BonusKey, type Part, type StatTotals } from './totals.ts'

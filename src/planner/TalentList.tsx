@@ -1,4 +1,4 @@
-import type { TalentEffect, TalentInfo } from '../data/schema.ts'
+import type { RaceTrait, TalentEffect, TalentInfo } from '../data/schema.ts'
 import { GameText } from '../items/GameText.tsx'
 import { ItemIcon } from '../items/ItemIcon.tsx'
 import type { TalentChoices, TrackTier } from './talents.ts'
@@ -8,6 +8,7 @@ const NOT_COUNTED: Record<NonNullable<TalentEffect['notCounted']>, string> = {
   weapon: 'only with some weapons',
   school: 'only for one school of magic',
   active: 'a buff you cast, not always on',
+  healing: 'only for healing',
   unmodelled: "a bonus the planner doesn't work out",
 }
 
@@ -16,9 +17,12 @@ interface Props {
   specTree: TalentInfo[]
   /** Free choices (a support's buffs), one option per tier. */
   track: TrackTier[]
+  /** The race's passives that change stats, for the class: always on. */
+  racials: RaceTrait[]
   /** The character's class, for the track's title. */
   className?: string
   specName?: string
+  raceName?: string
   /** Whether the data has talents at all. */
   available: boolean
   choices: TalentChoices
@@ -30,7 +34,7 @@ interface Props {
  * character has, and pick the rank of those with several. Spec passives granted without points
  * are always on. The Stats view counts what's ticked.
  */
-export function TalentList({ classTree, specTree, track, className, specName, available, choices, onChoices }: Props) {
+export function TalentList({ classTree, specTree, track, racials, className, specName, raceName, available, choices, onChoices }: Props) {
   if (!available) {
     return (
       <p className="talent-empty">
@@ -66,6 +70,21 @@ export function TalentList({ classTree, specTree, track, className, specName, av
             if (!wasPicked) next[id] = 1
             onChoices(next)
           }}
+        />
+      )}
+      {racials.length > 0 && (
+        <TalentTree
+          title={raceName ? `${raceName} racials` : 'Racials'}
+          // A racial is one always-on rank: the talent rows show it as such.
+          talents={racials.map((r) => ({
+            id: -r.spell,
+            name: r.name,
+            ...(r.icon && { icon: r.icon }),
+            automatic: true,
+            ranks: [{ spell: r.spell, text: r.text, effects: r.effects }],
+          }))}
+          choices={choices}
+          onSet={set}
         />
       )}
     </div>

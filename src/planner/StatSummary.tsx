@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { TalentInfo } from '../data/schema.ts'
+import type { RaceTrait, TalentInfo } from '../data/schema.ts'
 import type { StatTotals } from './build.ts'
 import { MANA_LINE, type RatingContext, STAT_GROUPS, type StatLine, type Weights, hasWeights } from './statLines.ts'
 import { TalentList } from './TalentList.tsx'
@@ -23,7 +23,16 @@ interface Props {
   weights: Weights
   onWeights: (weights: Weights) => void
   /** Talents that change stats: the class tree and the chosen spec's. */
-  talents: { classTree: TalentInfo[]; specTree: TalentInfo[]; track: TrackTier[]; className?: string; specName?: string; available: boolean }
+  talents: {
+    classTree: TalentInfo[]
+    specTree: TalentInfo[]
+    track: TrackTier[]
+    racials: RaceTrait[]
+    className?: string
+    specName?: string
+    raceName?: string
+    available: boolean
+  }
   talentChoices: TalentChoices
   onTalentChoices: (choices: TalentChoices) => void
 }
@@ -32,7 +41,7 @@ interface Props {
  * The character's totals, base stats plus gear, grouped into small panels. Every stat is listed,
  * zeros dimmed, so it's clear what the gear gives and what it doesn't; a panel with nothing in it
  * fades further. The Weights view puts an input in place of each number: the weight of that stat
- * when scoring items in the slot picker. Percentages (crit chance, dodge) come later.
+ * when scoring items in the slot picker.
  */
 export function StatSummary({
   totals,
@@ -101,9 +110,12 @@ export function StatSummary({
             .map((l): StatLine | string =>
             l === MANA_LINE && totals.mana <= 0 ? (power !== undefined ? (POWER_NAMES[power] ?? '') : '') : l,
           )
-          const empty = lines.every(
-            (l) => typeof l !== 'string' && l.total(totals) === 0 && !(l.derived && !(l.detail?.(totals, ratingContext)?.zero ?? true)),
-          )
+          // Empty when every line comes to nothing (a crit chance counts even without crit rating).
+          const empty = lines.every((l) => {
+            if (typeof l === 'string') return false
+            const detail = l.detail?.(totals, ratingContext)
+            return detail ? !!detail.zero : l.total(totals) === 0
+          })
           return (
             <div key={g.title} className={`stat-group${empty && !weighting ? ' stat-group-empty' : ''}`}>
               <h3>{g.title}</h3>

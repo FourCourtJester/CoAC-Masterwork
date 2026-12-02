@@ -121,8 +121,8 @@ Preset stat weights per spec are out of scope: weights are the player's own.
 
 - Item browser filter overhaul (Armor/Weapons toggle, stat groups, DPS, special effects).
 - Split Crit and Haste like Hit: Ratings always physical, Spell Haste in the Spell panel, then
-  drop `RatingContext.caster`. Add melee crit from Agility (the extraction already has it:
-  `ClassInfo.crit.melee`).
+  drop `RatingContext.caster`. Melee crit from Agility is done; casters still show spell crit
+  under Ratings until the split.
 - Hit caps, server against client (Issue 5 with the CoAC team). The client's `Constants.lua` has
   `HIT_CAP_MELEE`/`RANGED` 8, `HIT_CAP_SPELLS` 17, `HIT_CAP_AUTO_ATTACK` 27, `_PVP` 23, melee and
   ranged PvP 5, spells PvP 4, and `HIT_CAP_TITANS_GRIP_REDUCTION` 6; behind
@@ -139,11 +139,6 @@ Preset stat weights per spec are out of scope: weights are the player's own.
   Spell Hit is done too. The report has the 3.3.5 strings (`CR_*_TOOLTIP`, `DEFAULT_STAT*_TOOLTIP`,
   `RESILIENCE_TOOLTIP`, `MANA_REGEN_TOOLTIP`...) and how `PaperDollFrame.lua` fills them, but not
   CoAC's "required to never miss a raid boss" sentence, which lives outside the scanned Lua.
-- Factor base values and stat conversions into the totals, as the server does
-  (`StatSystem.cpp`, `ClassicPlusStats.h`): Strength and Agility to attack power, Agility to melee
-  and ranged crit (`ClassInfo.crit.melee`, already extracted) and dodge, Intellect to spell crit
-  (done) and mana, Spirit to regen, Stamina to health, plus each class's base crit, dodge, parry and
-  block. Show each part in the stat's tooltip.
 - Visual pass on the site's tooltips (`data-tip`, `src/ui/TipLayer.tsx`): they're plain text for
   now. Lay out the stat breakdowns (hit, spell crit, caps) as label/value rows, highlight what
   matters, and keep the short ones (buttons, links) as they are.
