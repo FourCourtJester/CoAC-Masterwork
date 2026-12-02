@@ -3,7 +3,7 @@
  * character's totals and from an item. Each has a stable id: the key of its weight in saved
  * characters and share links.
  */
-import { type Item, RESISTANCES, type Resistance, type StatKey } from '../data/schema.ts'
+import { type Item, RESISTANCES, type RatingKind, type Resistance, type StatKey } from '../data/schema.ts'
 import type { StatTotals } from './build.ts'
 
 export interface StatLine {
@@ -13,6 +13,78 @@ export interface StatLine {
   total: (t: StatTotals) => number
   /** What one item gives. */
   item: (i: Item) => number
+  /** What the total comes to: a percentage, or progress toward a cap. */
+  detail?: (t: StatTotals, ctx: RatingContext) => StatDetail | undefined
+}
+
+/** What converting ratings needs: the class's rating conversions, and whether the spec casts. */
+export interface RatingContext {
+  ratings?: Partial<Record<RatingKind, number>>
+  /** Intellect specs: hit, crit and haste show their spell figures. */
+  caster: boolean
+}
+
+export interface StatDetail {
+  text: string
+  /** The explanation, shown on hover. */
+  title: string
+  /** At or past the cap. */
+  capped?: boolean
+}
+
+/**
+ * Caps at level 60 against a level 63 boss, from CoAC's combat rules (ClassicPlusCombat.h and
+ * Unit.cpp): melee and ranged attacks miss 8% of the time and the first 1% of hit doesn't count;
+ * spells hit at most 99%, from 83%; a boss dodges 6.5%, and each expertise takes 0.25% off; a
+ * boss crits 5.6% at 300 defense, 0.04% less per point above it. PvE and PvP Power stop at 495
+ * points (AscensionPvpPowerPolicy.h), 0.05% damage each.
+ */
+export const CAPS = {
+  hitMelee: 9,
+  hitSpell: 16,
+  expertise: 26,
+  baseDefense: 300,
+  defense: 440,
+  power: 495,
+  powerPercent: 0.05,
+} as const
+
+const pct = (n: number) => `${Number(n.toFixed(2))}%`
+const num = (n: number) => String(Number(n.toFixed(1)))
+
+/** Rating from the general item stat and one of its forms, as a percentage. */
+function ratingPercent(t: StatTotals, ctx: RatingContext, kind: RatingKind, keys: StatKey[]): number | undefined {
+  const per = ctx.ratings?.[kind]
+  if (!per) return undefined
+  return keys.reduce((n, k) => n + (t.other[k] ?? 0), 0) / per
+}
+
+/** A rating with no cap: the percentage it adds. */
+function plainPercent(kind: RatingKind, keys: StatKey[], what: string) {
+  return (t: StatTotals, ctx: RatingContext): StatDetail | undefined => {
+    const v = ratingPercent(t, ctx, kind, keys)
+    if (v === undefined || v === 0) return undefined
+    return { text: `+${pct(v)}`, title: `${what}: +${pct(v)} from rating (${ctx.ratings![kind]} rating = 1%).` }
+  }
+}
+
+/** Melee and ranged figures, or spell figures for casters. */
+function physicalOrSpell(
+  physical: { kind: RatingKind; keys: StatKey[] },
+  spell: { kind: RatingKind; keys: StatKey[] },
+  what: string,
+) {
+  return (t: StatTotals, ctx: RatingContext): StatDetail | undefined => {
+    const melee = ratingPercent(t, ctx, physical.kind, physical.keys)
+    const cast = ratingPercent(t, ctx, spell.kind, spell.keys)
+    if (melee === undefined || cast === undefined) return undefined
+    const shown = ctx.caster ? cast : melee
+    if (melee === 0 && cast === 0) return undefined
+    return {
+      text: `+${pct(shown)}`,
+      title: `${what} from rating: melee and ranged +${pct(melee)}, spells +${pct(cast)}.`,
+    }
+  }
 }
 
 export interface StatGroupDef {
@@ -21,10 +93,11 @@ export interface StatGroupDef {
 }
 
 /** A stat summed from item stats: a general rating plus its melee, ranged and spell forms. */
-function fromKeys(id: string, label: string, keys: StatKey[]): StatLine {
+function fromKeys(id: string, label: string, keys: StatKey[], detail?: StatLine['detail']): StatLine {
   return {
     id,
     label,
+    ...(detail && { detail }),
     total: (t) => keys.reduce((n, k) => n + (t.other[k] ?? 0), 0),
     item: (i) => keys.reduce((n, k) => n + (i.stats[k] ?? 0), 0),
   }
@@ -42,6 +115,18 @@ function resistance(r: Resistance): StatLine {
     label: r[0]!.toUpperCase() + r.slice(1),
     total: (t) => t.resistances[r] ?? 0,
     item: (i) => i.resistances?.[r] ?? 0,
+  }
+}
+
+/** PvE or PvP Power: progress toward 495 points, as the percentage it gives. */
+function powerDetail(points: number, effect: string): StatDetail {
+  const counted = Math.min(points, CAPS.power)
+  return {
+    text: `${pct(counted * CAPS.powerPercent).replace('%', '')} / ${pct(CAPS.power * CAPS.powerPercent)}`,
+    title:
+      `${points} points: ${pct(counted * CAPS.powerPercent)} ${effect}. 0.05% a point, up to ${CAPS.power} points ` +
+      `(${pct(CAPS.power * CAPS.powerPercent)}). Only at level 60.`,
+    capped: points >= CAPS.power,
   }
 }
 
@@ -63,16 +148,62 @@ export const STAT_GROUPS: StatGroupDef[] = [
     lines: [
       fromKeys('attackPower', 'Attack Power', ['attackPower']),
       fromKeys('rangedAttackPower', 'Ranged Attack Power', ['rangedAttackPower']),
-      fromKeys('expertise', 'Expertise', ['expertiseRating']),
-      fromKeys('armorPenetration', 'Armor Penetration', ['armorPenetrationRating']),
+      fromKeys('expertise', 'Expertise', ['expertiseRating'], (t, ctx) => {
+        const per = ctx.ratings?.expertise
+        if (!per) return undefined
+        const points = (t.other.expertiseRating ?? 0) / per
+        return {
+          text: `${num(points)} / ${CAPS.expertise}`,
+          title: `${num(points)} expertise (${per} rating each). Each takes 0.25% off the chance to be dodged; ${CAPS.expertise} removes a level 63 boss's 6.5%.`,
+          capped: points >= CAPS.expertise,
+        }
+      }),
+      fromKeys(
+        'armorPenetration',
+        'Armor Penetration',
+        ['armorPenetrationRating'],
+        plainPercent('armorPenetration', ['armorPenetrationRating'], "Ignores this much of the target's armor"),
+      ),
     ],
   },
   {
     title: 'Ratings',
     lines: [
-      fromKeys('hit', 'Hit', ['hitRating', 'hitMeleeRating', 'hitRangedRating', 'hitSpellRating']),
-      fromKeys('crit', 'Crit', ['critRating', 'critMeleeRating', 'critRangedRating', 'critSpellRating']),
-      fromKeys('haste', 'Haste', ['hasteRating', 'hasteMeleeRating', 'hasteRangedRating', 'hasteSpellRating']),
+      fromKeys('hit', 'Hit', ['hitRating', 'hitMeleeRating', 'hitRangedRating', 'hitSpellRating'], (t, ctx) => {
+        const melee = ratingPercent(t, ctx, 'hitMelee', ['hitRating', 'hitMeleeRating'])
+        const ranged = ratingPercent(t, ctx, 'hitRanged', ['hitRating', 'hitRangedRating'])
+        const spell = ratingPercent(t, ctx, 'hitSpell', ['hitRating', 'hitSpellRating'])
+        if (melee === undefined || ranged === undefined || spell === undefined) return undefined
+        const [shown, cap] = ctx.caster ? [spell, CAPS.hitSpell] : [melee, CAPS.hitMelee]
+        return {
+          text: `${num(shown)} / ${cap}%`,
+          title:
+            `Against a level 63 boss: melee ${pct(melee)} of ${CAPS.hitMelee}%, ranged ${pct(ranged)} of ${CAPS.hitMelee}%, ` +
+            `spells ${pct(spell)} of ${CAPS.hitSpell}%. Melee and ranged attacks miss 8% and the first 1% of hit ` +
+            `doesn't count against bosses; spells hit at most 99%.`,
+          capped: shown >= cap,
+        }
+      }),
+      fromKeys(
+        'crit',
+        'Crit',
+        ['critRating', 'critMeleeRating', 'critRangedRating', 'critSpellRating'],
+        physicalOrSpell(
+          { kind: 'critMelee', keys: ['critRating', 'critMeleeRating'] },
+          { kind: 'critSpell', keys: ['critRating', 'critSpellRating'] },
+          'Critical strike chance',
+        ),
+      ),
+      fromKeys(
+        'haste',
+        'Haste',
+        ['hasteRating', 'hasteMeleeRating', 'hasteRangedRating', 'hasteSpellRating'],
+        physicalOrSpell(
+          { kind: 'hasteMelee', keys: ['hasteRating', 'hasteMeleeRating'] },
+          { kind: 'hasteSpell', keys: ['hasteRating', 'hasteSpellRating'] },
+          'Haste',
+        ),
+      ),
     ],
   },
   {
@@ -85,20 +216,52 @@ export const STAT_GROUPS: StatGroupDef[] = [
   },
   {
     title: 'PvE',
-    lines: [fromKeys('pvePower', 'PvE Power', ['pvePower']), fromKeys('healthRegen', 'Health per 5 sec', ['healthRegen'])],
+    lines: [
+      fromKeys('pvePower', 'PvE Power', ['pvePower'], (t) =>
+        powerDetail(
+          t.other.pvePower ?? 0,
+          'more damage to creatures and less damage from them; healing and shields get 0.02% a point in dungeons and raids',
+        ),
+      ),
+      fromKeys('healthRegen', 'Health per 5 sec', ['healthRegen']),
+    ],
   },
   {
     title: 'PvP',
-    lines: [fromKeys('pvpPower', 'PvP Power', ['pvpPower']), fromKeys('resilience', 'Resilience', ['resilienceRating'])],
+    lines: [
+      fromKeys('pvpPower', 'PvP Power', ['pvpPower'], (t) =>
+        powerDetail(
+          t.other.pvpPower ?? 0,
+          'more damage to players and less damage from them; healing gets 0.02% a point in battlegrounds and High-Risk',
+        ),
+      ),
+      fromKeys(
+        'resilience',
+        'Resilience',
+        ['resilienceRating'],
+        plainPercent('resilience', ['resilienceRating'], 'Less chance to be critically hit'),
+      ),
+    ],
   },
   { title: 'Attributes', lines: PRIMARY.map(primary) },
   {
     title: 'Defense',
     lines: [
-      fromKeys('defense', 'Defense', ['defenseRating']),
-      fromKeys('dodge', 'Dodge', ['dodgeRating']),
-      fromKeys('parry', 'Parry', ['parryRating']),
-      fromKeys('block', 'Block', ['blockRating']),
+      fromKeys('defense', 'Defense', ['defenseRating'], (t, ctx) => {
+        const per = ctx.ratings?.defense
+        if (!per) return undefined
+        const skill = CAPS.baseDefense + (t.other.defenseRating ?? 0) / per
+        return {
+          text: `${Math.floor(skill)} / ${CAPS.defense}`,
+          title:
+            `Defense skill ${Math.floor(skill)} (${per} rating a point). A level 63 boss crits 5.6% at ${CAPS.baseDefense}, ` +
+            `0.04% less for each point above it: ${CAPS.defense} makes you uncrittable. Resilience counts toward it too.`,
+          capped: skill >= CAPS.defense,
+        }
+      }),
+      fromKeys('dodge', 'Dodge', ['dodgeRating'], plainPercent('dodge', ['dodgeRating'], 'Dodge chance')),
+      fromKeys('parry', 'Parry', ['parryRating'], plainPercent('parry', ['parryRating'], 'Parry chance')),
+      fromKeys('block', 'Block', ['blockRating'], plainPercent('block', ['blockRating'], 'Block chance')),
       fromKeys('blockValue', 'Block Value', ['blockValue']),
     ],
   },

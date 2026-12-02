@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { Item } from '../data/schema.ts'
 import { parseBuild, serializeBuild } from './build.ts'
-import { cleanWeights, itemScore, parseWeights, serializeWeights } from './statLines.ts'
+import type { StatTotals } from './build.ts'
+import { STAT_GROUPS, cleanWeights, itemScore, parseWeights, serializeWeights } from './statLines.ts'
 
 const item = (extra: Partial<Item>): Item => ({ stats: {}, ...extra }) as Item
 
@@ -37,5 +38,41 @@ describe('weights in storage and links', () => {
 
   it('ignores a garbled weights parameter', () => {
     expect(parseWeights('hit:abc,crit,:3')).toBeUndefined()
+  })
+})
+
+describe('rating details', () => {
+  const ratings = { hitMelee: 10, hitRanged: 10, hitSpell: 8, critMelee: 14, critSpell: 14, hasteMelee: 7.6923, hasteSpell: 10, expertise: 2.5, defense: 1.5 }
+  const totals = (other: Record<string, number>) =>
+    ({ primary: {}, health: 0, mana: 0, armor: 0, resistances: {}, other }) as unknown as StatTotals
+  const line = (id: string) => STAT_GROUPS.flatMap((g) => g.lines).find((l) => l.id === id)!
+
+  it('shows hit against the boss cap: melee for melee specs, spells for casters', () => {
+    const t = totals({ hitRating: 45, hitSpellRating: 0 })
+    expect(line('hit').detail!(t, { ratings, caster: false })).toMatchObject({ text: '4.5 / 9%', capped: false })
+    expect(line('hit').detail!(t, { ratings, caster: true })).toMatchObject({ text: '5.6 / 16%' })
+    expect(line('hit').detail!(totals({ hitRating: 90 }), { ratings, caster: false })?.capped).toBe(true)
+  })
+
+  it('counts expertise and defense in points toward their caps', () => {
+    expect(line('expertise').detail!(totals({ expertiseRating: 65 }), { ratings, caster: false })).toMatchObject({
+      text: '26 / 26',
+      capped: true,
+    })
+    expect(line('defense').detail!(totals({ defenseRating: 30 }), { ratings, caster: false })?.text).toBe('320 / 440')
+  })
+
+  it('turns haste into a percentage with the class scalar', () => {
+    expect(line('haste').detail!(totals({ hasteRating: 28 }), { ratings, caster: false })?.text).toBe('+3.64%')
+    expect(line('haste').detail!(totals({ hasteRating: 28 }), { ratings, caster: true })?.text).toBe('+2.8%')
+  })
+
+  it('shows PvE Power toward 495 points, as a percentage', () => {
+    expect(line('pvePower').detail!(totals({ pvePower: 184 }), { caster: false })).toMatchObject({ text: '9.2 / 24.75%', capped: false })
+    expect(line('pvePower').detail!(totals({ pvePower: 600 }), { caster: false })).toMatchObject({ text: '24.75 / 24.75%', capped: true })
+  })
+
+  it('shows only the rating without the class conversions', () => {
+    expect(line('hit').detail!(totals({ hitRating: 45 }), { caster: false })).toBeUndefined()
   })
 })

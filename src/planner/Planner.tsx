@@ -264,6 +264,11 @@ export function Planner() {
                   key={active.id}
                   totals={totals}
                   power={cls?.power}
+                  ratingContext={{
+                    ...(cls?.ratings && { ratings: cls.ratings }),
+                    // Intellect and Spirit specs (Chronomancer's main stat is Spirit) cast.
+                    caster: ['Intellect', 'Spirit'].includes(spec?.primaryStat ?? cls?.primaryStat ?? ''),
+                  }}
                   view={statView}
                   onView={setStatView}
                   weights={active.weights ?? {}}

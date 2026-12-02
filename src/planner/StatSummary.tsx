@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { StatTotals } from './build.ts'
-import { MANA_LINE, STAT_GROUPS, type StatLine, type Weights, hasWeights } from './statLines.ts'
+import { MANA_LINE, type RatingContext, STAT_GROUPS, type StatLine, type Weights, hasWeights } from './statLines.ts'
 
 const POWER_NAMES: Record<number, string> = { 0: 'Mana', 1: 'Rage', 2: 'Focus', 3: 'Energy', 6: 'Runic Power' }
 
@@ -11,6 +11,8 @@ export type StatView = 'stats' | 'weights'
 interface Props {
   totals: StatTotals
   power?: number
+  /** Converts ratings to percentages and caps; without the class's conversions, only ratings show. */
+  ratingContext: RatingContext
   view: StatView
   onView: (view: StatView) => void
   weights: Weights
@@ -23,7 +25,7 @@ interface Props {
  * fades further. The Weights view puts an input in place of each number: the weight of that stat
  * when scoring items in the slot picker. Percentages (crit chance, dodge) come later.
  */
-export function StatSummary({ totals, power, view, onView, weights, onWeights }: Props) {
+export function StatSummary({ totals, power, ratingContext, view, onView, weights, onWeights }: Props) {
   const weighting = view === 'weights'
   return (
     <section className={`stat-summary${weighting ? ' weighting' : ''}`} aria-label="Character stats">
@@ -82,10 +84,7 @@ export function StatSummary({ totals, power, view, onView, weights, onWeights }:
                       }}
                     />
                   ) : (
-                    <div key={l.id} className={`stat-row${l.total(totals) === 0 ? ' stat-zero' : ''}`}>
-                      <dt>{l.label}</dt>
-                      <dd>{fmt(l.total(totals))}</dd>
-                    </div>
+                    <StatRow key={l.id} line={l} totals={totals} ratingContext={ratingContext} />
                   ),
                 )}
               </dl>
@@ -94,6 +93,21 @@ export function StatSummary({ totals, power, view, onView, weights, onWeights }:
         })}
       </div>
     </section>
+  )
+}
+
+/** A stat's total, and beside it what that comes to (a percentage, or progress toward a cap). */
+function StatRow({ line, totals, ratingContext }: { line: StatLine; totals: StatTotals; ratingContext: RatingContext }) {
+  const value = line.total(totals)
+  const detail = line.detail?.(totals, ratingContext)
+  return (
+    <div className={`stat-row${value === 0 ? ' stat-zero' : ''}`} title={detail?.title}>
+      <dt>{line.label}</dt>
+      <dd>
+        {detail && <span className={`stat-detail${detail.capped ? ' capped' : ''}`}>{detail.text}</span>}
+        <span>{fmt(value)}</span>
+      </dd>
+    </div>
   )
 }
 
