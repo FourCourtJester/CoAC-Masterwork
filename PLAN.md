@@ -125,12 +125,12 @@ In order:
 2. General clean-up.
 3. Player feedback from the first public test.
 4. Talent trees: the full trees, not just talents that change stats.
-5. Import and export characters: an Export button copies a code for the character (a versioned,
-   packed build in base64, name included, like BISBeard's), and Import pastes one to create a
-   character. Copy link carries the same code (`#/?b=…`) instead of today's query string, which
-   reaches ~1,000 characters for a full rolled build; old links still open. Rolls go by the
-   server's suffix id rather than their name, so a renamed suffix doesn't drop off. Settle the
-   format after Enchants, which add a field per slot.
+5. Short share links: Copy link carries the character as one packed code (`#/?b=…`, versioned,
+   base64, name included) instead of today's query string, which reaches ~1,000 characters for a
+   full rolled build; old links still open. Rolls go by the server's suffix id rather than their
+   name, so a renamed suffix doesn't drop off. Settle the format after Enchants, which add a field
+   per slot. Import and Export buttons (paste or copy the bare code, like BISBeard) only if the
+   link turns out not to be enough.
 
 ## Next up
 
