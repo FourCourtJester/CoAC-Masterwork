@@ -12,6 +12,15 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-02',
+    headline: 'Reputation gear, and a tidier sheet',
+    changes: [
+      'The reputation quartermasters’ item level 67 and 71 gear is in: Meilosh (Timbermaw), Halrin Kenari (Cenarion Circle), Quartermaster Miranda Breechlock (Argent Dawn) and Lokhtos Darkbargainer (Thorium Brotherhood).',
+      'Crafted items no longer list Refined or Superior versions when no upgrade kit matches their materials (Engineering goggles, Dark Iron gear).',
+      'What’s new and Support boxes under the left column, so both sides of the sheet line up.',
+    ],
+  },
+  {
+    date: '2026-12-02',
     headline: 'First public test',
     changes: [
       "Characters for every CoAC class and race, with specs, saved in your browser and shareable by link.",

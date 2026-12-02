@@ -157,4 +157,7 @@ coa-gear-planner/
   src/             app
 ```
 
+Pull requests to `main` publish the site, so each one updates the changelog in `src/changelog.ts`
+(the planner's What's new box) at the same time. The pull request template has the checklist.
+
 Do not commit the 93 MB zip or the 208 MB extracted SQL. Generate the JSON in the repo and commit only the output, or fetch the zip in CI.
