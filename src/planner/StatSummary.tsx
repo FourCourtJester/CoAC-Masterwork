@@ -23,7 +23,7 @@ interface Props {
   weights: Weights
   onWeights: (weights: Weights) => void
   /** Talents that change stats: the class tree and the chosen spec's. */
-  talents: { classTree: TalentInfo[]; specTree: TalentInfo[]; track: TrackTier[]; specName?: string; available: boolean }
+  talents: { classTree: TalentInfo[]; specTree: TalentInfo[]; track: TrackTier[]; className?: string; specName?: string; available: boolean }
   talentChoices: TalentChoices
   onTalentChoices: (choices: TalentChoices) => void
 }

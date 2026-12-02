@@ -16,6 +16,8 @@ interface Props {
   specTree: TalentInfo[]
   /** Free choices (a support's buffs), one option per tier. */
   track: TrackTier[]
+  /** The character's class, for the track's title. */
+  className?: string
   specName?: string
   /** Whether the data has talents at all. */
   available: boolean
@@ -28,7 +30,7 @@ interface Props {
  * character has, and pick the rank of those with several. Spec passives granted without points
  * are always on. The Stats view counts what's ticked.
  */
-export function TalentList({ classTree, specTree, track, specName, available, choices, onChoices }: Props) {
+export function TalentList({ classTree, specTree, track, className, specName, available, choices, onChoices }: Props) {
   if (!available) {
     return (
       <p className="talent-empty">
@@ -53,7 +55,7 @@ export function TalentList({ classTree, specTree, track, specName, available, ch
       )}
       {track.length > 0 && (
         <TalentTrack
-          title={specName ? `${specName} track` : 'Track'}
+          title={className ? `Support track for ${className}` : 'Support track'}
           tiers={track}
           choices={choices}
           onPick={(tier, id) => {

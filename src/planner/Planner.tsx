@@ -290,6 +290,7 @@ export function Planner() {
                   talents={{
                     ...visibleTalents(cls, active.specId),
                     ...(spec && { specName: spec.name }),
+                    ...(cls && { className: cls.name }),
                     available: !!cls?.talents?.length,
                   }}
                   talentChoices={active.talents ?? {}}
