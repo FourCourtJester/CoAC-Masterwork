@@ -120,9 +120,6 @@ Parsing `item_template` took under a minute in a quick test, so the pipeline is 
 Preset stat weights per spec are out of scope: weights are the player's own.
 
 - Item browser filter overhaul (Armor/Weapons toggle, stat groups, DPS, special effects).
-- Split Crit and Haste like Hit: Ratings always physical, Spell Haste in the Spell panel, then
-  drop `RatingContext.caster`. Melee crit from Agility is done; casters still show spell crit
-  under Ratings until the split.
 - Hit caps, server against client (Issue 5 with the CoAC team). The client's `Constants.lua` has
   `HIT_CAP_MELEE`/`RANGED` 8, `HIT_CAP_SPELLS` 17, `HIT_CAP_AUTO_ATTACK` 27, `_PVP` 23, melee and
   ranged PvP 5, spells PvP 4, and `HIT_CAP_TITANS_GRIP_REDUCTION` 6; behind
@@ -142,6 +139,17 @@ Preset stat weights per spec are out of scope: weights are the player's own.
 - Visual pass on the site's tooltips (`data-tip`, `src/ui/TipLayer.tsx`): they're plain text for
   now. Lay out the stat breakdowns (hit, spell crit, caps) as label/value rows, highlight what
   matters, and keep the short ones (buttons, links) as they are.
+
+
+## Parked
+
+Waiting until a player asks for it.
+
+- Split Crit and Haste like Hit: Ratings always physical, Spell Haste in the Spell panel, then drop
+  `RatingContext.caster`. Hardly any item splits them (2 with spell crit, 5 with spell haste,
+  against about 1,600 and 770 with the shared ratings), and at level 60 haste rating is the same
+  for melee and spells. Casters' Crit under Ratings still shows spell crit; Spell Crit is in the
+  Spell panel either way.
 
 ## To verify in game
 
