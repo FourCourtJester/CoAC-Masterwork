@@ -388,6 +388,17 @@ button {
   background: color-mix(in srgb, var(--surface) 70%, transparent);
 }
 
+.side-box-clickable {
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.side-box-clickable:hover,
+.side-box-clickable:focus-visible {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+}
+
 .side-box h3 {
   margin: 0;
   font-size: 0.72em;

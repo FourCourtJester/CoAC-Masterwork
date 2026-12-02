@@ -1,5 +1,5 @@
 /**
- * What's changed, newest first, for the planner's What's new box. Add an entry when something
+ * What's changed, newest first, for the planner's Changelog box. Add an entry when something
  * players would notice ships: a short headline, then the details.
  */
 export interface ChangelogEntry {
@@ -16,7 +16,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     changes: [
       'The reputation quartermasters’ item level 67 and 71 gear is in: Meilosh (Timbermaw), Halrin Kenari (Cenarion Circle), Quartermaster Miranda Breechlock (Argent Dawn) and Lokhtos Darkbargainer (Thorium Brotherhood).',
       'Crafted items no longer list Refined or Superior versions when no upgrade kit matches their materials (Engineering goggles, Dark Iron gear).',
-      'What’s new and Support boxes under the left column, so both sides of the sheet line up.',
+      'Changelog and Support boxes under the left column, so both sides of the sheet line up.',
       'Support classes’ tracks get their own panel under the talent trees: pick one buff per tier. Only the spec’s defining passive is always on; track buffs count once picked.',
       'Talents list only what affects stats, and ranks pick with a Rank 1 | 2 toggle that also ticks the talent.',
     ],

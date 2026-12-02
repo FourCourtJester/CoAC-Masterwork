@@ -4,5 +4,5 @@
 
 ## Before merging
 
-- [ ] `src/changelog.ts` has an entry for this release (the planner's What's new box reads it; Pages publishes it on merge)
+- [ ] `src/changelog.ts` has an entry for this release (the planner's Changelog box reads it; Pages publishes it on merge)
 - [ ] The data is refreshed on this branch (`npm run update -- --no-client`) if the extraction or `config/content.json` changed
