@@ -4,6 +4,7 @@
  */
 import type { Build } from './build.ts'
 import { cleanWeights, type Weights } from './statLines.ts'
+import { cleanTalents, type TalentChoices } from './talents.ts'
 
 export interface Character {
   id: string
@@ -15,6 +16,8 @@ export interface Character {
   gear: Record<string, number>
   /** Stat weights for scoring items. */
   weights?: Weights
+  /** The rank chosen for each talent that changes stats, by talent ID. */
+  talents?: TalentChoices
 }
 
 export interface Roster {
@@ -50,6 +53,9 @@ export function parseRoster(text: string | null): Roster {
       const weights = cleanWeights(c.weights)
       if (weights) c.weights = weights
       else delete c.weights
+      const talents = cleanTalents(c.talents)
+      if (talents) c.talents = talents
+      else delete c.talents
     }
     const activeId = typeof raw.activeId === 'string' ? raw.activeId : undefined
     return { characters, ...(activeId && { activeId }) }
@@ -99,5 +105,6 @@ export function characterBuild(c: Character): Build {
     ...(c.specId !== undefined && { specId: c.specId }),
     gear: c.gear,
     ...(c.weights && { weights: c.weights }),
+    ...(c.talents && { talents: c.talents }),
   }
 }

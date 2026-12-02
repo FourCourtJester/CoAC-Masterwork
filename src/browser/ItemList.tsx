@@ -32,9 +32,10 @@ function useNarrow(): boolean {
 
 const COLUMNS: { key?: SortKey; label: string; className: string }[] = [
   { key: 'name', label: 'Name', className: 'col-name' },
+  // Second when there's a score: it's what the list is sorted by.
+  { key: 'score', label: 'Score', className: 'col-score' },
   { key: 'source', label: 'Source', className: 'col-source' },
   { label: 'Cost', className: 'col-cost' },
-  { key: 'score', label: 'Score', className: 'col-score' },
   { key: 'itemLevel', label: 'Item level', className: 'col-ilvl' },
 ]
 

@@ -44,7 +44,7 @@ describe('weights in storage and links', () => {
 describe('rating details', () => {
   const ratings = { hitMelee: 10, hitRanged: 10, hitSpell: 8, critMelee: 14, critSpell: 14, hasteMelee: 7.6923, hasteSpell: 10, expertise: 2.5, defense: 1.5 }
   const totals = (other: Record<string, number>) =>
-    ({ primary: {}, health: 0, mana: 0, armor: 0, resistances: {}, other }) as unknown as StatTotals
+    ({ primary: {}, health: 0, mana: 0, armor: 0, resistances: {}, other, bonus: {}, weaponDps: 0 }) as unknown as StatTotals
   const line = (id: string) => STAT_GROUPS.flatMap((g) => g.lines).find((l) => l.id === id)!
 
   it('shows hit against the boss cap: melee for melee specs, spells for casters', () => {

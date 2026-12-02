@@ -1,12 +1,17 @@
 import { useState } from 'react'
+import type { TalentInfo } from '../data/schema.ts'
 import type { StatTotals } from './build.ts'
 import { MANA_LINE, type RatingContext, STAT_GROUPS, type StatLine, type Weights, hasWeights } from './statLines.ts'
+import { TalentList } from './TalentList.tsx'
+import type { TalentChoices } from './talents.ts'
 
 const POWER_NAMES: Record<number, string> = { 0: 'Mana', 1: 'Rage', 2: 'Focus', 3: 'Energy', 6: 'Runic Power' }
 
-const fmt = (n: number) => Math.round(n).toLocaleString()
+const fmt = (n: number, decimals = 0) => n.toLocaleString(undefined, { maximumFractionDigits: decimals, minimumFractionDigits: decimals && n ? decimals : 0 })
 
-export type StatView = 'stats' | 'weights'
+export type StatView = 'stats' | 'weights' | 'talents'
+
+const VIEW_LABELS: Record<StatView, string> = { stats: 'Stats', weights: 'Stat weights', talents: 'Talents' }
 
 interface Props {
   totals: StatTotals
@@ -17,6 +22,10 @@ interface Props {
   onView: (view: StatView) => void
   weights: Weights
   onWeights: (weights: Weights) => void
+  /** Talents that change stats: the class tree and the chosen spec's. */
+  talents: { classTree: TalentInfo[]; specTree: TalentInfo[]; specName?: string; available: boolean }
+  talentChoices: TalentChoices
+  onTalentChoices: (choices: TalentChoices) => void
 }
 
 /**
@@ -25,15 +34,26 @@ interface Props {
  * fades further. The Weights view puts an input in place of each number: the weight of that stat
  * when scoring items in the slot picker. Percentages (crit chance, dodge) come later.
  */
-export function StatSummary({ totals, power, ratingContext, view, onView, weights, onWeights }: Props) {
+export function StatSummary({
+  totals,
+  power,
+  ratingContext,
+  view,
+  onView,
+  weights,
+  onWeights,
+  talents,
+  talentChoices,
+  onTalentChoices,
+}: Props) {
   const weighting = view === 'weights'
   return (
     <section className={`stat-summary${weighting ? ' weighting' : ''}`} aria-label="Character stats">
       <div className="stat-summary-bar">
         <div className="segmented" role="group" aria-label="Show">
-          {(['stats', 'weights'] as const).map((v) => (
+          {(['stats', 'weights', 'talents'] as const).map((v) => (
             <button key={v} type="button" aria-pressed={view === v} onClick={() => onView(v)}>
-              {v === 'stats' ? 'Stats' : 'Stat weights'}
+              {VIEW_LABELS[v]}
             </button>
           ))}
         </div>
@@ -52,8 +72,23 @@ export function StatSummary({ totals, power, ratingContext, view, onView, weight
             )}
           </>
         )}
+        {view === 'talents' && (
+          <>
+            <span className="stat-summary-hint" title="Tick the talents your character has; the Stats view counts them.">
+              Tick the talents you have; Stats counts them.
+            </span>
+            {Object.keys(talentChoices).length > 0 && (
+              <button type="button" className="link-button" onClick={() => onTalentChoices({})}>
+                Clear talents
+              </button>
+            )}
+          </>
+        )}
       </div>
-      {/* Three rows of three, each row's panels the same height. */}
+      {view === 'talents' ? (
+        <TalentList {...talents} choices={talentChoices} onChoices={onTalentChoices} />
+      ) : (
+      /* Three rows of three, each row's panels the same height. */
       <div className="stat-groups">
         {STAT_GROUPS.map((g) => {
           // Classes without mana show their power type, which has nothing to weigh.
@@ -92,6 +127,7 @@ export function StatSummary({ totals, power, ratingContext, view, onView, weight
           )
         })}
       </div>
+      )}
     </section>
   )
 }
@@ -105,7 +141,7 @@ function StatRow({ line, totals, ratingContext }: { line: StatLine; totals: Stat
       <dt>{line.label}</dt>
       <dd>
         {detail && <span className={`stat-detail${detail.capped ? ' capped' : ''}`}>{detail.text}</span>}
-        <span>{fmt(value)}</span>
+        <span>{fmt(value, line.decimals)}</span>
       </dd>
     </div>
   )

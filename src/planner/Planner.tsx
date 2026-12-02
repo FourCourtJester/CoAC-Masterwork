@@ -34,6 +34,7 @@ import {
 import { SlotPicker } from './SlotPicker.tsx'
 import { PanelVideo } from './PanelVideo.tsx'
 import { type StatView, StatSummary } from './StatSummary.tsx'
+import { talentEffects, visibleTalents } from './talents.ts'
 import { Icon } from '../ui/icons.tsx'
 
 type Dialog = { mode: 'create' } | { mode: 'edit' } | { mode: 'shared'; build: Build }
@@ -106,7 +107,7 @@ export function Planner() {
         return item ? [item] : []
       })
     : []
-  const totals = statTotals(cls, race, gearItems)
+  const totals = statTotals(cls, race, gearItems, talentEffects(cls, active?.specId, active?.talents))
   const clearShared = () => setParams(new URLSearchParams(), { replace: true })
 
   // The first visit: a character is needed before anything else.
@@ -126,6 +127,7 @@ export function Planner() {
           ...draft,
           gear: sharedBuild?.gear ?? {},
           ...(sharedBuild?.weights && { weights: sharedBuild.weights }),
+          ...(sharedBuild?.talents && { talents: sharedBuild.talents }),
         }),
       )
       if (creator.mode === 'shared') clearShared()
@@ -275,6 +277,16 @@ export function Planner() {
                   onWeights={(weights) => {
                     const { weights: _old, ...rest } = active
                     setRoster(upsertCharacter(roster, Object.keys(weights).length ? { ...rest, weights } : rest))
+                  }}
+                  talents={{
+                    ...visibleTalents(cls, active.specId),
+                    ...(spec && { specName: spec.name }),
+                    available: !!cls?.talents?.length,
+                  }}
+                  talentChoices={active.talents ?? {}}
+                  onTalentChoices={(talents) => {
+                    const { talents: _old, ...rest } = active
+                    setRoster(upsertCharacter(roster, Object.keys(talents).length ? { ...rest, talents } : rest))
                   }}
                 />
               )}

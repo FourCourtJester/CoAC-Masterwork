@@ -4,7 +4,8 @@
  * characters and share links.
  */
 import { type Item, RESISTANCES, type RatingKind, type Resistance, type StatKey } from '../data/schema.ts'
-import type { StatTotals } from './build.ts'
+import { dps } from '../browser/query.ts'
+import type { BonusKey, StatTotals } from './build.ts'
 
 export interface StatLine {
   id: string
@@ -13,6 +14,8 @@ export interface StatLine {
   total: (t: StatTotals) => number
   /** What one item gives. */
   item: (i: Item) => number
+  /** Decimals to show (weapon DPS); whole numbers otherwise. */
+  decimals?: number
   /** What the total comes to: a percentage, or progress toward a cap. */
   detail?: (t: StatTotals, ctx: RatingContext) => StatDetail | undefined
 }
@@ -59,30 +62,44 @@ function ratingPercent(t: StatTotals, ctx: RatingContext, kind: RatingKind, keys
   return keys.reduce((n, k) => n + (t.other[k] ?? 0), 0) / per
 }
 
-/** A rating with no cap: the percentage it adds. */
-function plainPercent(kind: RatingKind, keys: StatKey[], what: string) {
+/** " (2% from talents)" when talents add to it. */
+const fromTalents = (n: number | undefined, unit = '%') => (n ? ` (${Number(n.toFixed(2))}${unit} from talents)` : '')
+
+/** A rating with no cap: the percentage it adds, talents included. */
+function plainPercent(kind: RatingKind, keys: StatKey[], what: string, bonus?: BonusKey) {
   return (t: StatTotals, ctx: RatingContext): StatDetail | undefined => {
-    const v = ratingPercent(t, ctx, kind, keys)
-    if (v === undefined || v === 0) return undefined
-    return { text: `+${pct(v)}`, title: `${what}: +${pct(v)} from rating (${ctx.ratings![kind]} rating = 1%).` }
+    const rating = ratingPercent(t, ctx, kind, keys)
+    const extra = bonus ? (t.bonus[bonus] ?? 0) : 0
+    if (rating === undefined && !extra) return undefined
+    const v = (rating ?? 0) + extra
+    if (v === 0) return undefined
+    return {
+      text: `+${pct(v)}`,
+      title: `${what}: +${pct(v)} from gear and talents${fromTalents(extra)}${ctx.ratings?.[kind] ? `; ${ctx.ratings[kind]} rating = 1%` : ''}.`,
+    }
   }
 }
 
 /** Melee and ranged figures, or spell figures for casters. */
 function physicalOrSpell(
-  physical: { kind: RatingKind; keys: StatKey[] },
-  spell: { kind: RatingKind; keys: StatKey[] },
+  physical: { kind: RatingKind; keys: StatKey[]; bonus: BonusKey },
+  spell: { kind: RatingKind; keys: StatKey[]; bonus: BonusKey },
   what: string,
 ) {
   return (t: StatTotals, ctx: RatingContext): StatDetail | undefined => {
-    const melee = ratingPercent(t, ctx, physical.kind, physical.keys)
-    const cast = ratingPercent(t, ctx, spell.kind, spell.keys)
-    if (melee === undefined || cast === undefined) return undefined
-    const shown = ctx.caster ? cast : melee
+    const meleeRating = ratingPercent(t, ctx, physical.kind, physical.keys)
+    const castRating = ratingPercent(t, ctx, spell.kind, spell.keys)
+    const meleeBonus = t.bonus[physical.bonus] ?? 0
+    const castBonus = t.bonus[spell.bonus] ?? 0
+    if ((meleeRating === undefined || castRating === undefined) && !meleeBonus && !castBonus) return undefined
+    const melee = (meleeRating ?? 0) + meleeBonus
+    const cast = (castRating ?? 0) + castBonus
     if (melee === 0 && cast === 0) return undefined
     return {
-      text: `+${pct(shown)}`,
-      title: `${what} from rating: melee and ranged +${pct(melee)}, spells +${pct(cast)}.`,
+      text: `+${pct(ctx.caster ? cast : melee)}`,
+      title:
+        `${what} from gear and talents: melee and ranged +${pct(melee)}${fromTalents(meleeBonus)}, ` +
+        `spells +${pct(cast)}${fromTalents(castBonus)}.`,
     }
   }
 }
@@ -146,15 +163,16 @@ export const STAT_GROUPS: StatGroupDef[] = [
   {
     title: 'Physical',
     lines: [
+      { id: 'weaponDps', label: 'Weapon DPS', decimals: 1, total: (t) => t.weaponDps, item: (i) => dps(i) },
       fromKeys('attackPower', 'Attack Power', ['attackPower']),
       fromKeys('rangedAttackPower', 'Ranged Attack Power', ['rangedAttackPower']),
       fromKeys('expertise', 'Expertise', ['expertiseRating'], (t, ctx) => {
         const per = ctx.ratings?.expertise
         if (!per) return undefined
-        const points = (t.other.expertiseRating ?? 0) / per
+        const points = (t.other.expertiseRating ?? 0) / per + (t.bonus.expertise ?? 0)
         return {
           text: `${num(points)} / ${CAPS.expertise}`,
-          title: `${num(points)} expertise (${per} rating each). Each takes 0.25% off the chance to be dodged; ${CAPS.expertise} removes a level 63 boss's 6.5%.`,
+          title: `${num(points)} expertise (${per} rating each)${fromTalents(t.bonus.expertise, '')}. Each takes 0.25% off the chance to be dodged; ${CAPS.expertise} removes a level 63 boss's 6.5%.`,
           capped: points >= CAPS.expertise,
         }
       }),
@@ -170,17 +188,23 @@ export const STAT_GROUPS: StatGroupDef[] = [
     title: 'Ratings',
     lines: [
       fromKeys('hit', 'Hit', ['hitRating', 'hitMeleeRating', 'hitRangedRating', 'hitSpellRating'], (t, ctx) => {
-        const melee = ratingPercent(t, ctx, 'hitMelee', ['hitRating', 'hitMeleeRating'])
-        const ranged = ratingPercent(t, ctx, 'hitRanged', ['hitRating', 'hitRangedRating'])
-        const spell = ratingPercent(t, ctx, 'hitSpell', ['hitRating', 'hitSpellRating'])
-        if (melee === undefined || ranged === undefined || spell === undefined) return undefined
+        const meleeRating = ratingPercent(t, ctx, 'hitMelee', ['hitRating', 'hitMeleeRating'])
+        const rangedRating = ratingPercent(t, ctx, 'hitRanged', ['hitRating', 'hitRangedRating'])
+        const spellRating = ratingPercent(t, ctx, 'hitSpell', ['hitRating', 'hitSpellRating'])
+        if (meleeRating === undefined || rangedRating === undefined || spellRating === undefined) return undefined
+        const melee = meleeRating + (t.bonus.hitMelee ?? 0)
+        const ranged = rangedRating + (t.bonus.hitMelee ?? 0)
+        const spell = spellRating + (t.bonus.hitSpell ?? 0)
         const [shown, cap] = ctx.caster ? [spell, CAPS.hitSpell] : [melee, CAPS.hitMelee]
         return {
           text: `${num(shown)} / ${cap}%`,
           title:
             `Against a level 63 boss: melee ${pct(melee)} of ${CAPS.hitMelee}%, ranged ${pct(ranged)} of ${CAPS.hitMelee}%, ` +
             `spells ${pct(spell)} of ${CAPS.hitSpell}%. Melee and ranged attacks miss 8% and the first 1% of hit ` +
-            `doesn't count against bosses; spells hit at most 99%.`,
+            `doesn't count against bosses; spells hit at most 99%.` +
+            (t.bonus.hitMelee || t.bonus.hitSpell
+              ? ` Talents give melee and ranged +${pct(t.bonus.hitMelee ?? 0)}, spells +${pct(t.bonus.hitSpell ?? 0)}.`
+              : ''),
           capped: shown >= cap,
         }
       }),
@@ -189,8 +213,8 @@ export const STAT_GROUPS: StatGroupDef[] = [
         'Crit',
         ['critRating', 'critMeleeRating', 'critRangedRating', 'critSpellRating'],
         physicalOrSpell(
-          { kind: 'critMelee', keys: ['critRating', 'critMeleeRating'] },
-          { kind: 'critSpell', keys: ['critRating', 'critSpellRating'] },
+          { kind: 'critMelee', keys: ['critRating', 'critMeleeRating'], bonus: 'critMelee' },
+          { kind: 'critSpell', keys: ['critRating', 'critSpellRating'], bonus: 'critSpell' },
           'Critical strike chance',
         ),
       ),
@@ -199,8 +223,8 @@ export const STAT_GROUPS: StatGroupDef[] = [
         'Haste',
         ['hasteRating', 'hasteMeleeRating', 'hasteRangedRating', 'hasteSpellRating'],
         physicalOrSpell(
-          { kind: 'hasteMelee', keys: ['hasteRating', 'hasteMeleeRating'] },
-          { kind: 'hasteSpell', keys: ['hasteRating', 'hasteSpellRating'] },
+          { kind: 'hasteMelee', keys: ['hasteRating', 'hasteMeleeRating'], bonus: 'hasteMelee' },
+          { kind: 'hasteSpell', keys: ['hasteRating', 'hasteSpellRating'], bonus: 'hasteSpell' },
           'Haste',
         ),
       ),
@@ -250,18 +274,18 @@ export const STAT_GROUPS: StatGroupDef[] = [
       fromKeys('defense', 'Defense', ['defenseRating'], (t, ctx) => {
         const per = ctx.ratings?.defense
         if (!per) return undefined
-        const skill = CAPS.baseDefense + (t.other.defenseRating ?? 0) / per
+        const skill = CAPS.baseDefense + (t.other.defenseRating ?? 0) / per + (t.bonus.defense ?? 0)
         return {
           text: `${Math.floor(skill)} / ${CAPS.defense}`,
           title:
-            `Defense skill ${Math.floor(skill)} (${per} rating a point). A level 63 boss crits 5.6% at ${CAPS.baseDefense}, ` +
+            `Defense skill ${Math.floor(skill)} (${per} rating a point)${fromTalents(t.bonus.defense, '')}. A level 63 boss crits 5.6% at ${CAPS.baseDefense}, ` +
             `0.04% less for each point above it: ${CAPS.defense} makes you uncrittable. Resilience counts toward it too.`,
           capped: skill >= CAPS.defense,
         }
       }),
-      fromKeys('dodge', 'Dodge', ['dodgeRating'], plainPercent('dodge', ['dodgeRating'], 'Dodge chance')),
-      fromKeys('parry', 'Parry', ['parryRating'], plainPercent('parry', ['parryRating'], 'Parry chance')),
-      fromKeys('block', 'Block', ['blockRating'], plainPercent('block', ['blockRating'], 'Block chance')),
+      fromKeys('dodge', 'Dodge', ['dodgeRating'], plainPercent('dodge', ['dodgeRating'], 'Dodge chance', 'dodge')),
+      fromKeys('parry', 'Parry', ['parryRating'], plainPercent('parry', ['parryRating'], 'Parry chance', 'parry')),
+      fromKeys('block', 'Block', ['blockRating'], plainPercent('block', ['blockRating'], 'Block chance', 'block')),
       fromKeys('blockValue', 'Block Value', ['blockValue']),
     ],
   },
