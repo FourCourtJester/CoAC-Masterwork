@@ -3,6 +3,7 @@
  * shares one) and in the browser's storage (so the planner reopens on the last one).
  */
 import type { CharacterData, ClassInfo, Item, PrimaryStats, Proficiency, Resistance, StatKey } from '../data/schema.ts'
+import { parseWeights, serializeWeights, type Weights } from './statLines.ts'
 
 export interface GearSlot {
   key: string
@@ -51,11 +52,13 @@ export interface Build {
   specId?: number
   /** Item ID in each slot, by slot key. */
   gear: Record<string, number>
+  /** Stat weights for scoring items. */
+  weights?: Weights
 }
 
 export const EMPTY_BUILD: Build = { gear: {} }
 
-/** Reads a build from URL parameters: c (class), r (race), and one parameter per slot. */
+/** Reads a build from URL parameters: c (class), r (race), s (spec), w (weights), and one per slot. */
 export function parseBuild(params: URLSearchParams): Build {
   const id = (v: string | null) => {
     const n = Number(v)
@@ -69,7 +72,9 @@ export function parseBuild(params: URLSearchParams): Build {
   const classId = id(params.get('c'))
   const raceId = id(params.get('r'))
   const specId = id(params.get('s'))
+  const weights = parseWeights(params.get('w'))
   return {
+    ...(weights && { weights }),
     ...(classId !== undefined && { classId }),
     ...(raceId !== undefined && { raceId }),
     ...(specId !== undefined && { specId }),
@@ -86,6 +91,7 @@ export function serializeBuild(build: Build): URLSearchParams {
     const item = build.gear[slot.key]
     if (item !== undefined) p.set(slot.key, String(item))
   }
+  if (build.weights && Object.keys(build.weights).length) p.set('w', serializeWeights(build.weights))
   return p
 }
 

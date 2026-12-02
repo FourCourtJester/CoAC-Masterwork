@@ -2,12 +2,13 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { ARMOR_TYPES, ITEM_CLASS_ARMOR } from '../data/labels.ts'
 import { useItemData } from '../data/ItemDataContext.tsx'
 import { type Item, type Proficiency, STAT_LABELS, type StatKey } from '../data/schema.ts'
-import { ItemList } from '../browser/ItemList.tsx'
+import { type ItemScore, ItemList } from '../browser/ItemList.tsx'
 import { DEFAULT_QUERY, defaultDescending, dps, filterItems, type SortKey } from '../browser/query.ts'
 import { SOURCE_CATEGORIES, SOURCE_CATEGORY_LABELS, type SourceCategory, sourceCategory } from '../items/sourceCategory.ts'
 import type { SourceSummary } from '../items/sourceSummary.ts'
 import { Icon } from '../ui/icons.tsx'
 import { canUse, type GearSlot } from './build.ts'
+import { hasWeights, itemScore, type Weights } from './statLines.ts'
 
 interface Props {
   slot: GearSlot
@@ -16,6 +17,8 @@ interface Props {
   raceId?: number
   proficiency?: Proficiency
   equippedId?: number
+  /** The character's stat weights: with any, the list scores items and sorts by score. */
+  weights?: Weights
   sourceOf: (item: Item) => SourceSummary
   onPick: (item: Item | undefined) => void
   onClose: () => void
@@ -38,7 +41,7 @@ function inRange(value: number, range: Range): boolean {
  * searchable, filterable and sortable. Shown in the middle of the character sheet, in place of the
  * stats.
  */
-export function SlotPicker({ slot, items, classId, raceId, proficiency, equippedId, sourceOf, onPick, onClose }: Props) {
+export function SlotPicker({ slot, items, classId, raceId, proficiency, equippedId, weights, sourceOf, onPick, onClose }: Props) {
   const { mapsById, itemsById } = useItemData()
   const [search, setSearch] = useState('')
   const [armorType, setArmorType] = useState('')
@@ -47,8 +50,10 @@ export function SlotPicker({ slot, items, classId, raceId, proficiency, equipped
   const [itemLevel, setItemLevel] = useState<Range>(NO_RANGE)
   const [weaponDps, setWeaponDps] = useState<Range>(NO_RANGE)
   const [speed, setSpeed] = useState<Range>(NO_RANGE)
-  // Quality first, then item level: at the cap an epic of a lower item level beats a blue.
-  const [sort, setSort] = useState<SortKey>('tier')
+  const scoring = hasWeights(weights)
+  // By score when there are weights; else quality first, then item level: at the cap an epic of a
+  // lower item level beats a blue.
+  const [sort, setSort] = useState<SortKey>(scoring ? 'score' : 'tier')
   const [descending, setDescending] = useState(true)
   const weapons = slot.column === 'weapons'
 
@@ -83,6 +88,15 @@ export function SlotPicker({ slot, items, classId, raceId, proficiency, equipped
     }
   }, [fitting, categoryOf])
 
+  const scoreOf = useMemo(() => {
+    const cache = new Map<Item, number>()
+    return (i: Item) => {
+      let s = cache.get(i)
+      if (s === undefined) cache.set(i, (s = weights ? itemScore(i, weights) : 0))
+      return s
+    }
+  }, [weights])
+
   const results = useMemo(() => {
     const base = filterItems(
       fitting,
@@ -93,17 +107,26 @@ export function SlotPicker({ slot, items, classId, raceId, proficiency, equipped
         stats,
         ...(itemLevel.min !== '' && { minItemLevel: Number(itemLevel.min) }),
         ...(itemLevel.max !== '' && { maxItemLevel: Number(itemLevel.max) }),
-        sort,
-        descending,
+        // Score sorts below, from the tier order (so equal scores keep it).
+        sort: sort === 'score' ? 'tier' : sort,
+        descending: sort === 'score' ? true : descending,
       },
       { sourceLabel: (i) => sourceOf(i).label },
     )
+    if (sort === 'score') base.sort((a, b) => (descending ? scoreOf(b) - scoreOf(a) : scoreOf(a) - scoreOf(b)))
     return base.filter(
       (i) =>
         (!category || categoryOf(i) === category) &&
         (!weapons || (inRange(dps(i), weaponDps) && inRange((i.delay ?? 0) / 1000, speed))),
     )
-  }, [fitting, search, armorType, stats, itemLevel, category, weaponDps, speed, weapons, sort, descending, sourceOf, categoryOf])
+  }, [fitting, search, armorType, stats, itemLevel, category, weaponDps, speed, weapons, sort, descending, sourceOf, categoryOf, scoreOf])
+
+  const equipped = equippedId !== undefined ? itemsById.get(equippedId) : undefined
+  const score = useMemo(() => {
+    if (!scoring) return undefined
+    const base = equipped ? scoreOf(equipped) : undefined
+    return (i: Item): ItemScore => ({ value: scoreOf(i), ...(base !== undefined && { delta: scoreOf(i) - base }) })
+  }, [scoring, equipped, scoreOf])
 
   const filtered =
     search || armorType || category || stats.length || [itemLevel, weaponDps, speed].some((r) => r.min || r.max)
@@ -236,6 +259,7 @@ export function SlotPicker({ slot, items, classId, raceId, proficiency, equipped
         }}
         showStats={false}
         externalLinks
+        score={score}
       />
     </section>
   )

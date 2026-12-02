@@ -33,7 +33,7 @@ import {
 } from './characters.ts'
 import { SlotPicker } from './SlotPicker.tsx'
 import { PanelVideo } from './PanelVideo.tsx'
-import { StatSummary } from './StatSummary.tsx'
+import { type StatView, StatSummary } from './StatSummary.tsx'
 import { Icon } from '../ui/icons.tsx'
 
 type Dialog = { mode: 'create' } | { mode: 'edit' } | { mode: 'shared'; build: Build }
@@ -53,6 +53,7 @@ export function Planner() {
   const [roster, setRosterState] = useState<Roster>(loadRoster)
   const [dialog, setDialog] = useState<Dialog>()
   const [picking, setPicking] = useState<GearSlot>()
+  const [statView, setStatView] = useState<StatView>('stats')
   const [copied, setCopied] = useState(false)
 
   const setRoster = (next: Roster) => {
@@ -118,8 +119,15 @@ export function Planner() {
       // A new class or race may not allow the gear: keep it anyway, the slots show what's equipped.
       setRoster(upsertCharacter(roster, { ...active, ...draft, specId: draft.specId }))
     } else {
-      const gear = creator.mode === 'shared' ? creator.build.gear : {}
-      setRoster(upsertCharacter(roster, { id: newCharacterId(), ...draft, gear }))
+      const sharedBuild = creator.mode === 'shared' ? creator.build : undefined
+      setRoster(
+        upsertCharacter(roster, {
+          id: newCharacterId(),
+          ...draft,
+          gear: sharedBuild?.gear ?? {},
+          ...(sharedBuild?.weights && { weights: sharedBuild.weights }),
+        }),
+      )
       if (creator.mode === 'shared') clearShared()
     }
     setDialog(undefined)
@@ -246,12 +254,24 @@ export function Planner() {
                   raceId={active.raceId}
                   proficiency={cls?.proficiency}
                   equippedId={active.gear[picking.key]}
+                  weights={active.weights}
                   sourceOf={sourceOf}
                   onPick={(item) => equipItem(picking, item)}
                   onClose={() => setPicking(undefined)}
                 />
               ) : (
-                <StatSummary totals={totals} power={cls?.power} />
+                <StatSummary
+                  key={active.id}
+                  totals={totals}
+                  power={cls?.power}
+                  view={statView}
+                  onView={setStatView}
+                  weights={active.weights ?? {}}
+                  onWeights={(weights) => {
+                    const { weights: _old, ...rest } = active
+                    setRoster(upsertCharacter(roster, Object.keys(weights).length ? { ...rest, weights } : rest))
+                  }}
+                />
               )}
             </div>
             <div className="sheet-weapons">

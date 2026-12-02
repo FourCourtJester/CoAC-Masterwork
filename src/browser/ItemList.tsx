@@ -34,8 +34,18 @@ const COLUMNS: { key?: SortKey; label: string; className: string }[] = [
   { key: 'name', label: 'Name', className: 'col-name' },
   { key: 'source', label: 'Source', className: 'col-source' },
   { label: 'Cost', className: 'col-cost' },
+  { key: 'score', label: 'Score', className: 'col-score' },
   { key: 'itemLevel', label: 'Item level', className: 'col-ilvl' },
 ]
+
+/** An item's score from the planner's stat weights, and how it compares with the equipped item. */
+export interface ItemScore {
+  value: number
+  /** Score minus the equipped item's; absent when the slot is empty. */
+  delta?: number
+}
+
+const fmtScore = (n: number) => (Math.round(n * 10) / 10).toLocaleString(undefined, { maximumFractionDigits: 1 })
 
 interface Props {
   items: Item[]
@@ -50,6 +60,8 @@ interface Props {
   showStats?: boolean
   /** Adds a link to each item's page on coa-core.cc at the end of its row. */
   externalLinks?: boolean
+  /** Adds a Score column (the planner's slot picker, when the character has stat weights). */
+  score?: (item: Item) => ItemScore
 }
 
 /**
@@ -66,6 +78,7 @@ export function ItemList({
   onSort,
   showStats = true,
   externalLinks = false,
+  score,
 }: Props) {
   const scroller = useRef<HTMLDivElement>(null)
   const [scrollTop, setScrollTop] = useState(0)
@@ -93,10 +106,12 @@ export function ItemList({
   const last = Math.min(items.length, Math.ceil((scrollTop + height) / rowHeight) + OVERSCAN)
 
   return (
-    <div className={`item-list-wrap${showStats ? '' : ' item-list-no-stats'}${externalLinks ? ' item-list-links' : ''}`}>
+    <div
+      className={`item-list-wrap${showStats ? '' : ' item-list-no-stats'}${externalLinks ? ' item-list-links' : ''}${score ? ' item-list-scored' : ''}`}
+    >
       <div className="item-list-header" role="toolbar" aria-label="Sort items">
         <span className="col-icon" aria-hidden="true" />
-        {COLUMNS.map((c) => {
+        {COLUMNS.filter((c) => score || c.key !== 'score').map((c) => {
           if (!c.key) {
             return (
               <span key={c.label} className={`sort-button ${c.className}`}>
@@ -160,6 +175,7 @@ export function ItemList({
                 </span>
                 <span className={`item-row-name q${item.quality}`}>{item.name}</span>
                 <span className="item-row-source">{source.label}</span>
+                {score && <ScoreCell score={score(item)} />}
                 <span className="item-row-ilvl" title="Item level">
                   {item.itemLevel}
                 </span>
@@ -197,5 +213,21 @@ export function ItemList({
         </div>
       </div>
     </div>
+  )
+}
+
+function ScoreCell({ score }: { score: ItemScore }) {
+  const { value, delta } = score
+  const change = delta === undefined || Math.abs(delta) < 0.05 ? undefined : delta
+  return (
+    <span className="item-row-score" title="Score from your stat weights">
+      <span className="score-value">{fmtScore(value)}</span>
+      {change !== undefined && (
+        <span className={`score-delta ${change > 0 ? 'up' : 'down'}`} title="Compared with what's equipped">
+          {change > 0 ? '+' : '−'}
+          {fmtScore(Math.abs(change))}
+        </span>
+      )}
+    </span>
   )
 }
