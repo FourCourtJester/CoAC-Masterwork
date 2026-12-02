@@ -118,23 +118,54 @@ button {
 }
 
 .app-crest {
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   object-fit: contain;
 }
 
+/* Help, beside the crest and GitHub. */
+.app-help {
+  display: flex;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.app-help:hover {
+  color: var(--text);
+}
+
+.modal.help {
+  width: min(760px, 100%);
+}
+
+.modal.help section h3 {
+  margin: 0 0 6px;
+  font-size: 1em;
+  color: var(--accent);
+}
+
+.modal.help ul {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.modal.help strong {
+  color: var(--text);
+}
+
+/* CoAC's crest, beside the GitHub icon: a link to coa-core.cc. */
 .app-site {
   display: flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--muted);
-  font-size: 0.85em;
-  font-weight: 600;
-  text-decoration: none;
+  opacity: 0.85;
 }
 
 .app-site:hover {
-  color: var(--text);
+  opacity: 1;
 }
 
 .app-nav {

@@ -5,16 +5,18 @@ import { HoverTooltipProvider } from './items/HoverTooltip.tsx'
 import { ItemDetail } from './items/ItemDetail.tsx'
 import { Planner } from './planner/Planner.tsx'
 import { COAC_CREST, COAC_SITE } from './data/links.ts'
+import { useState } from 'react'
+import { HelpDialog } from './ui/HelpDialog.tsx'
 import { Icon } from './ui/icons.tsx'
 
 function Layout() {
   const state = useItemDataState()
   const info = state.status === 'ready' ? state.data.file : undefined
+  const [help, setHelp] = useState(false)
   return (
     <div className="app">
       <header className="app-header">
         <Link to="/" className="app-title">
-          <img className="app-crest" src={COAC_CREST} alt="" onError={(e) => (e.currentTarget.style.display = 'none')} />
           CoAC Gear Planner
         </Link>
         <nav className="app-nav" aria-label="Pages">
@@ -29,9 +31,18 @@ function Layout() {
               Phase {info.phase} · server {info.source.serverCommit?.slice(0, 7) ?? info.source.sourceRevision.slice(0, 7)}
             </span>
           )}
-          <a className="app-site" href={COAC_SITE} target="_blank" rel="noopener noreferrer" title="Conquest of AzerothCore's official site">
-            coa-core.cc
-            <Icon name="external" size={14} />
+          <button type="button" className="app-help" aria-label="How to use the planner" title="How to use the planner" onClick={() => setHelp(true)}>
+            <Icon name="question" size={20} />
+          </button>
+          <a
+            className="app-site"
+            href={COAC_SITE}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Conquest of AzerothCore's site, coa-core.cc"
+            title="Conquest of AzerothCore (coa-core.cc)"
+          >
+            <img className="app-crest" src={COAC_CREST} alt="" onError={(e) => (e.currentTarget.style.display = 'none')} />
           </a>
           <a
             className="app-github"
@@ -45,6 +56,7 @@ function Layout() {
           </a>
         </div>
       </header>
+      {help && <HelpDialog onClose={() => setHelp(false)} />}
       <main className="app-main">
         <RequireItemData>
           <HoverTooltipProvider>

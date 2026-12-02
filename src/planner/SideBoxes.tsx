@@ -1,6 +1,7 @@
-import { useEffect, useId, useState } from 'react'
+import { useState } from 'react'
 import { CHANGELOG } from '../changelog.ts'
 import { ISSUES_URL, SUPPORT_LINKS } from '../data/links.ts'
+import { Dialog } from '../ui/Dialog.tsx'
 import { Icon } from '../ui/icons.tsx'
 
 const formatDate = (date: string) =>
@@ -56,34 +57,20 @@ export function SideBoxes() {
 }
 
 function ChangelogDialog({ onClose }: { onClose: () => void }) {
-  const titleId = useId()
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [onClose])
   return (
-    <div className="modal-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal changelog" role="dialog" aria-modal="true" aria-labelledby={titleId}>
-        <header className="modal-head">
-          <h2 id={titleId}>Changelog</h2>
-          <button type="button" className="close" aria-label="Close" onClick={onClose} autoFocus>
-            ×
-          </button>
-        </header>
-        {CHANGELOG.map((entry) => (
-          <section key={entry.date + entry.headline} className="changelog-entry">
-            <h3>
-              {entry.headline} <span className="side-box-date">· {formatDate(entry.date)}</span>
-            </h3>
-            <ul>
-              {entry.changes.map((c) => (
-                <li key={c}>{c}</li>
-              ))}
-            </ul>
-          </section>
-        ))}
-      </div>
-    </div>
+    <Dialog title="Changelog" className="changelog" onClose={onClose}>
+      {CHANGELOG.map((entry) => (
+        <section key={entry.date + entry.headline} className="changelog-entry">
+          <h3>
+            {entry.headline} <span className="side-box-date">· {formatDate(entry.date)}</span>
+          </h3>
+          <ul>
+            {entry.changes.map((c) => (
+              <li key={c}>{c}</li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </Dialog>
   )
 }
