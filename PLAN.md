@@ -130,6 +130,10 @@ Preset stat weights per spec are out of scope: weights are the player's own.
   client) now writes the game's texts to `reports/client-tooltips.md`: the global strings
   (`CR_HIT_MELEE_TOOLTIP` and the like) and CoAC's own lines about hit and caps. Hit is done from
   the in-game screenshots; template the rest from that report, keeping the server's numbers.
+  The first run found the 3.3.5 strings (`CR_*_TOOLTIP`, `DEFAULT_STAT*_TOOLTIP`, `RESILIENCE_TOOLTIP`,
+  `MANA_REGEN_TOOLTIP`...) but not CoAC's "required to never miss a raid boss" lines: the client
+  has a "-- Hit Caps" block in `Interface\FrameXML\Constants.lua`, which the next client run
+  keeps in full (20 lines after it). The sentence itself may be built in code or live outside Lua.
 - Factor base values and stat conversions into the totals, as the server does
   (`StatSystem.cpp`, `ClassicPlusStats.h`): Strength and Agility to attack power, Agility to melee
   and ranged crit (`ClassInfo.crit.melee`, already extracted) and dodge, Intellect to spell crit
