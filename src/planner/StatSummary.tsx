@@ -74,8 +74,11 @@ export function StatSummary({
         )}
         {view === 'talents' && (
           <>
-            <span className="stat-summary-hint" title="Tick the talents your character has; the Stats view counts them.">
-              Tick the talents you have; Stats counts them.
+            <span
+              className="stat-summary-hint"
+              title="Your class's talents that affect stats. Tick the ones your character has; the Stats view counts them."
+            >
+              Your class&apos;s talents that affect stats. Tick the ones you have.
             </span>
             {Object.keys(talentChoices).length > 0 && (
               <button type="button" className="link-button" onClick={() => onTalentChoices({})}>
