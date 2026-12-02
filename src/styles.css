@@ -856,19 +856,53 @@ button {
 }
 
 .slot-picker-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
   padding: 12px 16px 0;
 }
 
-.slot-picker-filters input[type='search'] {
+/* The item filters, shared by the slot picker and the item browser: rows of controls that wrap,
+   the search on a line of its own, then the weapons' ranges and the chosen stats as tags. */
+.item-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.item-filters-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.item-filters-row input[type='search'] {
   flex: 1 1 100%;
 }
 
-.slot-picker-filters select {
+.item-filters-row select {
   width: auto;
   flex: 0 1 auto;
+}
+
+.item-filters .filter-tags {
+  padding-top: 2px;
+}
+
+/* In the browser's side panel the controls stack, each the panel's width. */
+.item-filters-browser .item-filters-row {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.item-filters-browser .item-filters-row select {
+  width: 100%;
+}
+
+.item-filters-browser .range-input {
+  display: flex;
+}
+
+.item-filters-browser .range-input input {
+  flex: 1;
+  width: 0;
 }
 
 /* A labelled min-max pair, inline with the other filters. */
@@ -902,16 +936,7 @@ button {
   color: var(--muted);
 }
 
-/* Weapons' ranges, on a row of their own. */
-.slot-picker-ranges {
-  padding-top: 8px;
-}
-
-/* The chosen stats as tags, then the count with Clear filters at the far end. */
-.slot-picker-tags {
-  padding: 10px 16px 0;
-}
-
+/* The count, with Clear filters at the far end. */
 .slot-picker-count {
   display: flex;
   align-items: center;
@@ -1286,73 +1311,8 @@ button {
   padding: 16px;
 }
 
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.field > span,
-.filters legend {
-  font-size: 0.8em;
-  font-weight: 600;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  padding: 0;
-  margin-bottom: 4px;
-}
-
-.field-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-fieldset.field-row > legend {
-  grid-column: 1 / -1;
-}
-
-.checks {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px 8px;
-}
-
-.check {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 28px;
-}
-
-.check input {
-  width: auto;
-  min-height: 0;
-}
-
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 0 0 6px;
-  padding: 0;
-  list-style: none;
-}
-
-.chip {
-  padding: 4px 10px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--surface-2);
-  font-size: 0.85em;
+.filters > .link-button {
+  align-self: flex-start;
 }
 
 .button-secondary {

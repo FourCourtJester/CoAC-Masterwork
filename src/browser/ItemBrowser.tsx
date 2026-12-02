@@ -1,14 +1,23 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useSearchParams } from 'react-router'
 import { useItemData } from '../data/ItemDataContext.tsx'
-import type { StatKey } from '../data/schema.ts'
 import { ItemDetail } from '../items/ItemDetail.tsx'
-import { FilterPanel } from './FilterPanel.tsx'
+import { ItemFilters, filterOptions } from './ItemFilters.tsx'
 import { ItemList } from './ItemList.tsx'
+import { type SourceCategory, sourceCategory } from '../items/sourceCategory.ts'
 import { sourceSummary, type SourceSummary } from '../items/sourceSummary.ts'
-import { WEAPON_TYPES } from '../data/labels.ts'
+import { SLOTS, WEAPON_TYPES } from '../data/labels.ts'
 import type { Item } from '../data/schema.ts'
-import { defaultDescending, filterItems, parseQuery, serializeQuery, type ItemQuery, type SortKey } from './query.ts'
+import {
+  clearFilters,
+  defaultDescending,
+  filterItems,
+  hasFilters,
+  parseQuery,
+  serializeQuery,
+  type ItemQuery,
+  type SortKey,
+} from './query.ts'
 
 // On narrow screens the filters start collapsed so the results are visible.
 const startCollapsed = typeof window !== 'undefined' && window.matchMedia('(max-width: 900px)').matches
@@ -33,34 +42,36 @@ export function ItemBrowser() {
       return s
     }
   }, [mapsById])
+  const categoryOf = useMemo(() => {
+    const cache = new Map<Item, SourceCategory>()
+    return (i: Item) => {
+      let c = cache.get(i)
+      if (!c) cache.set(i, (c = sourceCategory(i, mapsById).category))
+      return c
+    }
+  }, [mapsById])
   const results = useMemo(
     () =>
       filterItems(items, query, {
         sourceLabel: (i) => sourceOf(i).label,
         mapType: (m) => mapsById.get(m)?.type,
+        category: categoryOf,
       }),
-    [items, query, sourceOf, mapsById],
+    [items, query, sourceOf, mapsById, categoryOf],
   )
-  const weaponTypes = useMemo(
-    () =>
-      new Set(
-        WEAPON_TYPES.filter((t) => items.some((i) => t.matches.some(([c, sc]) => i.class === c && i.subclass === sc))).map(
-          (t) => t.key,
-        ),
+  // Offer only the choices the chosen slot's items have, as the slot picker does.
+  const options = useMemo(() => {
+    const types = query.slot ? new Set(SLOTS.find((s) => s.key === query.slot)?.inventoryTypes) : undefined
+    const inSlot = types ? items.filter((i) => types.has(i.inventoryType)) : items
+    const weaponTypes = new Set(
+      WEAPON_TYPES.filter((t) => inSlot.some((i) => t.matches.some(([c, sc]) => i.class === c && i.subclass === sc))).map(
+        (t) => t.key,
       ),
-    [items],
-  )
-  const availableStats = useMemo(() => {
-    const counts = new Map<StatKey, number>()
-    for (const item of items) for (const k of Object.keys(item.stats) as StatKey[]) counts.set(k, (counts.get(k) ?? 0) + 1)
-    return [...counts].sort((a, b) => b[1] - a[1]).map(([k]) => k)
-  }, [items])
-
-  const tags = useMemo(() => {
-    const counts = new Map<string, number>()
-    for (const item of items) if (item.tag) counts.set(item.tag.text, (counts.get(item.tag.text) ?? 0) + 1)
-    return [...counts].sort((a, b) => b[1] - a[1]).map(([t]) => t)
-  }, [items])
+    )
+    return { ...filterOptions(inSlot, categoryOf), weaponTypes, maps: file.maps }
+  }, [items, query.slot, categoryOf, file.maps])
+  // Weapon ranges when the slot or type is a weapon.
+  const weapons = SLOTS.find((s) => s.key === query.slot)?.group === 'weapon' || !!query.weaponType
 
   /** `item` defaults to the open item; null closes it. */
   const update = (next: ItemQuery, item: number | null | undefined = selectedId) => {
@@ -99,7 +110,14 @@ export function ItemBrowser() {
       <aside className="browser-filters">
         <details open={!startCollapsed} className="filters-toggle">
           <summary>Filters</summary>
-          <FilterPanel query={query} maps={file.maps} availableStats={availableStats} tags={tags} weaponTypes={weaponTypes} onChange={(q) => update(q)} />
+          <form className="filters" onSubmit={(e) => e.preventDefault()} role="search">
+            <ItemFilters query={query} onChange={(q) => update(q)} options={options} weapons={weapons} browser />
+            {hasFilters(query) && (
+              <button type="button" className="link-button" onClick={() => update(clearFilters(query))}>
+                Clear filters
+              </button>
+            )}
+          </form>
         </details>
       </aside>
       <section className="browser-results" aria-label="Results">
@@ -111,15 +129,13 @@ export function ItemBrowser() {
           selectedId={selectedId}
           onSelect={(item) => update(query, item.id)}
           sourceOf={sourceOf}
-          sort={query.sort}
+          // The Item level column sorts by tier (quality, then item level).
+          sort={query.sort === 'tier' ? 'itemLevel' : query.sort}
           descending={query.descending}
-          onSort={(key: SortKey) =>
-            update({
-              ...query,
-              sort: key,
-              descending: key === query.sort ? !query.descending : defaultDescending(key),
-            })
-          }
+          onSort={(clicked: SortKey) => {
+            const key = clicked === 'itemLevel' ? 'tier' : clicked
+            update({ ...query, sort: key, descending: key === query.sort ? !query.descending : defaultDescending(key) })
+          }}
         />
       </section>
       {selected && (
