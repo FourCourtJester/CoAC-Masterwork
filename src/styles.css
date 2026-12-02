@@ -774,6 +774,11 @@ button {
   opacity: 1;
 }
 
+/* Inputs have borders of their own: their rows sit closer, so Stat weights fits wherever Stats does. */
+.weighting .stat-group dl {
+  row-gap: 1px;
+}
+
 /* Unweighted inputs stay findable: quieter than a weighted one, clearer than a zero stat. */
 .weighting .stat-group .stat-zero dd {
   opacity: 0.75;
