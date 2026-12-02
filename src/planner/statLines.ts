@@ -40,6 +40,8 @@ export interface StatDetail {
   title: string
   /** At or past the cap. */
   capped?: boolean
+  /** A worked-out stat that comes to nothing: dimmed like a zero. */
+  zero?: boolean
 }
 
 /**
@@ -187,6 +189,38 @@ const SPELL_CRIT_LINE: StatLine = {
   },
 }
 
+/**
+ * Spell hit against a level 63 boss: hit rating and talents toward 16% (spells hit at most 99%,
+ * from 83%).
+ */
+const SPELL_HIT_LINE: StatLine = {
+  id: 'spellHit',
+  label: 'Spell Hit',
+  derived: true,
+  total: () => 0,
+  item: () => 0,
+  detail: (t, ctx) => {
+    const rating = ratingPercent(t, ctx, 'hitSpell', ['hitRating', 'hitSpellRating'])
+    if (rating === undefined) return undefined
+    const talents = t.bonus.hitSpell ?? 0
+    const total = rating + talents
+    const ratingTotal = (t.other.hitRating ?? 0) + (t.other.hitSpellRating ?? 0)
+    const parts = [
+      ratingTotal && `Hit rating: +${pct(rating)} (${ratingTotal} rating; ${ctx.ratings?.hitSpell} = 1%)`,
+      talents && `Talents: +${pct(talents)}`,
+    ].filter(Boolean)
+    return {
+      text: `${num(total)} / ${CAPS.hitSpell}%`,
+      title:
+        `Spell hit against a level 63 boss: ${pct(total)} of ${CAPS.hitSpell}%\n` +
+        parts.map((p) => `${p}\n`).join('') +
+        `Spells hit a level 63 boss 83% of the time, and at most 99%.`,
+      capped: total >= CAPS.hitSpell,
+      ...(total === 0 && { zero: true }),
+    }
+  },
+}
+
 /** The mana line; the stats view shows the class's power type in its place when it has no mana. */
 export const MANA_LINE: StatLine = { id: 'mana', label: 'Mana', total: (t) => t.mana, item: (i) => i.stats.mana ?? 0 }
 
@@ -221,6 +255,7 @@ export const STAT_GROUPS: StatGroupDef[] = [
     title: 'Spell',
     lines: [
       fromKeys('spellPower', 'Spell Power', ['spellPower', 'spellDamage']),
+      SPELL_HIT_LINE,
       SPELL_CRIT_LINE,
       fromKeys('spellPenetration', 'Spell Penetration', ['spellPenetration']),
     ],
@@ -229,24 +264,20 @@ export const STAT_GROUPS: StatGroupDef[] = [
     title: 'Ratings',
     lines: [
       fromKeys('hit', 'Hit', ['hitRating', 'hitMeleeRating', 'hitRangedRating', 'hitSpellRating'], (t, ctx) => {
+        // Melee and ranged attacks; spells have their own line in the Spell panel.
         const meleeRating = ratingPercent(t, ctx, 'hitMelee', ['hitRating', 'hitMeleeRating'])
         const rangedRating = ratingPercent(t, ctx, 'hitRanged', ['hitRating', 'hitRangedRating'])
-        const spellRating = ratingPercent(t, ctx, 'hitSpell', ['hitRating', 'hitSpellRating'])
-        if (meleeRating === undefined || rangedRating === undefined || spellRating === undefined) return undefined
-        const melee = meleeRating + (t.bonus.hitMelee ?? 0)
-        const ranged = rangedRating + (t.bonus.hitMelee ?? 0)
-        const spell = spellRating + (t.bonus.hitSpell ?? 0)
-        const [shown, cap] = ctx.caster ? [spell, CAPS.hitSpell] : [melee, CAPS.hitMelee]
+        if (meleeRating === undefined || rangedRating === undefined) return undefined
+        const talents = t.bonus.hitMelee ?? 0
+        const melee = meleeRating + talents
+        const ranged = rangedRating + talents
         return {
-          text: `${num(shown)} / ${cap}%`,
+          text: `${num(melee)} / ${CAPS.hitMelee}%`,
           title:
             `Hit against a level 63 boss\nMelee: ${pct(melee)} of ${CAPS.hitMelee}%\nRanged: ${pct(ranged)} of ${CAPS.hitMelee}%\n` +
-            `Spells: ${pct(spell)} of ${CAPS.hitSpell}%\n` +
-            (t.bonus.hitMelee || t.bonus.hitSpell
-              ? `Talents give melee and ranged +${pct(t.bonus.hitMelee ?? 0)}, spells +${pct(t.bonus.hitSpell ?? 0)}.\n`
-              : '') +
-            `Melee and ranged attacks miss 8% and the first 1% of hit doesn't count against bosses; spells hit at most 99%.`,
-          capped: shown >= cap,
+            (talents ? `Talents: +${pct(talents)}\n` : '') +
+            `Attacks miss 8% and the first 1% of hit doesn't count against bosses. Spell hit is in the Spell panel.`,
+          capped: melee >= CAPS.hitMelee,
         }
       }),
       fromKeys(

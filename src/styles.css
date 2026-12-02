@@ -844,7 +844,8 @@ button {
   font-weight: 500;
 }
 
-.stat-detail.capped {
+.stat-detail.capped,
+.stat-value-capped {
   color: #4ade80;
 }
 

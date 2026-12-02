@@ -102,7 +102,7 @@ export function StatSummary({
             l === MANA_LINE && totals.mana <= 0 ? (power !== undefined ? (POWER_NAMES[power] ?? '') : '') : l,
           )
           const empty = lines.every(
-            (l) => typeof l !== 'string' && l.total(totals) === 0 && !(l.derived && l.detail?.(totals, ratingContext)),
+            (l) => typeof l !== 'string' && l.total(totals) === 0 && !(l.derived && !(l.detail?.(totals, ratingContext)?.zero ?? true)),
           )
           return (
             <div key={g.title} className={`stat-group${empty && !weighting ? ' stat-group-empty' : ''}`}>
@@ -146,10 +146,10 @@ function StatRow({ line, totals, ratingContext }: { line: StatLine; totals: Stat
   const detail = line.detail?.(totals, ratingContext)
   if (line.derived) {
     return (
-      <div className={`stat-row${detail ? '' : ' stat-zero'}`} data-tip={detail?.title}>
+      <div className={`stat-row${detail && !detail.zero ? '' : ' stat-zero'}`} data-tip={detail?.title}>
         <dt>{line.label}</dt>
         <dd>
-          <span>{detail?.text ?? '–'}</span>
+          <span className={detail?.capped ? 'stat-value-capped' : undefined}>{detail?.text ?? '–'}</span>
         </dd>
       </div>
     )

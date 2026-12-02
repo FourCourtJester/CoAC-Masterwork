@@ -47,11 +47,14 @@ describe('rating details', () => {
     ({ primary: {}, health: 0, mana: 0, armor: 0, resistances: {}, other, bonus: {}, weaponDps: 0 }) as unknown as StatTotals
   const line = (id: string) => STAT_GROUPS.flatMap((g) => g.lines).find((l) => l.id === id)!
 
-  it('shows hit against the boss cap: melee for melee specs, spells for casters', () => {
+  it('shows melee hit against the boss cap for everyone, and spell hit in its own line', () => {
     const t = totals({ hitRating: 45, hitSpellRating: 0 })
     expect(line('hit').detail!(t, { ratings, caster: false })).toMatchObject({ text: '4.5 / 9%', capped: false })
-    expect(line('hit').detail!(t, { ratings, caster: true })).toMatchObject({ text: '5.6 / 16%' })
+    expect(line('hit').detail!(t, { ratings, caster: true })).toMatchObject({ text: '4.5 / 9%' })
     expect(line('hit').detail!(totals({ hitRating: 90 }), { ratings, caster: false })?.capped).toBe(true)
+    expect(line('spellHit').detail!(t, { ratings, caster: false })).toMatchObject({ text: '5.6 / 16%', capped: false })
+    expect(line('spellHit').detail!(totals({ hitRating: 128 }), { ratings, caster: true })?.capped).toBe(true)
+    expect(line('spellHit').detail!(totals({}), { ratings, caster: true })).toMatchObject({ text: '0 / 16%', zero: true })
   })
 
   it('counts expertise and defense in points toward their caps', () => {
