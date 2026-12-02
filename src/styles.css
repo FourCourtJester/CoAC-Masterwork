@@ -377,7 +377,7 @@ button {
 :root {
   /* One gear slot and the gap between slots: the middle panel is seven slots tall, so the
      weapons line up with the eighth slot on the right. */
-  --slot-height: 76px;
+  --slot-max: 80px;
   --slot-gap: 6px;
 }
 
@@ -452,28 +452,34 @@ button {
   gap: var(--slot-gap);
 }
 
-/* Wide screens: every slot the same height, and the panel exactly seven of them. */
+/* Wide screens: the sheet fills the window and every slot is an eighth of its height (within
+   limits), so the right column's eight slots fit without scrolling; the panel is exactly seven
+   slots and the weapons line up with the eighth. Percentages are of the column's height. */
 @media (min-width: 1201px) {
-  .planner {
-    height: auto;
-    min-height: calc(100vh - var(--header-height));
-  }
-
+  /* One row the sheet's full height, so the columns' heights are known. */
   .sheet {
-    flex: none;
-    align-items: start;
+    grid-template-rows: minmax(0, 1fr);
   }
 
-  .gear-slot {
+  .sheet-col .gear-slot,
+  .sheet-weapons {
+    flex: none;
+    height: clamp(56px, calc((100% - 7 * var(--slot-gap)) / 8), var(--slot-max));
+  }
+
+  .sheet .gear-slot {
     box-sizing: border-box;
-    height: var(--slot-height);
     min-height: 0;
     overflow: hidden;
   }
 
+  .sheet-weapons .gear-slot {
+    height: 100%;
+  }
+
   .sheet-panel {
     flex: none;
-    height: calc(7 * var(--slot-height) + 6 * var(--slot-gap));
+    height: calc(7 * clamp(56px, calc((100% - 7 * var(--slot-gap)) / 8), var(--slot-max)) + 6 * var(--slot-gap));
   }
 }
 
