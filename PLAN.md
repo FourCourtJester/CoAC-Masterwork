@@ -130,6 +130,11 @@ Preset stat weights per spec are out of scope: weights are the player's own.
   client) now writes the game's texts to `reports/client-tooltips.md`: the global strings
   (`CR_HIT_MELEE_TOOLTIP` and the like) and CoAC's own lines about hit and caps. Hit is done from
   the in-game screenshots; template the rest from that report, keeping the server's numbers.
+- Factor base values and stat conversions into the totals, as the server does
+  (`StatSystem.cpp`, `ClassicPlusStats.h`): Strength and Agility to attack power, Agility to melee
+  and ranged crit (`ClassInfo.crit.melee`, already extracted) and dodge, Intellect to spell crit
+  (done) and mana, Spirit to regen, Stamina to health, plus each class's base crit, dodge, parry and
+  block. Show each part in the stat's tooltip.
 - Visual pass on the site's tooltips (`data-tip`, `src/ui/TipLayer.tsx`): they're plain text for
   now. Lay out the stat breakdowns (hit, spell crit, caps) as label/value rows, highlight what
   matters, and keep the short ones (buttons, links) as they are.
