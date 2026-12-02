@@ -144,7 +144,7 @@ export function CharacterCreator({ classes, races, initial, title, submitLabel, 
                   className={`choice${faction}`}
                   aria-pressed={raceId === r.id}
                   disabled={!allowed}
-                  title={allowed ? r.name : `${r.name} can't be a ${cls?.name}`}
+                  data-tip={allowed ? r.name : `${r.name} can't be a ${cls?.name}`}
                   onClick={() => setRaceId(r.id)}
                 >
                   <ItemIcon icon={r.icon} size="medium" />

@@ -8,6 +8,7 @@ import { COAC_CREST, COAC_SITE } from './data/links.ts'
 import { useState } from 'react'
 import { HelpDialog } from './ui/HelpDialog.tsx'
 import { Icon } from './ui/icons.tsx'
+import { TipLayer } from './ui/TipLayer.tsx'
 
 function Layout() {
   const state = useItemDataState()
@@ -27,11 +28,11 @@ function Layout() {
         </nav>
         <div className="app-header-end">
           {info && (
-            <span className="app-data" title={`Data version ${info.dataVersion}`}>
+            <span className="app-data" data-tip={`Data version ${info.dataVersion}`}>
               Phase {info.phase} · server {info.source.serverCommit?.slice(0, 7) ?? info.source.sourceRevision.slice(0, 7)}
             </span>
           )}
-          <button type="button" className="app-help" aria-label="How to use the planner" title="How to use the planner" onClick={() => setHelp(true)}>
+          <button type="button" className="app-help" aria-label="How to use the planner" data-tip="How to use the planner" onClick={() => setHelp(true)}>
             <Icon name="question" size={20} />
           </button>
           <a
@@ -40,7 +41,7 @@ function Layout() {
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Conquest of AzerothCore's site, coa-core.cc"
-            title="Conquest of AzerothCore (coa-core.cc)"
+            data-tip="Conquest of AzerothCore (coa-core.cc)"
           >
             <img className="app-crest" src={COAC_CREST} alt="" onError={(e) => (e.currentTarget.style.display = 'none')} />
           </a>
@@ -50,13 +51,14 @@ function Layout() {
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Source code on GitHub"
-            title="Source code on GitHub"
+            data-tip="Source code on GitHub"
           >
             <Icon name="github" size={22} />
           </a>
         </div>
       </header>
       {help && <HelpDialog onClose={() => setHelp(false)} />}
+      <TipLayer />
       <main className="app-main">
         <RequireItemData>
           <HoverTooltipProvider>

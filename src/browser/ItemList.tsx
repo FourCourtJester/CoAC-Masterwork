@@ -166,7 +166,7 @@ export function ItemList({
               type="button"
               className={`sort-button ${c.className}${active ? ' active' : ''}`}
               aria-pressed={active}
-              title={active ? 'Click to reverse' : `Sort by ${c.label.toLowerCase()}`}
+              data-tip={active ? 'Click to reverse' : `Sort by ${c.label.toLowerCase()}`}
               onClick={() => onSort(key)}
             >
               {c.label}
@@ -243,7 +243,7 @@ export function ItemList({
                 <span className={`item-row-name q${item.quality}`}>{item.name}</span>
                 <span className="item-row-source">{source.label}</span>
                 {score && <ScoreCell score={score(item)} />}
-                <span className="item-row-ilvl" title="Item level">
+                <span className="item-row-ilvl">
                   {item.itemLevel}
                 </span>
                 <span className="item-row-meta">
@@ -267,7 +267,7 @@ export function ItemList({
                 style={{ top: top + rowHeight / 2 }}
                 aria-expanded={expanded.has(item.id)}
                 aria-label={`${expanded.has(item.id) ? 'Hide' : 'Show'} the ${versions} random rolls of ${item.name}`}
-                title={`${versions} random rolls`}
+                data-tip={`${versions} random rolls`}
                 onClick={() => toggle(item.id)}
               >
                 <span aria-hidden="true">{expanded.has(item.id) ? '▾' : '▸'}</span>
@@ -284,7 +284,7 @@ export function ItemList({
                   href={coaItemUrl(item.id)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  title="View on coa-core.cc"
+                  data-tip="View on coa-core.cc"
                   aria-label={`${item.name} on coa-core.cc`}
                 >
                   <Icon name="external" />
@@ -302,10 +302,10 @@ function ScoreCell({ score }: { score: ItemScore }) {
   const { value, delta } = score
   const change = delta === undefined || Math.abs(delta) < 0.05 ? undefined : delta
   return (
-    <span className="item-row-score" title="Score from your stat weights">
+    <span className="item-row-score" data-tip="Score from your stat weights">
       <span className="score-value">{fmtScore(value)}</span>
       {change !== undefined && (
-        <span className={`score-delta ${change > 0 ? 'up' : 'down'}`} title="Compared with what's equipped">
+        <span className={`score-delta ${change > 0 ? 'up' : 'down'}`} data-tip="Compared with what's equipped">
           {change > 0 ? '+' : '−'}
           {fmtScore(Math.abs(change))}
         </span>

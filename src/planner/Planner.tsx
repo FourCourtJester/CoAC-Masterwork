@@ -195,7 +195,7 @@ export function Planner() {
             <button
               type="button"
               className="icon-button"
-              title={`Edit ${active.name}`}
+              data-tip={`Edit ${active.name}`}
               aria-label={`Edit ${active.name}`}
               onClick={() => setDialog({ mode: 'edit' })}
             >
@@ -206,7 +206,7 @@ export function Planner() {
             <button
               type="button"
               className="icon-button"
-              title={copied ? 'Link copied' : 'Copy a link to share this character'}
+              data-tip={copied ? 'Link copied' : 'Copy a link to share this character'}
               aria-label="Copy a share link"
               onClick={shareLink}
             >
@@ -215,7 +215,7 @@ export function Planner() {
             <button
               type="button"
               className="icon-button icon-button-danger"
-              title={`Delete ${active.name}`}
+              data-tip={`Delete ${active.name}`}
               aria-label={`Delete ${active.name}`}
               onClick={() => {
                 if (window.confirm(`Delete ${active.name}? This can't be undone.`)) {
@@ -277,6 +277,7 @@ export function Planner() {
                   power={cls?.power}
                   ratingContext={{
                     ...(cls?.ratings && { ratings: cls.ratings }),
+                    ...(cls?.crit && { crit: cls.crit }),
                     // Intellect and Spirit specs (Chronomancer's main stat is Spirit) cast.
                     caster: ['Intellect', 'Spirit'].includes(spec?.primaryStat ?? cls?.primaryStat ?? ''),
                   }}
@@ -441,7 +442,7 @@ function GearSlotButton({
         <span className="gear-slot-head">
           <span className="gear-slot-label">{slot.label}</span>
           {item && (
-            <span className="gear-slot-ilvl" title="Item level">
+            <span className="gear-slot-ilvl">
               {item.itemLevel}
             </span>
           )}

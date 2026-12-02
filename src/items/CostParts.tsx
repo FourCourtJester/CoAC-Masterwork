@@ -39,7 +39,7 @@ function Part({ part, compact }: { part: CostPart; compact: boolean }) {
 export function Money({ copper }: { copper: number }) {
   const parts = formatMoney(copper).split(' ')
   return (
-    <span className="money" title={formatMoney(copper)}>
+    <span className="money" data-tip={formatMoney(copper)}>
       {parts.map((p) => (
         <span key={p} className={`coin coin-${p.at(-1)}`}>
           {p}

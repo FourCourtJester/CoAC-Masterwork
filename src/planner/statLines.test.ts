@@ -72,6 +72,20 @@ describe('rating details', () => {
     expect(line('pvePower').detail!(totals({ pvePower: 600 }), { caster: false })).toMatchObject({ text: '24.75 / 24.75%', capped: true })
   })
 
+  it('works out spell crit from intellect, crit rating and talents', () => {
+    const t = { ...totals({ critRating: 14, critSpellRating: 14 }), primary: { intellect: 300 }, bonus: { critSpell: 1 } } as unknown as StatTotals
+    const crit = { spell: { base: 1.5, perPoint: 0.01 } }
+    // 1.5 base + 3 from 300 intellect + 2 from 28 rating + 1 from talents.
+    expect(line('spellCrit').detail!(t, { ratings, crit, caster: true })?.text).toBe('7.5%')
+    // Without the crit tables, the rating and talents still count.
+    expect(line('spellCrit').detail!(t, { ratings, caster: true })?.text).toBe('3%')
+    expect(line('spellCrit').detail!(totals({}), { caster: true })).toBeUndefined()
+  })
+
+  it("doesn't weigh stats worked out from others", () => {
+    expect(cleanWeights({ spellCrit: 2, crit: 1 })).toEqual({ crit: 1 })
+  })
+
   it('shows only the rating without the class conversions', () => {
     expect(line('hit').detail!(totals({ hitRating: 45 }), { caster: false })).toBeUndefined()
   })

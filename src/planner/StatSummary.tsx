@@ -61,7 +61,7 @@ export function StatSummary({
           <>
             <span
               className="stat-summary-hint"
-              title="An item's score is each of its stats times that stat's weight, added up. The slot picker sorts by it."
+              data-tip="An item's score is each of its stats times that stat's weight, added up. The slot picker sorts by it."
             >
               Score = each stat × its weight, added up. The slot picker sorts by it.
             </span>
@@ -76,7 +76,7 @@ export function StatSummary({
           <>
             <span
               className="stat-summary-hint"
-              title="Your class's talents that affect stats. Tick the ones your character has; the Stats view counts them."
+              data-tip="Your class's talents that affect stats. Tick the ones your character has; the Stats view counts them."
             >
               Your class&apos;s talents that affect stats. Tick the ones you have.
             </span>
@@ -95,10 +95,15 @@ export function StatSummary({
       <div className="stat-groups">
         {STAT_GROUPS.map((g) => {
           // Classes without mana show their power type, which has nothing to weigh.
-          const lines = g.lines.map((l): StatLine | string =>
+          const lines = g.lines
+            // Stats worked out from others have no weight of their own.
+            .filter((l) => !(weighting && l.derived))
+            .map((l): StatLine | string =>
             l === MANA_LINE && totals.mana <= 0 ? (power !== undefined ? (POWER_NAMES[power] ?? '') : '') : l,
           )
-          const empty = lines.every((l) => typeof l !== 'string' && l.total(totals) === 0)
+          const empty = lines.every(
+            (l) => typeof l !== 'string' && l.total(totals) === 0 && !(l.derived && l.detail?.(totals, ratingContext)),
+          )
           return (
             <div key={g.title} className={`stat-group${empty && !weighting ? ' stat-group-empty' : ''}`}>
               <h3>{g.title}</h3>
@@ -139,8 +144,18 @@ export function StatSummary({
 function StatRow({ line, totals, ratingContext }: { line: StatLine; totals: StatTotals; ratingContext: RatingContext }) {
   const value = line.total(totals)
   const detail = line.detail?.(totals, ratingContext)
+  if (line.derived) {
+    return (
+      <div className={`stat-row${detail ? '' : ' stat-zero'}`} data-tip={detail?.title}>
+        <dt>{line.label}</dt>
+        <dd>
+          <span>{detail?.text ?? '–'}</span>
+        </dd>
+      </div>
+    )
+  }
   return (
-    <div className={`stat-row${value === 0 ? ' stat-zero' : ''}`} title={detail?.title}>
+    <div className={`stat-row${value === 0 ? ' stat-zero' : ''}`} data-tip={detail?.title}>
       <dt>{line.label}</dt>
       <dd>
         {detail && <span className={`stat-detail${detail.capped ? ' capped' : ''}`}>{detail.text}</span>}

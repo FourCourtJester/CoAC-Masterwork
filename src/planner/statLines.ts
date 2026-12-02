@@ -3,7 +3,7 @@
  * character's totals and from an item. Each has a stable id: the key of its weight in saved
  * characters and share links.
  */
-import { type Item, RESISTANCES, type RatingKind, type Resistance, type StatKey } from '../data/schema.ts'
+import { type CritCurve, type Item, RESISTANCES, type RatingKind, type Resistance, type StatKey } from '../data/schema.ts'
 import { dps } from '../browser/query.ts'
 import type { BonusKey, StatTotals } from './build.ts'
 
@@ -18,11 +18,18 @@ export interface StatLine {
   decimals?: number
   /** What the total comes to: a percentage, or progress toward a cap. */
   detail?: (t: StatTotals, ctx: RatingContext) => StatDetail | undefined
+  /**
+   * Worked out from other stats (spell crit from intellect and crit rating): the detail is the
+   * value, and it has no weight of its own, since the stats behind it carry theirs.
+   */
+  derived?: true
 }
 
 /** What converting ratings needs: the class's rating conversions, and whether the spec casts. */
 export interface RatingContext {
   ratings?: Partial<Record<RatingKind, number>>
+  /** The class's crit chance from agility and intellect. */
+  crit?: { melee?: CritCurve; spell?: CritCurve }
   /** Intellect specs: hit, crit and haste show their spell figures. */
   caster: boolean
 }
@@ -147,6 +154,39 @@ function powerDetail(points: number, effect: string): StatDetail {
   }
 }
 
+/**
+ * Spell crit chance, as the server works it out (Player::UpdateSpellCritChance): the class's base,
+ * plus its chance per point of intellect, plus crit rating and talents.
+ */
+const SPELL_CRIT_LINE: StatLine = {
+  id: 'spellCrit',
+  label: 'Spell Crit',
+  derived: true,
+  total: () => 0,
+  item: () => 0,
+  detail: (t, ctx) => {
+    const curve = ctx.crit?.spell
+    const rating = ratingPercent(t, ctx, 'critSpell', ['critRating', 'critSpellRating'])
+    const talents = t.bonus.critSpell ?? 0
+    if (!curve && rating === undefined) return undefined
+    const fromIntellect = curve ? t.primary.intellect * curve.perPoint : 0
+    const total = (curve?.base ?? 0) + fromIntellect + (rating ?? 0) + talents
+    const ratingTotal = (t.other.critRating ?? 0) + (t.other.critSpellRating ?? 0)
+    const parts = [
+      curve && `Base: ${pct(curve.base)}`,
+      curve && `Intellect: +${pct(fromIntellect)} (${num(1 / curve.perPoint)} Intellect = 1%)`,
+      !!ratingTotal && rating !== undefined && `Crit rating: +${pct(rating)} (${ratingTotal} rating; ${ctx.ratings?.critSpell} = 1%)`,
+      talents && `Talents: +${pct(talents)}`,
+    ].filter(Boolean)
+    return {
+      text: pct(total),
+      title:
+        `Chance for a spell to crit: ${pct(total)}\n${parts.join('\n')}` +
+        (curve ? '' : '\nIntellect not counted: this data has no crit tables yet.'),
+    }
+  },
+}
+
 /** The mana line; the stats view shows the class's power type in its place when it has no mana. */
 export const MANA_LINE: StatLine = { id: 'mana', label: 'Mana', total: (t) => t.mana, item: (i) => i.stats.mana ?? 0 }
 
@@ -158,6 +198,8 @@ export const STAT_GROUPS: StatGroupDef[] = [
       { id: 'health', label: 'Health', total: (t) => t.health, item: (i) => i.stats.health ?? 0 },
       MANA_LINE,
       { id: 'armor', label: 'Armor', total: (t) => t.armor, item: (i) => i.armor ?? 0 },
+      fromKeys('healthRegen', 'Health per 5 sec', ['healthRegen']),
+      fromKeys('manaRegen', 'Mana per 5 sec', ['manaRegen']),
     ],
   },
   {
@@ -199,12 +241,12 @@ export const STAT_GROUPS: StatGroupDef[] = [
         return {
           text: `${num(shown)} / ${cap}%`,
           title:
-            `Against a level 63 boss: melee ${pct(melee)} of ${CAPS.hitMelee}%, ranged ${pct(ranged)} of ${CAPS.hitMelee}%, ` +
-            `spells ${pct(spell)} of ${CAPS.hitSpell}%. Melee and ranged attacks miss 8% and the first 1% of hit ` +
-            `doesn't count against bosses; spells hit at most 99%.` +
+            `Hit against a level 63 boss\nMelee: ${pct(melee)} of ${CAPS.hitMelee}%\nRanged: ${pct(ranged)} of ${CAPS.hitMelee}%\n` +
+            `Spells: ${pct(spell)} of ${CAPS.hitSpell}%\n` +
             (t.bonus.hitMelee || t.bonus.hitSpell
-              ? ` Talents give melee and ranged +${pct(t.bonus.hitMelee ?? 0)}, spells +${pct(t.bonus.hitSpell ?? 0)}.`
-              : ''),
+              ? `Talents give melee and ranged +${pct(t.bonus.hitMelee ?? 0)}, spells +${pct(t.bonus.hitSpell ?? 0)}.\n`
+              : '') +
+            `Melee and ranged attacks miss 8% and the first 1% of hit doesn't count against bosses; spells hit at most 99%.`,
           capped: shown >= cap,
         }
       }),
@@ -234,8 +276,8 @@ export const STAT_GROUPS: StatGroupDef[] = [
     title: 'Spell',
     lines: [
       fromKeys('spellPower', 'Spell Power', ['spellPower', 'spellDamage']),
+      SPELL_CRIT_LINE,
       fromKeys('spellPenetration', 'Spell Penetration', ['spellPenetration']),
-      fromKeys('manaRegen', 'Mana per 5 sec', ['manaRegen']),
     ],
   },
   {
@@ -247,7 +289,6 @@ export const STAT_GROUPS: StatGroupDef[] = [
           'more damage to creatures and less damage from them; healing and shields get 0.02% a point in dungeons and raids',
         ),
       ),
-      fromKeys('healthRegen', 'Health per 5 sec', ['healthRegen']),
     ],
   },
   {
@@ -292,7 +333,8 @@ export const STAT_GROUPS: StatGroupDef[] = [
   { title: 'Resistances', lines: RESISTANCES.map(resistance) },
 ]
 
-const ALL_LINES = STAT_GROUPS.flatMap((g) => g.lines)
+/** The stats that can be weighed. */
+const ALL_LINES = STAT_GROUPS.flatMap((g) => g.lines).filter((l) => !l.derived)
 export const STAT_LINE_IDS = new Set(ALL_LINES.map((l) => l.id))
 
 /** A weight per stat line id; a stat without one counts for nothing. */
