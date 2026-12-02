@@ -58,7 +58,8 @@ export interface StatDetail {
 /**
  * Caps at level 60 against a level 63 boss, from CoAC's combat rules (ClassicPlusCombat.h and
  * Unit.cpp): melee and ranged attacks miss 8% of the time and the first 1% of hit doesn't count;
- * spells hit at most 99%, from 83%; dual wielding adds 19% to auto attacks' miss chance, with both
+ * spells hit a level 63 boss 83% of the time and a player 96%, and can reach 100%
+ * (Unit::MagicSpellHitResult), so they need 17% and 4%; dual wielding adds 19% to auto attacks' miss chance, with both
  * hands (Unit::MeleeSpellMissChance), so they need 28%; a boss dodges 6.5%, and each expertise takes 0.25% off; a
  * boss crits 5.6% at 300 defense, 0.04% less per point above it. PvE and PvP Power stop at 495
  * points (AscensionPvpPowerPolicy.h), 0.05% damage each.
@@ -68,7 +69,8 @@ export const CAPS = {
   hitDualWield: 28,
   hitPlayer: 5,
   hitDualWieldPlayer: 24,
-  hitSpell: 16,
+  hitSpell: 17,
+  hitSpellPlayer: 4,
   expertise: 26,
   baseDefense: 300,
   defense: 440,
@@ -210,8 +212,8 @@ const SPELL_CRIT_LINE: StatLine = {
 }
 
 /**
- * Spell hit against a level 63 boss: hit rating and talents toward 16% (spells hit at most 99%,
- * from 83%).
+ * Spell hit against a level 63 boss: hit rating and talents toward 17% (spells hit a boss 83% of
+ * the time, and can reach 100%). Worded like the game's Spell Hit tooltip, whose caps agree.
  */
 const SPELL_HIT_LINE: StatLine = {
   id: 'spellHit',
@@ -225,16 +227,18 @@ const SPELL_HIT_LINE: StatLine = {
     const talents = t.bonus.hitSpell ?? 0
     const total = rating + talents
     const ratingTotal = (t.other.hitRating ?? 0) + (t.other.hitSpellRating ?? 0)
-    const parts = [
-      ratingTotal && `Hit rating: +${pct(rating)} (${ratingTotal} rating; ${ctx.ratings?.hitSpell} = 1%)`,
-      talents && `Talents: +${pct(talents)}`,
-    ].filter(Boolean)
+    const p2 = (n: number) => `${n.toFixed(2)}%`
+    const lines = [
+      `Spell Hit Rating ${ratingTotal}`,
+      `Increases your spell chance to hit a target of level ${ctx.level ?? 60} by ${p2(total)}` +
+        (talents ? ` (${p2(talents)} from talents)` : ''),
+      '',
+      `${p2(CAPS.hitSpell)} chance to hit is required to never miss a raid boss.`,
+      `${p2(CAPS.hitSpellPlayer)} chance to hit is required to never miss a player.`,
+    ]
     return {
       text: `${num(total)} / ${CAPS.hitSpell}%`,
-      title:
-        `Spell hit against a level 63 boss: ${pct(total)} of ${CAPS.hitSpell}%\n` +
-        parts.map((p) => `${p}\n`).join('') +
-        `Spells hit a level 63 boss 83% of the time, and at most 99%.`,
+      title: lines.join('\n'),
       capped: total >= CAPS.hitSpell,
       ...(total === 0 && { zero: true }),
     }

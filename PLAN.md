@@ -123,17 +123,22 @@ Preset stat weights per spec are out of scope: weights are the player's own.
 - Split Crit and Haste like Hit: Ratings always physical, Spell Haste in the Spell panel, then
   drop `RatingContext.caster`. Add melee crit from Agility (the extraction already has it:
   `ClassInfo.crit.melee`).
-- Dual-wield hit cap: the planner says 28% (8% miss + 19% dual wield + the 1% that doesn't count,
-  from `Unit::MeleeSpellMissChance`); the player guide says 27%. Check in game. The penalty hits
-  both hands' auto attacks; off-hand-only bonuses (Fury Mastery's aura) aren't counted.
+- Hit caps, server against client (Issue 5 with the CoAC team). The client's `Constants.lua` has
+  `HIT_CAP_MELEE`/`RANGED` 8, `HIT_CAP_SPELLS` 17, `HIT_CAP_AUTO_ATTACK` 27, `_PVP` 23, melee and
+  ranged PvP 5, spells PvP 4, and `HIT_CAP_TITANS_GRIP_REDUCTION` 6; behind
+  `CONFIG_USE_CUSTOM_BASE_MISS_CHANCE` it uses 14/14/14/33/29 instead. The server agrees on spells
+  (17% and 4%, `Unit::MagicSpellHitResult`) but needs 9% and 28% for melee
+  (`Unit::MeleeSpellMissChance` counts the 1% a boss ignores). The planner uses the server's
+  numbers; if the team says the client is right, change `CAPS.hitMelee` and `hitDualWield`. The
+  dual-wield penalty hits both hands' auto attacks; off-hand-only bonuses (Fury Mastery's aura)
+  aren't counted. Titan's Grip isn't modelled.
 - Word every stat tooltip like the game's own, which players know. The data update (with the
   client) now writes the game's texts to `reports/client-tooltips.md`: the global strings
   (`CR_HIT_MELEE_TOOLTIP` and the like) and CoAC's own lines about hit and caps. Hit is done from
   the in-game screenshots; template the rest from that report, keeping the server's numbers.
-  The first run found the 3.3.5 strings (`CR_*_TOOLTIP`, `DEFAULT_STAT*_TOOLTIP`, `RESILIENCE_TOOLTIP`,
-  `MANA_REGEN_TOOLTIP`...) but not CoAC's "required to never miss a raid boss" lines: the client
-  has a "-- Hit Caps" block in `Interface\FrameXML\Constants.lua`, which the next client run
-  keeps in full (20 lines after it). The sentence itself may be built in code or live outside Lua.
+  Spell Hit is done too. The report has the 3.3.5 strings (`CR_*_TOOLTIP`, `DEFAULT_STAT*_TOOLTIP`,
+  `RESILIENCE_TOOLTIP`, `MANA_REGEN_TOOLTIP`...) and how `PaperDollFrame.lua` fills them, but not
+  CoAC's "required to never miss a raid boss" sentence, which lives outside the scanned Lua.
 - Factor base values and stat conversions into the totals, as the server does
   (`StatSystem.cpp`, `ClassicPlusStats.h`): Strength and Agility to attack power, Agility to melee
   and ranged crit (`ClassInfo.crit.melee`, already extracted) and dodge, Intellect to spell crit

@@ -54,9 +54,10 @@ describe('rating details', () => {
     expect(line('hit').detail!(totals({ hitRating: 90 }), { ratings, caster: false })?.capped).toBe(true)
     expect(line('hit').detail!(t, { ratings, caster: false, dualWield: true })?.title).toContain('need 28.00% to never miss a raid boss')
     expect(line('hit').detail!(t, { ratings, caster: false })?.title).not.toContain('Dual wielding')
-    expect(line('spellHit').detail!(t, { ratings, caster: false })).toMatchObject({ text: '5.6 / 16%', capped: false })
-    expect(line('spellHit').detail!(totals({ hitRating: 128 }), { ratings, caster: true })?.capped).toBe(true)
-    expect(line('spellHit').detail!(totals({}), { ratings, caster: true })).toMatchObject({ text: '0 / 16%', zero: true })
+    expect(line('spellHit').detail!(t, { ratings, caster: false })).toMatchObject({ text: '5.6 / 17%', capped: false })
+    expect(line('spellHit').detail!(totals({ hitRating: 136 }), { ratings, caster: true })?.capped).toBe(true)
+    expect(line('spellHit').detail!(totals({}), { ratings, caster: true })).toMatchObject({ text: '0 / 17%', zero: true })
+    expect(line('spellHit').detail!(t, { ratings, caster: false })?.title).toContain('4.00% chance to hit is required to never miss a player')
   })
 
   it('counts expertise and defense in points toward their caps', () => {

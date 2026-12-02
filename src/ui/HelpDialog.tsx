@@ -34,7 +34,7 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
         <ul>
           <li>
             <strong>Stats</strong> adds up your gear and talents. Beside each rating is what it comes to: a percentage, or progress
-            toward a cap against a level 63 boss (9% melee hit, 16% spell hit, 26 expertise, 440 defense). Hover a stat with a
+            toward a cap against a level 63 boss (9% melee hit, 17% spell hit, 26 expertise, 440 defense). Hover a stat with a
             dotted line to see how it&rsquo;s worked out.
           </li>
           <li>
