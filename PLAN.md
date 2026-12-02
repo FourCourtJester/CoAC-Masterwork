@@ -120,6 +120,9 @@ Parsing `item_template` took under a minute in a quick test, so the pipeline is 
 Preset stat weights per spec are out of scope: weights are the player's own.
 
 - Item browser filter overhaul (Armor/Weapons toggle, stat groups, DPS, special effects).
+- Visual pass on the site's tooltips (`data-tip`, `src/ui/TipLayer.tsx`): they're plain text for
+  now. Lay out the stat breakdowns (hit, spell crit, caps) as label/value rows, highlight what
+  matters, and keep the short ones (buttons, links) as they are.
 
 ## To verify in game
 
