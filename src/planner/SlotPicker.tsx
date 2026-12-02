@@ -1,107 +1,196 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ARMOR_TYPES, ITEM_CLASS_ARMOR } from '../data/labels.ts'
-import type { Item } from '../data/schema.ts'
-import { ItemList } from '../browser/ItemList.tsx'
-import { DEFAULT_QUERY, defaultDescending, filterItems, type SortKey } from '../browser/query.ts'
+import { useItemData } from '../data/ItemDataContext.tsx'
+import type { Item, Proficiency } from '../data/schema.ts'
+import { type ItemScore, ItemList, type ItemVariant } from '../browser/ItemList.tsx'
+import { filterOptions, ItemFilters } from '../browser/ItemFilters.tsx'
+import { clearFilters, DEFAULT_QUERY, defaultDescending, filterItems, hasFilters, type ItemQuery } from '../browser/query.ts'
+import { type SourceCategory, sourceCategory } from '../items/sourceCategory.ts'
 import type { SourceSummary } from '../items/sourceSummary.ts'
+import { Icon } from '../ui/icons.tsx'
 import { canUse, type GearSlot } from './build.ts'
+import { hasWeights, itemScore, type Weights } from './statLines.ts'
+import { itemRolls, type Roll, withRoll } from './rolls.ts'
+import { itemStatsShort } from '../items/statText.ts'
 
 interface Props {
   slot: GearSlot
   items: Item[]
   classId?: number
   raceId?: number
+  proficiency?: Proficiency
   equippedId?: number
+  /** The equipped item's random roll (its suffix). */
+  equippedRoll?: string
+  /** The character's stat weights: with any, the list scores items and sorts by score. */
+  weights?: Weights
   sourceOf: (item: Item) => SourceSummary
-  onPick: (item: Item | undefined) => void
+  /** Called with the item, and the random roll chosen for it. */
+  onPick: (item: Item | undefined, roll?: string) => void
   onClose: () => void
 }
 
 /**
  * Picks an item for one gear slot: the items that fit the slot and that the class and race may use,
- * searchable and sortable like the item browser. Floats over the page like the browser's item panel.
+ * searchable, filterable and sortable. Shown in the middle of the character sheet, in place of the
+ * stats.
  */
-export function SlotPicker({ slot, items, classId, raceId, equippedId, sourceOf, onPick, onClose }: Props) {
-  const [search, setSearch] = useState('')
-  const [armorType, setArmorType] = useState('')
-  const [sort, setSort] = useState<SortKey>('itemLevel')
-  const [descending, setDescending] = useState(true)
-  const panel = useRef<HTMLElement>(null)
+export function SlotPicker({
+  slot,
+  items,
+  classId,
+  raceId,
+  proficiency,
+  equippedId,
+  equippedRoll,
+  weights,
+  sourceOf,
+  onPick,
+  onClose,
+}: Props) {
+  const { mapsById, itemsById, file } = useItemData()
+  const scoring = hasWeights(weights)
+  // By score when there are weights; else quality first, then item level: at the cap an epic of a
+  // lower item level beats a blue.
+  const [query, setQuery] = useState<ItemQuery>({ ...DEFAULT_QUERY, sort: scoring ? 'score' : 'tier' })
+  const { sort, descending } = query
+  const weapons = slot.column === 'weapons'
 
   const fitting = useMemo(() => {
     const types = new Set(slot.inventoryTypes)
-    return items.filter((i) => types.has(i.inventoryType) && canUse(i, classId, raceId))
-  }, [items, slot, classId, raceId])
-  const hasArmorTypes = fitting.some((i) => i.class === ITEM_CLASS_ARMOR && i.subclass >= 1 && i.subclass <= 4)
-  const results = useMemo(
+    // Only the top rank of an upgrade chain: an item that upgrades into another one here is left out.
+    return items.filter(
+      (i) =>
+        types.has(i.inventoryType) &&
+        canUse(i, classId, raceId, proficiency, slot.key) &&
+        !(i.upgradesTo !== undefined && itemsById.has(i.upgradesTo)),
+    )
+  }, [items, itemsById, slot, classId, raceId, proficiency])
+  const categoryOf = useMemo(() => {
+    const cache = new Map<Item, SourceCategory>()
+    return (i: Item) => {
+      let c = cache.get(i)
+      if (!c) cache.set(i, (c = sourceCategory(i, mapsById).category))
+      return c
+    }
+  }, [mapsById])
+
+  // Offer only the choices this slot's items have; stats most common first.
+  const options = useMemo(() => filterOptions(fitting, categoryOf), [fitting, categoryOf])
+
+  // Each item's random rolls, scored and best first (by name without weights).
+  const rollsOf = useMemo(() => {
+    const cache = new Map<Item, { roll: Roll; score: number }[]>()
+    return (i: Item) => {
+      let list = cache.get(i)
+      if (!list) {
+        list = itemRolls(i, file).map((roll) => ({ roll, score: weights ? itemScore(withRoll(i, roll), weights) : 0 }))
+        list.sort((a, b) => b.score - a.score || a.roll.suffix.localeCompare(b.roll.suffix))
+        cache.set(i, list)
+      }
+      return list
+    }
+  }, [file, weights])
+  // An item scores at its best roll: that's the one worth crafting.
+  const scoreOf = useMemo(() => {
+    const cache = new Map<Item, number>()
+    return (i: Item) => {
+      let s = cache.get(i)
+      if (s === undefined) cache.set(i, (s = rollsOf(i)[0]?.score ?? (weights ? itemScore(i, weights) : 0)))
+      return s
+    }
+  }, [weights, rollsOf])
+
+  const results = useMemo(() => {
+    const base = filterItems(
+      fitting,
+      // Score sorts below, from the tier order (so equal scores keep it).
+      { ...query, ...(sort === 'score' && { sort: 'tier' as const, descending: true }) },
+      { sourceLabel: (i) => sourceOf(i).label, category: categoryOf },
+    )
+    if (sort === 'score') base.sort((a, b) => (descending ? scoreOf(b) - scoreOf(a) : scoreOf(a) - scoreOf(b)))
+    return base
+  }, [fitting, query, sort, descending, sourceOf, categoryOf, scoreOf])
+
+  const equipped = equippedId !== undefined ? itemsById.get(equippedId) : undefined
+  // What's equipped scores as rolled.
+  const equippedScore = useMemo(() => {
+    if (!scoring || !equipped || !weights) return undefined
+    const roll = equippedRoll ? rollsOf(equipped).find((r) => r.roll.suffix === equippedRoll) : undefined
+    return roll ? roll.score : itemScore(equipped, weights)
+  }, [scoring, equipped, equippedRoll, weights, rollsOf])
+  const toScore = (value: number): ItemScore => ({ value, ...(equippedScore !== undefined && { delta: value - equippedScore }) })
+  const score = useMemo(
+    () => (scoring ? (i: Item): ItemScore => toScore(scoreOf(i)) : undefined),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [scoring, scoreOf, equippedScore],
+  )
+  const variants = useMemo(
     () =>
-      filterItems(fitting, { ...DEFAULT_QUERY, search, armorType, sort, descending }, { sourceLabel: (i) => sourceOf(i).label }),
-    [fitting, search, armorType, sort, descending, sourceOf],
+      (i: Item): ItemVariant[] =>
+        rollsOf(i).map(({ roll, score: value }) => ({
+          key: roll.suffix,
+          label: roll.suffix,
+          detail: itemStatsShort({ stats: roll.stats } as Item),
+          item: withRoll(i, roll),
+          ...(scoring && { score: toScore(value) }),
+        })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [rollsOf, scoring, equippedScore],
   )
 
-  // Esc or a click outside closes the picker, as with the item panel.
+  // Esc goes back to the stats.
   const closeRef = useRef(onClose)
   closeRef.current = onClose
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closeRef.current()
-    const onPointer = (e: PointerEvent) => {
-      const target = e.target as Element | null
-      if (target && !panel.current?.contains(target) && !target.closest('.gear-slot')) closeRef.current()
-    }
     document.addEventListener('keydown', onKey)
-    document.addEventListener('pointerdown', onPointer)
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      document.removeEventListener('pointerdown', onPointer)
-    }
+    return () => document.removeEventListener('keydown', onKey)
   }, [])
 
   return (
-    <aside ref={panel} className="slot-picker" aria-label={`Choose ${slot.label}`}>
+    <section className="slot-picker" aria-label={`Choose ${slot.label}`}>
       <header className="slot-picker-head">
         <h2>{slot.label}</h2>
-        <button type="button" className="close" aria-label="Close" onClick={onClose}>
-          ×
+        {equippedId !== undefined && (
+          <button type="button" className="button-warning" onClick={() => onPick(undefined)}>
+            <Icon name="trash" /> Unequip
+          </button>
+        )}
+        <button type="button" className="button-close" aria-label="Close and show the stats" title="Close (Esc)" onClick={onClose}>
+          <Icon name="x" size={18} />
         </button>
       </header>
       <div className="slot-picker-filters">
-        <input
-          type="search"
-          placeholder="Search by name or item ID"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          aria-label="Search items"
-          autoFocus
-        />
-        {hasArmorTypes && (
-          <select value={armorType} onChange={(e) => setArmorType(e.target.value)} aria-label="Armor type">
-            <option value="">Any armor</option>
-            {ARMOR_TYPES.map((t) => (
-              <option key={t.key} value={t.key}>
-                {t.label}
-              </option>
-            ))}
-          </select>
-        )}
-        {equippedId !== undefined && (
-          <button type="button" className="button-secondary" onClick={() => onPick(undefined)}>
-            Unequip
+        <ItemFilters query={query} onChange={setQuery} options={options} weapons={weapons} autoFocus />
+      </div>
+      <div className="slot-picker-count">
+        <span className="result-count">{results.length.toLocaleString()} items</span>
+        {hasFilters(query) && (
+          <button type="button" className="link-button" onClick={() => setQuery(clearFilters(query))}>
+            Clear filters
           </button>
         )}
       </div>
-      <p className="result-count">{results.length.toLocaleString()} items</p>
+
       <ItemList
         items={results}
         selectedId={equippedId}
-        onSelect={(item) => onPick(item)}
+        // Items with random rolls are picked by roll: their own row only opens the list.
+        onSelect={(item, roll) => onPick(item, roll)}
+        variants={variants}
+        selectedVariant={equippedRoll}
         sourceOf={sourceOf}
-        sort={sort}
+        // The Item level column sorts by tier (quality, then item level).
+        sort={sort === 'tier' ? 'itemLevel' : sort}
         descending={descending}
-        onSort={(key) => {
-          setDescending(key === sort ? !descending : defaultDescending(key))
-          setSort(key)
+        onSort={(clicked) => {
+          const key = clicked === 'itemLevel' ? 'tier' : clicked
+          setQuery({ ...query, sort: key, descending: key === sort ? !descending : defaultDescending(key) })
         }}
+        showStats={false}
+        externalLinks
+        score={score}
       />
-    </aside>
+    </section>
   )
 }

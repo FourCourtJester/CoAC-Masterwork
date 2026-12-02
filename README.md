@@ -1,8 +1,8 @@
-# CoA Gear Planner
+# CoAC Gear Planner
 
-A gear planner for Conquest of Azeroth characters. Work in progress; see [PLAN.md](PLAN.md).
+A gear planner for Conquest of AzerothCore characters. Work in progress; see [PLAN.md](PLAN.md).
 
-The planner is the home page: choose a class (CoA's custom classes included) and race, fill the gear
+The planner is the home page: choose a class (CoAC's custom classes included) and race, fill the gear
 slots, and see the stats. A build lives in the page's link, so sharing the link shares the build, and
 the last build is kept in the browser. The item browser is at `#/items`.
 
@@ -25,7 +25,7 @@ npm test
 **To refresh the data, run `npm run update` (details in [docs/updating-data.md](docs/updating-data.md)).** It covers extracting
 the client DBC files, rebuilding, changing phases, and troubleshooting.
 
-The app reads `public/data/items.json`, generated from the CoA server repository
+The app reads `public/data/items.json`, generated from the CoAC server repository
 ([Conquest-of-AzerothCore/azerothcore-wotlk-coa](https://github.com/Conquest-of-AzerothCore/azerothcore-wotlk-coa)).
 The generated file is committed, so you only need the pipeline to refresh it.
 
@@ -54,7 +54,8 @@ directly. That data is missing the server's later SQL updates, so don't commit i
 - `currentPhase`: the highest phase to include. Override it for one run with
   `npm run data:extract -- --phase 2`.
 - `phases`: the phase list, each with an optional `levelCap` (highest required level of gear, and
-  highest quest level).
+  highest quest level) and `itemLevelCap` (highest item level, or caps by quality such as
+  `{ "default": 65, "epic": 61 }`).
 - `maps`: the phase of each map. Unlisted maps use `defaultPhase`.
 - `difficultyPhases`: the earliest phase for Heroic (1), Mythic (2) and Ascended (3) drops.
 - `pvpPhase`: the phase of gear that needs an honor rank.

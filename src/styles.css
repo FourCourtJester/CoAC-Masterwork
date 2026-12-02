@@ -109,9 +109,32 @@ button {
 }
 
 .app-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   color: var(--accent);
   font-weight: 700;
   text-decoration: none;
+}
+
+.app-crest {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+
+.app-site {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 0.85em;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.app-site:hover {
+  color: var(--text);
 }
 
 .app-nav {
@@ -137,8 +160,23 @@ button {
   background: var(--surface-2);
 }
 
-.app-data {
+.app-header-end {
+  display: flex;
+  align-items: center;
+  gap: 16px;
   margin-left: auto;
+}
+
+.app-github {
+  display: flex;
+  color: var(--muted);
+}
+
+.app-github:hover {
+  color: var(--text);
+}
+
+.app-data {
   color: var(--muted);
   font-size: 0.85em;
 }
@@ -189,9 +227,8 @@ button {
   border-bottom: 1px solid var(--border);
 }
 
-/* The item panel and the planner's slot picker: drawers floating over the right of the page. */
-.browser-detail,
-.slot-picker {
+/* The item panel: a drawer floating over the right of the list, so the list keeps its width. */
+.browser-detail {
   position: fixed;
   top: var(--header-height);
   right: 0;
@@ -214,88 +251,243 @@ button {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .browser-detail,
-  .slot-picker {
+  .browser-detail {
     animation: none;
   }
 }
 
 /* ---------- Planner ---------- */
 
+/*
+ * Sized for a 1920x1080 screen (about 1920x950 inside the browser): the character sheet fills the
+ * height below the header, with the gear down both sides and the stats (or the slot picker) in the
+ * middle, as in the game.
+ */
 .planner {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
-  grid-template-areas:
-    'character character'
-    'doll stats';
-  gap: 16px;
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: 16px;
-}
-
-.planner-character {
-  grid-area: character;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 12px 16px;
-}
-
-.planner-character label {
+  box-sizing: border-box;
+  height: calc(100vh - var(--header-height));
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  min-width: 200px;
+  gap: 16px;
+  max-width: 1680px;
+  margin: 0 auto;
+  padding: 16px 24px 24px;
 }
 
-.planner-character label > span {
-  font-size: 0.75em;
+.planner-empty {
+  padding: 48px 16px;
+  text-align: center;
+}
+
+.planner-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+}
+
+.character-badge {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.character-name {
+  font-size: 1.5em;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  line-height: 1.2;
+}
+
+.character-desc {
   color: var(--muted);
 }
 
-.planner-browse {
-  margin-left: auto;
-  color: var(--accent);
-}
-
-/* The character sheet: armour down the left and right, weapons along the bottom. */
-.paper-doll {
-  grid-area: doll;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-areas:
-    'left right'
-    'weapons weapons';
-  gap: 8px 16px;
-  align-content: start;
-}
-
-.gear-column {
+.character-switch {
   display: flex;
-  flex-direction: column;
+  align-items: center;
   gap: 6px;
 }
 
-.gear-left { grid-area: left; }
-.gear-right { grid-area: right; }
+.character-switch select {
+  width: auto;
+  min-width: 260px;
+}
 
-.gear-weapons {
-  grid-area: weapons;
+/* Square buttons holding just an icon. */
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+}
+
+.icon-button:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.icon-button-danger:hover {
+  border-color: #d9534f;
+  color: #ff8a85;
+}
+
+.button-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.planner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.button-primary {
+  padding: 8px 14px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: var(--accent);
+  color: #15171c;
+  font-weight: 600;
+}
+
+.button-primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.button-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.button-danger:hover {
+  border-color: #d9534f;
+  color: #ff8a85;
+}
+
+/* The character sheet. */
+:root {
+  /* One gear slot and the gap between slots: the middle panel is seven slots tall, so the
+     weapons line up with the eighth slot on the right. */
+  --slot-max: 80px;
+  --slot-gap: 6px;
+}
+
+.sheet {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr) 300px;
+  grid-template-areas: 'left mid right';
+  gap: 16px;
+}
+
+.sheet-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--slot-gap);
+  min-height: 0;
+}
+
+.sheet-left { grid-area: left; }
+.sheet-right { grid-area: right; }
+
+.sheet-mid {
+  grid-area: mid;
+  display: flex;
+  flex-direction: column;
+  gap: var(--slot-gap);
+  min-width: 0;
+  min-height: 0;
+}
+
+.sheet-panel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+/* CoAC's landing video is the middle panel's base layer, dimmed so the stats or the slot picker
+   over it stay readable; the picker, with more text, gets a darker dim. */
+.panel-video {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.sheet-panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, rgb(15 17 21 / 0.78), rgb(15 17 21 / 0.88));
+}
+
+.sheet-panel.picking::before {
+  background: rgb(15 17 21 / 0.88);
+}
+
+.sheet-weapons {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px 16px;
-  margin-top: 8px;
+  gap: var(--slot-gap);
+}
+
+/* Wide screens: the sheet fills the window and every slot is an eighth of its height (within
+   limits), so the right column's eight slots fit without scrolling; the panel is exactly seven
+   slots and the weapons line up with the eighth. Percentages are of the column's height. */
+@media (min-width: 1201px) {
+  /* One row the sheet's full height, so the columns' heights are known. */
+  .sheet {
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .sheet-col .gear-slot,
+  .sheet-weapons {
+    flex: none;
+    height: clamp(56px, calc((100% - 7 * var(--slot-gap)) / 8), var(--slot-max));
+  }
+
+  .sheet .gear-slot {
+    box-sizing: border-box;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .sheet-weapons .gear-slot {
+    height: 100%;
+  }
+
+  .sheet-panel {
+    flex: none;
+    height: calc(7 * clamp(56px, calc((100% - 7 * var(--slot-gap)) / 8), var(--slot-max)) + 6 * var(--slot-gap));
+  }
 }
 
 .gear-slot {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 52px;
+  min-height: 72px;
   padding: 6px 10px;
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -304,130 +496,611 @@ button {
   text-align: left;
 }
 
+/* Alternate rows, so a column of slots doesn't read as one block. */
+.sheet-col .gear-slot:nth-child(even),
+.sheet-weapons .gear-slot:nth-child(even) {
+  background: color-mix(in srgb, var(--surface) 55%, var(--surface-2));
+}
+
+.gear-slot .item-icon {
+  width: 46px;
+  height: 46px;
+}
+
 .gear-slot:hover,
 .gear-slot.active {
   border-color: var(--accent);
   background: var(--surface-2);
 }
 
+/* The right column mirrors the left: icons on the outer edge. */
+.gear-slot-right {
+  flex-direction: row-reverse;
+  text-align: right;
+}
+
 .gear-slot-blank {
   flex: none;
-  width: 34px;
-  height: 34px;
+  display: flex;
+  overflow: hidden;
+  box-sizing: border-box;
+  width: 46px;
+  height: 46px;
   border: 1px dashed var(--border);
-  border-radius: 4px;
+  border-radius: 6px;
+}
+
+/* The game's empty-slot picture fills the dashed frame (which shows until it's extracted). */
+.gear-slot-blank img {
+  width: 100%;
+  height: 100%;
+  opacity: 0.85;
+}
+
+/* An item icon standing in for an empty-slot picture: greyed and dimmed to match. */
+.gear-slot-blank img.slot-silhouette {
+  filter: grayscale(1) brightness(0.55);
 }
 
 .gear-slot-text {
   display: flex;
+  flex: 1;
   flex-direction: column;
+  gap: 1px;
   min-width: 0;
+  line-height: 1.25;
 }
 
 .gear-slot-label {
-  font-size: 0.72em;
+  font-size: 0.68em;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--muted);
 }
 
-.gear-slot-name {
+/* Slot name, and the item level at the far end. */
+.gear-slot-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.gear-slot-right .gear-slot-head {
+  flex-direction: row-reverse;
+}
+
+.gear-slot-ilvl {
+  font-size: 0.8em;
+  font-weight: 600;
+  color: #d6dbe4;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The source's category, each in its own colour, then the detail in grey. */
+.gear-source { font-weight: 600; }
+.gear-source-worldforged { color: var(--tooltip-green); }
+.gear-source-dungeon { color: #6cb4ff; }
+.gear-source-raid { color: #ff9b4d; }
+.gear-source-quest { color: var(--tooltip-yellow); }
+.gear-source-vendor { color: #4fd1c5; }
+.gear-source-crafted { color: #c79cff; }
+.gear-source-world { color: #a8b0bd; }
+.gear-source-other { color: #a8b0bd; }
+
+.gear-slot-name,
+.gear-slot-stats,
+.gear-slot-meta {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+.gear-slot-name {
+  font-size: 0.95em;
   font-weight: 600;
+}
+
+.gear-slot-stats {
+  font-size: 0.78em;
+}
+
+.gear-slot-meta {
+  font-size: 0.74em;
+  color: var(--muted);
 }
 
 .gear-slot.empty .gear-slot-name {
   font-weight: 400;
 }
 
-.gear-slot-ilvl {
-  margin-left: auto;
-  color: var(--muted);
-  font-size: 0.85em;
-  font-variant-numeric: tabular-nums;
-}
 
+/* Stats fill the middle panel: small panels of related stats, over the panel's video. */
 .stat-summary {
-  grid-area: stats;
-  align-self: start;
-  padding: 12px 16px;
-  border: 1px solid var(--border);
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 12px 14px;
+}
+
+.stat-groups {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  align-items: stretch;
+}
+
+@media (max-width: 1200px) {
+  .stat-groups {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .stat-groups {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.stat-group {
+  padding: 10px 14px 12px;
+  border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
   border-radius: 8px;
-  background: var(--surface);
+  background: color-mix(in srgb, var(--surface-2) 72%, transparent);
+  backdrop-filter: blur(6px);
 }
 
-.stat-summary h2 {
+.stat-group h3 {
   margin: 0 0 8px;
-  font-size: 1em;
-}
-
-.stat-summary h3 {
-  margin: 12px 0 4px;
-  font-size: 0.75em;
+  font-size: 0.72em;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--muted);
+  letter-spacing: 0.05em;
+  color: var(--accent);
 }
 
-.stat-summary dl {
+.stat-group dl {
   display: grid;
   grid-template-columns: 1fr auto;
-  gap: 2px 12px;
+  gap: 3px 12px;
   margin: 0;
 }
 
-.stat-summary .stat-row {
+.stat-group .stat-row {
   display: contents;
 }
 
-.stat-summary dt {
+.stat-group dt {
   color: var(--muted);
 }
 
-.stat-summary dd {
+.stat-group dd {
+  display: flex;
+  justify-content: flex-end;
+  align-items: baseline;
+  gap: 8px;
   margin: 0;
   text-align: right;
   font-variant-numeric: tabular-nums;
+  font-weight: 600;
 }
 
-/* The slot picker: header, filters, then the item list filling the rest. */
-.slot-picker {
-  width: min(760px, 100vw);
+/* What a stat comes to (a percentage, or progress toward a cap), quieter than the stat itself. */
+.stat-detail {
+  color: var(--muted);
+  font-size: 0.82em;
+  font-weight: 500;
+}
+
+.stat-detail.capped {
+  color: #4ade80;
+}
+
+.stat-row[title] dt {
+  cursor: help;
+  text-decoration: underline dotted color-mix(in srgb, var(--muted) 50%, transparent);
+  text-underline-offset: 3px;
+}
+
+.stat-group .stat-zero dt,
+.stat-group .stat-zero dd {
+  opacity: 0.45;
+  font-weight: 400;
+}
+
+/* A panel with nothing in it fades further, back to full on hover. */
+.stat-group {
+  transition: opacity 0.15s;
+}
+
+.stat-group-empty {
+  opacity: 0.45;
+}
+
+.stat-group-empty:hover {
+  opacity: 1;
+}
+
+/* Stats / Stat weights toggle, above the panels. */
+.stat-summary-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 28px;
+  margin-bottom: 8px;
+}
+
+.stat-summary-bar .segmented {
+  margin-bottom: 0;
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+}
+
+.stat-summary-bar .segmented button {
+  padding: 4px 12px;
+  font-size: 0.82em;
+  font-weight: 600;
+}
+
+.stat-summary-bar .segmented button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--accent) 22%, var(--surface-2));
+  color: var(--accent);
+}
+
+.stat-summary-hint {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.8em;
+  /* One line, so the bar is as tall in Stat weights as in Stats. */
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.stat-summary-bar .link-button {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+/* Weights: an input in place of each number. Weighted stats are lit; the rest stay quiet. */
+.stat-group dt label {
+  cursor: text;
+}
+
+.stat-group .weight-input {
+  /* Exactly a text row's height, so Stat weights is as tall as Stats. */
+  box-sizing: border-box;
+  width: 4.5em;
+  height: 1.4em;
+  min-height: 0;
+  padding: 0 6px;
+  line-height: calc(1.4em - 2px);
+  border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--bg) 60%, transparent);
+  color: var(--text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.stat-group .weight-input::placeholder {
+  color: color-mix(in srgb, var(--muted) 60%, transparent);
+}
+
+.stat-group .weight-input:focus {
+  outline: none;
+  border-color: var(--focus);
+  opacity: 1;
+}
+
+/* Inputs have borders of their own: their rows sit closer, so Stat weights fits wherever Stats does. */
+.weighting .stat-group dl {
+  row-gap: 1px;
+}
+
+/* Talents: the class tree beside the spec's, each a list to tick. */
+.talent-trees {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+.talent-tree {
+  padding: 10px 12px 12px;
+  border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--surface-2) 72%, transparent);
+  backdrop-filter: blur(6px);
+}
+
+.talent-tree h3 {
+  margin: 0 0 8px;
+  font-size: 0.72em;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--accent);
+}
+
+.talent-tree ul {
   display: flex;
   flex-direction: column;
+  gap: 6px;
+  margin: 0;
   padding: 0;
-  overflow: hidden;
+  list-style: none;
+}
+
+.talent {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  opacity: 0.7;
+}
+
+.talent.on {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  opacity: 1;
+}
+
+.talent input[type='checkbox'] {
+  width: auto;
+  min-height: 0;
+  margin: 6px 0 0;
+  accent-color: var(--accent);
+}
+
+.talent-icon {
+  display: flex;
+  cursor: pointer;
+}
+
+.talent-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.talent-name {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.talent-head select {
+  width: auto;
+  min-height: 0;
+  margin-left: auto;
+  padding: 1px 6px;
+  font-size: 0.8em;
+}
+
+.talent-tag {
+  margin-left: auto;
+  font-size: 0.75em;
+  color: var(--accent);
+}
+
+.talent-text,
+.talent-note,
+.talent-empty {
+  margin: 2px 0 0;
+  font-size: 0.82em;
+  color: var(--muted);
+}
+
+.talent-note {
+  color: #f0b45e;
+}
+
+/* Unweighted inputs stay findable: quieter than a weighted one, clearer than a zero stat. */
+.weighting .stat-group .stat-zero dd {
+  opacity: 0.75;
+}
+
+.stat-group .weight-set dt {
+  color: var(--text);
+}
+
+.stat-group .weight-set .weight-input {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, var(--bg));
+  color: var(--accent);
+  font-weight: 700;
+  box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+/* The slot picker, in place of the stats. */
+.slot-picker {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .slot-picker-head {
   display: flex;
   align-items: center;
-  padding: 12px 16px 0;
-}
-
-.slot-picker-head h2 {
-  margin: 0;
-  font-size: 1.1em;
-}
-
-.slot-picker-head .close {
-  position: static;
-  margin-left: auto;
-}
-
-.slot-picker-filters {
-  display: flex;
-  flex-wrap: wrap;
   gap: 8px;
   padding: 12px 16px 0;
 }
 
-.slot-picker-filters input {
+.slot-picker-head h2 {
+  margin: 0 auto 0 0;
+  font-size: 1.1em;
+}
+
+/* Close: a square red button. */
+.button-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid #b3423e;
+  border-radius: 6px;
+  background: #8f2f2c;
+  color: #fff;
+}
+
+.button-close:hover {
+  background: #a93a36;
+}
+
+.slot-picker-filters {
+  padding: 12px 16px 0;
+}
+
+/* The item filters, shared by the slot picker and the item browser: rows of controls that wrap,
+   the search on a line of its own, then the weapons' ranges and the chosen stats as tags. */
+.item-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.item-filters-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.item-filters-row input[type='search'] {
+  flex: 1 1 100%;
+}
+
+.item-filters-row select {
+  width: auto;
+  flex: 0 1 auto;
+}
+
+.item-filters .filter-tags {
+  padding-top: 2px;
+}
+
+/* In the browser's side panel the controls stack, each the panel's width. */
+.item-filters-browser .item-filters-row {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.item-filters-browser .item-filters-row select {
+  width: 100%;
+}
+
+.item-filters-browser .range-input {
+  display: flex;
+}
+
+.item-filters-browser .range-input input {
   flex: 1;
-  min-width: 180px;
+  width: 0;
+}
+
+/* A labelled min-max pair, inline with the other filters. */
+.range-input {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0 0 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-2);
+}
+
+.range-input legend {
+  float: left;
+  padding: 0;
+  margin-right: 4px;
+  font-size: 0.8em;
+  color: var(--muted);
+}
+
+.range-input input {
+  width: 64px;
+  min-height: 34px;
+  border: 0;
+  background: transparent;
+}
+
+.range-input span {
+  color: var(--muted);
+}
+
+/* The count, with Clear filters at the far end. */
+.slot-picker-count {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+}
+
+.slot-picker-count .result-count {
+  padding: 0;
+}
+
+.filter-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.filter-tag {
+  padding: 3px 8px 3px 10px;
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--border));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface-2));
+  color: var(--text);
+  font-size: 0.85em;
+}
+
+.filter-tag span {
+  margin-left: 2px;
+  color: var(--muted);
+}
+
+.filter-tag:hover span {
+  color: var(--text);
+}
+
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: 0.9em;
+  text-decoration: underline;
+}
+
+/* An action on the equipped item, set apart from the filters. Same height as the close button. */
+.button-warning {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid #c9882a;
+  border-radius: 6px;
+  background: color-mix(in srgb, #e0a040 18%, transparent);
+  color: #ffc46b;
+  font-weight: 600;
+}
+
+.button-warning:hover {
+  background: color-mix(in srgb, #e0a040 30%, transparent);
 }
 
 .slot-picker .item-list-wrap {
@@ -435,36 +1108,277 @@ button {
   min-height: 0;
 }
 
-@media (max-width: 900px) {
+/* Over the video: the picker's list lets it show through. */
+.slot-picker .item-list-header {
+  background: color-mix(in srgb, var(--surface) 60%, transparent);
+}
+
+.slot-picker .item-row:hover {
+  background: color-mix(in srgb, var(--surface-2) 70%, transparent);
+}
+
+.slot-picker .item-row[aria-selected='true'] {
+  background: color-mix(in srgb, var(--surface-2) 85%, transparent);
+}
+
+/* ---------- Character creator ---------- */
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgb(0 0 0 / 0.7);
+}
+
+.modal {
+  box-sizing: border-box;
+  width: min(1120px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px 24px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 24px 64px rgb(0 0 0 / 0.6);
+}
+
+.modal-head {
+  display: flex;
+  align-items: center;
+}
+
+.modal-head h2 {
+  margin: 0;
+  font-size: 1.3em;
+}
+
+.modal-head .close {
+  position: static;
+  margin-left: auto;
+}
+
+/* The buttons stay in view if the choices ever need to scroll. */
+.modal-foot {
+  position: sticky;
+  bottom: -20px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 0 -24px -20px;
+  padding: 10px 24px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.creator-label {
+  margin-bottom: 6px;
+  padding: 0;
+  font-size: 0.75em;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+/* The name on one line: the label, then the input taking the rest. */
+.creator-name {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.creator-name .creator-label {
+  margin: 0;
+}
+
+/* The same width for the Name and Race labels: the race toggle lines up with the name input. */
+.creator-name .creator-label,
+.creator-section-head .creator-label {
+  flex: none;
+  width: 48px;
+}
+
+.creator-name input {
+  flex: 1;
+  font-size: 1.05em;
+}
+
+.creator-section {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choice-grid {
+  display: grid;
+  gap: 8px;
+}
+
+.choice-races { grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); }
+.choice-classes { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
+.choice-specs { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+
+/* Faction order: Alliance tiles tinted blue, Horde red. */
+.choice.faction-alliance {
+  background: color-mix(in srgb, #2f6bd6 18%, var(--surface-2));
+}
+
+.choice.faction-horde {
+  background: color-mix(in srgb, #c8312b 18%, var(--surface-2));
+}
+
+.creator-section-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.creator-section-head .segmented {
+  margin-bottom: 6px;
+}
+
+.creator-section-head .creator-label {
+  float: none;
+  margin-bottom: 6px;
+}
+
+/* A small two-way toggle. */
+.segmented {
+  display: inline-flex;
+  margin-bottom: 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.segmented button {
+  padding: 2px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.78em;
+}
+
+.segmented button[aria-pressed='true'] {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.choice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.choice:hover:not(:disabled) {
+  border-color: var(--class-color, var(--accent));
+}
+
+.choice[aria-pressed='true'] {
+  border-color: var(--class-color, var(--accent));
+  background: color-mix(in srgb, var(--class-color, var(--accent)) 16%, var(--surface-2));
+  box-shadow: inset 0 0 0 1px var(--class-color, var(--accent));
+}
+
+.choice:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.choice-name {
+  font-size: 0.9em;
+  text-align: center;
+}
+
+.class-name {
+  color: var(--class-text, var(--class-color));
+  font-weight: 600;
+}
+
+.choice-spec {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 10px;
+  text-align: left;
+}
+
+.choice-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.choice-spec .choice-name {
+  text-align: left;
+  font-weight: 600;
+  color: var(--class-text, var(--class-color));
+}
+
+.choice-desc {
+  font-size: 0.8em;
+  color: var(--muted);
+}
+
+/* Narrower screens: the stats go under the gear. */
+@media (max-width: 1200px) {
   .planner {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      'character'
-      'doll'
-      'stats';
+    height: auto;
   }
 
-  .planner-browse {
+  .sheet {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      'left right'
+      'mid mid';
+  }
+
+  .gear-slot {
+    flex: none;
+  }
+
+  .sheet-panel {
+    min-height: 600px;
+  }
+
+  .planner-actions {
     margin-left: 0;
   }
 }
 
 @media (max-width: 640px) {
-  .paper-doll {
+  .planner {
+    padding: 12px;
+  }
+
+  .sheet {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
       'left'
       'right'
-      'weapons';
+      'mid';
   }
 
-  .gear-weapons {
+  .gear-slot-right {
+    flex-direction: row;
+    text-align: left;
+  }
+
+  .sheet-weapons {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .slot-picker {
-    left: 0;
-    width: auto;
   }
 }
 
@@ -496,73 +1410,8 @@ button {
   padding: 16px;
 }
 
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.field > span,
-.filters legend {
-  font-size: 0.8em;
-  font-weight: 600;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  padding: 0;
-  margin-bottom: 4px;
-}
-
-.field-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-fieldset.field-row > legend {
-  grid-column: 1 / -1;
-}
-
-.checks {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px 8px;
-}
-
-.check {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 28px;
-}
-
-.check input {
-  width: auto;
-  min-height: 0;
-}
-
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 0 0 6px;
-  padding: 0;
-  list-style: none;
-}
-
-.chip {
-  padding: 4px 10px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--surface-2);
-  font-size: 0.85em;
+.filters > .link-button {
+  align-self: flex-start;
 }
 
 .button-secondary {
@@ -723,6 +1572,141 @@ fieldset.field-row > legend {
   text-align: right;
 }
 
+/* A link to coa-core.cc laid over the end of each row; the row keeps room for it. */
+.item-list-links .item-row,
+.item-list-links .item-list-header {
+  padding-right: 32px;
+}
+
+.item-row-link {
+  position: absolute;
+  right: 6px;
+  z-index: 1;
+  display: flex;
+  padding: 4px;
+  border-radius: 4px;
+  color: #ffc46b;
+  transform: translateY(-50%);
+}
+
+/* Random rolls: a toggle in the row's left margin opens one row per roll, under the item. */
+.item-row-expand {
+  position: absolute;
+  left: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 0 4px 4px 0;
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--accent);
+  font-size: 0.75em;
+  transform: translateY(-50%);
+}
+
+.item-row-expand:hover,
+.item-row-expand[aria-expanded='true'] {
+  background: color-mix(in srgb, var(--accent) 32%, transparent);
+}
+
+.item-row-variant {
+  background: color-mix(in srgb, var(--bg) 45%, transparent);
+}
+
+/* An item with rolls opens them rather than being picked; its info line says how many. */
+.item-row-versions {
+  color: var(--accent);
+}
+
+/* A dot and a small indent: the roll belongs to the item above. */
+.item-row-variant .item-row-icon {
+  padding-left: 12px;
+}
+
+.item-row-variant .item-row-name {
+  padding-left: 12px;
+}
+
+/* The dot sits in the indent, so the name and its stats line up. */
+.item-row-variant .item-row-name::before {
+  content: '•';
+  display: inline-block;
+  width: 12px;
+  margin-left: -12px;
+  color: var(--muted);
+}
+
+.item-row-variant .item-row-meta {
+  padding-left: 12px;
+}
+
+
+/* The planner's Score column: the score, and below it the change against what's equipped. */
+.item-list-scored .item-list-header,
+.item-list-scored .item-row {
+  grid-template-columns: 36px minmax(0, 1.2fr) 5rem minmax(0, 1fr) minmax(0, 1fr) minmax(5rem, 0.6fr);
+}
+
+.item-list-scored .item-row {
+  grid-template-areas:
+    'icon name score source cost ilvl'
+    'icon meta score place cost stats';
+}
+
+.item-row-score {
+  grid-area: score;
+  grid-row: 1 / span 2;
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-variant-numeric: tabular-nums;
+}
+
+.score-value {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.score-delta {
+  font-size: 0.78em;
+  font-weight: 600;
+}
+
+.score-delta.up {
+  color: #4ade80;
+}
+
+.score-delta.down {
+  color: #f87171;
+}
+
+.sort-button.col-score {
+  justify-content: flex-end;
+}
+
+.item-row-link:hover {
+  background: color-mix(in srgb, #e0a040 22%, transparent);
+  color: #ffd699;
+}
+
+/* Without the stats line, the item level fills its column, centred. */
+@media (min-width: 641px) {
+  .item-list-no-stats .item-row-ilvl {
+    grid-row: 1 / span 2;
+    align-self: center;
+    text-align: center;
+  }
+
+  .item-list-no-stats .sort-button.col-ilvl {
+    justify-content: center;
+  }
+}
+
 /* Phones: four short lines (name and item level, type, stats, source), so nothing is squeezed. */
 @media (max-width: 640px) {
   .item-list-header {
@@ -757,6 +1741,22 @@ fieldset.field-row > legend {
   .item-row-source { grid-area: source; font-size: 0.82em; }
   .item-row-place { grid-area: place; }
   .item-row > .item-row-cost { max-height: 22px; }
+
+  .item-list-scored .item-row {
+    grid-template-columns: 36px auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'icon name name ilvl'
+      'icon meta meta score'
+      'stats stats stats stats'
+      'source source place place'
+      'cost cost cost cost';
+  }
+
+  .item-row-score {
+    grid-row: auto;
+    flex-direction: row;
+    gap: 6px;
+  }
 }
 
 /* ---------- Icons ---------- */
@@ -777,6 +1777,7 @@ fieldset.field-row > legend {
 .item-icon-small { width: 18px; height: 18px; border-radius: 3px; }
 .item-icon-medium { width: 34px; height: 34px; }
 .item-icon-large { width: 52px; height: 52px; border-width: 2px; border-radius: 6px; }
+.item-icon-xlarge { width: 64px; height: 64px; border-width: 2px; border-radius: 8px; }
 
 .cost-item {
   display: inline-flex;

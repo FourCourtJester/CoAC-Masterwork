@@ -7,6 +7,8 @@ import { ItemTooltip, RefTooltip, type ItemRefInfo } from './ItemTooltip.tsx'
 const OFFSET = 16
 /** Minimum distance from the viewport edge. */
 const MARGIN = 8
+/** Gap between an element and a tooltip placed beside it. */
+const GAP = 10
 
 interface HoverHandlers {
   onMouseEnter: (e: React.MouseEvent) => void
@@ -17,9 +19,15 @@ interface HoverHandlers {
 /** What a tooltip shows: a full item, or an item only known by name and icon (a material). */
 type Content = { item: Item } | { ref: ItemRefInfo }
 
+/** Which side of the hovered element a tooltip opens on, instead of following the cursor. */
+export type TooltipSide = 'left' | 'right' | 'above'
+
 interface TooltipApi {
-  /** Event handlers that show `item`'s tooltip while the pointer is over the element. */
-  bind: (item: Item) => HoverHandlers
+  /**
+   * Event handlers that show `item`'s tooltip while the pointer is over the element: next to the
+   * cursor, or on `side` of the element (the planner's gear slots open theirs inward).
+   */
+  bind: (item: Item, side?: TooltipSide) => HoverHandlers
   /**
    * Handlers for something inside a bound element (a material icon in a row): its own tooltip
    * wins while the pointer is over it, and the row's comes back when it leaves.
@@ -52,20 +60,54 @@ export function placeTooltip(
   return { left, top }
 }
 
+/**
+ * Where to put a box of `size` on `side` of an element, so it stays on screen: beside it, top
+ * edges aligned, or above it, left edges aligned; flipped to the other side when there's no room.
+ */
+export function placeBeside(
+  rect: { left: number; right: number; top: number; bottom: number },
+  side: TooltipSide,
+  size: { width: number; height: number },
+  viewport: { width: number; height: number },
+): { left: number; top: number } {
+  const clamp = (v: number, max: number) => Math.max(MARGIN, Math.min(v, max - MARGIN))
+  if (side === 'above') {
+    let top = rect.top - GAP - size.height
+    if (top < MARGIN) top = rect.bottom + GAP
+    return { left: clamp(rect.left, viewport.width - size.width), top: clamp(top, viewport.height - size.height) }
+  }
+  let left = side === 'right' ? rect.right + GAP : rect.left - GAP - size.width
+  if (side === 'right' && left + size.width > viewport.width - MARGIN) left = rect.left - GAP - size.width
+  if (side === 'left' && left < MARGIN) left = rect.right + GAP
+  return { left: clamp(left, viewport.width - size.width), top: clamp(rect.top, viewport.height - size.height) }
+}
+
 /** Provides hover tooltips to everything below it. Renders the single floating tooltip. */
 export function HoverTooltipProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<{ content: Content; x: number; y: number } | undefined>()
+  const [state, setState] = useState<
+    { content: Content; x: number; y: number; anchor?: { rect: DOMRect; side: TooltipSide } } | undefined
+  >()
   const box = useRef<HTMLDivElement>(null)
   const [position, setPosition] = useState<{ left: number; top: number }>()
   const enabled = useMemo(canHover, [])
 
   const hide = useCallback(() => setState(undefined), [])
   const bind = useCallback(
-    (item: Item): HoverHandlers => ({
-      onMouseEnter: (e) => enabled && setState({ content: { item }, x: e.clientX, y: e.clientY }),
-      onMouseMove: (e) => enabled && setState({ content: { item }, x: e.clientX, y: e.clientY }),
-      onMouseLeave: hide,
-    }),
+    (item: Item, side?: TooltipSide): HoverHandlers => {
+      const show = (e: React.MouseEvent) => {
+        if (!enabled) return
+        const anchor = side && { rect: e.currentTarget.getBoundingClientRect(), side }
+        setState({ content: { item }, x: e.clientX, y: e.clientY, ...(anchor && { anchor }) })
+      }
+      return {
+        onMouseEnter: show,
+        // A tooltip beside its element stays put; one at the cursor follows it.
+        onMouseMove: (e) => {
+          if (!side) show(e)
+        },
+        onMouseLeave: hide,
+      }
+    },
     [enabled, hide],
   )
   const bindRef = useCallback(
@@ -88,12 +130,12 @@ export function HoverTooltipProvider({ children }: { children: ReactNode }) {
       return
     }
     const rect = box.current.getBoundingClientRect()
+    const size = { width: rect.width, height: rect.height }
+    const viewport = { width: window.innerWidth, height: window.innerHeight }
     setPosition(
-      placeTooltip(
-        { x: state.x, y: state.y },
-        { width: rect.width, height: rect.height },
-        { width: window.innerWidth, height: window.innerHeight },
-      ),
+      state.anchor
+        ? placeBeside(state.anchor.rect, state.anchor.side, size, viewport)
+        : placeTooltip({ x: state.x, y: state.y }, size, viewport),
     )
   }, [state])
 

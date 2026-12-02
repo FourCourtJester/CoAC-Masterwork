@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Item } from '../data/schema.ts'
-import { DEFAULT_QUERY, dps, filterItems, parseQuery, serializeQuery, type ItemQuery } from './query.ts'
+import { clearFilters, DEFAULT_QUERY, dps, filterItems, hasFilters, parseQuery, serializeQuery, type ItemQuery } from './query.ts'
 
 function item(overrides: Partial<Item>): Item {
   return {
@@ -32,8 +32,9 @@ const ids = (items: Item[]) => items.map((i) => i.id)
 const sortedIds = (items: Item[]) => ids(items).sort((a, b) => a - b)
 
 describe('filterItems', () => {
-  it('sorts by item level, highest first, by default', () => {
+  it('sorts by quality, then item level, by default', () => {
     expect(ids(filterItems(all, DEFAULT_QUERY))).toEqual([10012, 3, 2, 4])
+    expect(ids(filterItems(all, q({ sort: 'itemLevel' })))).toEqual([10012, 3, 2, 4])
   })
 
   it('searches by name or exact ID', () => {
@@ -41,11 +42,17 @@ describe('filterItems', () => {
     expect(ids(filterItems(all, q({ search: '3' })))).toEqual([3])
   })
 
-  it('filters by slot, armor type, weapon type and quality', () => {
+  it('filters by slot, armor type and weapon type', () => {
     expect(ids(filterItems(all, q({ slot: 'head' })))).toEqual([10012, 2])
     expect(ids(filterItems(all, q({ armorType: 'plate' })))).toEqual([2])
     expect(ids(filterItems(all, q({ weaponType: 'sword' })))).toEqual([3])
-    expect(ids(filterItems(all, q({ minQuality: 4 })))).toEqual([10012])
+  })
+
+  it('filters by item level, weapon DPS and weapon speed', () => {
+    expect(ids(filterItems(all, q({ minItemLevel: 60, maxItemLevel: 62 })))).toEqual([3, 2])
+    expect(ids(filterItems(all, q({ minDps: 25 })))).toEqual([3])
+    expect(ids(filterItems(all, q({ maxDps: 25 })))).toEqual([])
+    expect(ids(filterItems(all, q({ minSpeed: 2.5, maxSpeed: 2.5 })))).toEqual([3])
   })
 
   it('groups weapon slots: One Hand includes main hand, Ranged includes relics, Off Hand shields', () => {
@@ -75,16 +82,14 @@ describe('filterItems', () => {
     expect(ids(filterItems(all, q({ stats: ['intellect', 'spellPower'] })))).toEqual([10012])
   })
 
-  it('matches source type, map and difficulty on the same source', () => {
-    expect(ids(filterItems(all, q({ sourceTypes: ['vendor'] })))).toEqual([10012])
+  it('filters by map', () => {
     expect(ids(filterItems(all, q({ map: 645 })))).toEqual([3])
-    expect(ids(filterItems(all, q({ difficulty: 1 })))).toEqual([3])
-    expect(ids(filterItems(all, q({ difficulty: 0, map: 645 })))).toEqual([])
   })
 
-  it('filters by CoA category, or by having none', () => {
-    expect(ids(filterItems(all, q({ tag: 'Worldforged' })))).toEqual([4])
-    expect(ids(filterItems(all, q({ tag: 'none' })))).toEqual([10012, 3, 2])
+  it('filters by source, as the slot picker groups it', () => {
+    const category = (i: Item) => (i.tag?.text === 'Worldforged' ? 'worldforged' : i.id === 3 ? 'dungeon' : 'vendor')
+    expect(ids(filterItems(all, q({ category: 'worldforged' }), { category }))).toEqual([4])
+    expect(ids(filterItems(all, q({ category: 'dungeon' }), { category }))).toEqual([3])
   })
 
   it('sorts by source label, breaking ties by item level', () => {
@@ -99,6 +104,16 @@ describe('filterItems', () => {
   })
 })
 
+describe('hasFilters and clearFilters', () => {
+  it('tells a filtered query from a sorted one, and clears the filters but not the sort', () => {
+    expect(hasFilters(q({ sort: 'name' }))).toBe(false)
+    expect(hasFilters(q({ minDps: 10 }))).toBe(true)
+    expect(clearFilters(q({ search: 'x', category: 'raid', minSpeed: 2, sort: 'name', descending: false }))).toEqual(
+      q({ sort: 'name', descending: false }),
+    )
+  })
+})
+
 describe('dps', () => {
   it('is average damage over speed', () => {
     expect(dps(sword)).toBeCloseTo(30)
@@ -110,9 +125,9 @@ describe('query URL round trip', () => {
   it('omits defaults and restores every field', () => {
     expect(serializeQuery(DEFAULT_QUERY).toString()).toBe('')
     const query = q({
-      search: 'helm', slot: 'head', armorType: 'plate', weaponType: 'shield', minQuality: 3, minItemLevel: 50, maxItemLevel: 70,
-      minRequiredLevel: 40, maxRequiredLevel: 60, stats: ['strength', 'stamina'], sourceTypes: ['drop'],
-      map: 645, difficulty: 1, tag: 'Worldforged', sort: 'strength', descending: false,
+      search: 'helm', slot: 'head', armorType: 'plate', weaponType: 'shield', category: 'dungeon', map: 645,
+      minItemLevel: 50, maxItemLevel: 70, minDps: 20, maxDps: 40.5, minSpeed: 1.5, maxSpeed: 3.8,
+      stats: ['strength', 'stamina'], sort: 'strength', descending: false,
     })
     expect(parseQuery(serializeQuery(query))).toEqual(query)
   })
@@ -131,12 +146,23 @@ describe('query URL round trip', () => {
   })
 
   it('ignores unknown values', () => {
-    const parsed = parseQuery(new URLSearchParams('sort=bogus&stats=strength,bogus&source=drop,nope&quality=x&slot=elbow&armor=silk'))
-    expect(parsed.sort).toBe('itemLevel')
+    const parsed = parseQuery(new URLSearchParams('sort=bogus&stats=strength,bogus&from=nope&quality=4&slot=elbow&armor=silk'))
+    expect(parsed.sort).toBe('tier')
     expect(parsed.stats).toEqual(['strength'])
-    expect(parsed.sourceTypes).toEqual(['drop'])
-    expect(parsed.minQuality).toBe(0)
+    expect(parsed.category).toBe('')
+    expect(serializeQuery(parsed).toString()).toBe('stats=strength')
     expect(parsed.slot).toBe('')
     expect(parsed.armorType).toBe('')
+  })
+})
+
+describe('tier sort', () => {
+  it('orders by quality (epic, blue, green, heirloom, then tools) before item level', async () => {
+    const { tierValue } = await import('./query.ts')
+    const item = (quality: number, itemLevel: number) => ({ quality, itemLevel }) as never
+    const order = [item(3, 65), item(6, 10), item(4, 61), item(7, 60), item(2, 62), item(4, 60)]
+      .sort((a, b) => tierValue(b) - tierValue(a))
+      .map((i: { quality: number; itemLevel: number }) => `${i.quality}:${i.itemLevel}`)
+    expect(order).toEqual(['4:61', '4:60', '3:65', '2:62', '7:60', '6:10'])
   })
 })

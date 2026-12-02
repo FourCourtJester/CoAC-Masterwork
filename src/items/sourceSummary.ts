@@ -13,9 +13,10 @@ export interface SourceSummary {
 }
 
 /** Which kind of source to headline when an item has several, most telling first. */
-const PRIORITY: SourceType[] = ['drop', 'quest', 'crafted', 'vendor', 'object', 'container']
+const PRIORITY: SourceType[] = ['drop', 'quest', 'crafted', 'vendor', 'object', 'container', 'upgrade']
 
 const TYPE_LABELS: Record<SourceType, string> = {
+  upgrade: 'Upgrade',
   drop: 'Drop',
   quest: 'Quest',
   crafted: 'Crafted',
@@ -72,6 +73,8 @@ function summarise(type: SourceType, sources: ItemSource[], mapsById: Map<number
         : { label: names[0] ?? 'Object', detail: places(sources, mapsById) }
     case 'container':
       return { label: 'Container', detail: many ? `${names.length} containers` : (names[0] ?? '') }
+    case 'upgrade':
+      return { label: 'Upgrade', detail: names[0] ?? '' }
   }
 }
 
@@ -86,6 +89,11 @@ export function sourceSummary(item: Item, mapsById: Map<number, MapInfo>): Sourc
     ),
     type: types[0]!,
   }
-  const others = types.slice(1).map((t) => TYPE_LABELS[t])
+  // An upgrade rank is made or found like its base, which the main line already says: leave
+  // "also Upgraded" out.
+  const others = types
+    .slice(1)
+    .filter((t) => t !== 'upgrade')
+    .map((t) => TYPE_LABELS[t])
   return others.length ? { ...main, detail: join(main.detail, `also ${others.join(', ')}`) } : main
 }

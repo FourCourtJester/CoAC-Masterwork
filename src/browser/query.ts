@@ -3,36 +3,54 @@
  * the item list. Kept free of React so it can be tested directly.
  */
 import { ARMOR_TYPES, LEGACY_SLOTS, SLOTS, WEAPON_TYPES } from '../data/labels.ts'
-import { SPELL_STAT_KEYS, STAT_KEYS, type Item, type MapInfo, type SourceType, type StatKey } from '../data/schema.ts'
+import { SPELL_STAT_KEYS, STAT_KEYS, type Item, type MapInfo, type StatKey } from '../data/schema.ts'
+import { SOURCE_CATEGORIES, type SourceCategory } from '../items/sourceCategory.ts'
 
 /** Location groups the Location filter offers besides single maps. */
 export const LOCATION_GROUPS = ['dungeon', 'raid'] as const
 export type LocationGroup = (typeof LOCATION_GROUPS)[number]
 
-export type SortKey = 'itemLevel' | 'name' | 'requiredLevel' | 'quality' | 'dps' | 'source' | StatKey
+/** `score` is the planner's: items scored by the character's stat weights (sorted by the picker). */
+export type SortKey = 'itemLevel' | 'tier' | 'name' | 'requiredLevel' | 'quality' | 'dps' | 'source' | 'score' | StatKey
 
+/**
+ * Quality's weight in the "tier" sort. Item level alone misleads at the cap: quality decides the
+ * stat budget, so CoAC's item level 61 epics beat its item level 65 blues. Heirlooms come after
+ * greens; artifact quality, which CoAC uses for profession tools, comes last.
+ */
+const QUALITY_RANK: Record<number, number> = { 6: 0, 0: 1, 1: 1, 7: 2, 2: 3, 3: 4, 4: 5, 5: 6 }
+
+/** Quality first (epic, blue, green, heirloom), then item level. */
+export function tierValue(item: Item): number {
+  return (QUALITY_RANK[item.quality] ?? 0) * 1000 + item.itemLevel
+}
+
+/**
+ * The filters, shared by the item browser and the planner's slot picker (which fixes the slot and
+ * leaves out the rest of the browser's extras).
+ */
 export interface ItemQuery {
   search: string
-  /** A key of SLOTS ("head", "one-hand", "ranged"...). The primary filter. */
+  /** A key of SLOTS ("head", "one-hand", "ranged"...). */
   slot: string
   /** A key of ARMOR_TYPES ("cloth", "plate"...). */
   armorType: string
   /** A key of WEAPON_TYPES ("sword", "shield"...). */
   weaponType: string
-  minQuality: number
-  minItemLevel?: number
-  maxItemLevel?: number
-  minRequiredLevel?: number
-  maxRequiredLevel?: number
-  /** Items must have every one of these stats. */
-  stats: StatKey[]
-  sourceTypes: SourceType[]
+  /** Where the item comes from, as the slot picker groups it (Worldforged, Dungeon, Raid...). */
+  category: SourceCategory | ''
   /** Where the item must be obtainable: a map ID, or every map of a kind ("dungeon", "raid"). */
   map?: number | LocationGroup
-  /** Only items with a source at this difficulty (0 is normal). */
-  difficulty?: number
-  /** CoA item category ("Worldforged"); "none" for items without one. */
-  tag: string
+  minItemLevel?: number
+  maxItemLevel?: number
+  /** Weapon damage per second; items without damage are left out by either end. */
+  minDps?: number
+  maxDps?: number
+  /** Weapon speed in seconds. */
+  minSpeed?: number
+  maxSpeed?: number
+  /** Items must have every one of these stats. */
+  stats: StatKey[]
   sort: SortKey
   descending: boolean
 }
@@ -42,22 +60,21 @@ export const DEFAULT_QUERY: ItemQuery = {
   slot: '',
   armorType: '',
   weaponType: '',
-  minQuality: 0,
+  category: '',
   stats: [],
-  sourceTypes: [],
-  tag: '',
-  sort: 'itemLevel',
+  // Quality first, then item level: at the cap an epic of a lower item level beats a blue.
+  sort: 'tier',
   descending: true,
 }
 
 const STAT_KEY_SET = new Set<string>([...Object.values(STAT_KEYS), ...SPELL_STAT_KEYS])
-const SORT_KEYS = new Set<string>(['itemLevel', 'name', 'requiredLevel', 'quality', 'dps', 'source', ...STAT_KEY_SET])
+const SORT_KEYS = new Set<string>(['itemLevel', 'tier', 'name', 'requiredLevel', 'quality', 'dps', 'source', ...STAT_KEY_SET])
 
 /** Sorts where low-to-high reads naturally (A to Z) start ascending; numbers start high to low. */
 export function defaultDescending(key: SortKey): boolean {
   return key !== 'name' && key !== 'source'
 }
-const SOURCE_TYPES = new Set<string>(['drop', 'object', 'vendor', 'quest', 'container', 'crafted'])
+const CATEGORY_KEYS = new Set<string>(SOURCE_CATEGORIES)
 
 function optionalNumber(value: string | null): number | undefined {
   if (value === null || value === '') return undefined
@@ -105,16 +122,15 @@ export function parseQuery(params: URLSearchParams): ItemQuery {
     slot: SLOT_KEYS.has(slot) ? slot : '',
     armorType: ARMOR_KEYS.has(armorType) ? armorType : '',
     weaponType: WEAPON_KEYS.has(weaponType) ? weaponType : '',
-    minQuality: optionalNumber(params.get('quality')) ?? 0,
+    category: CATEGORY_KEYS.has(params.get('from') ?? '') ? (params.get('from') as SourceCategory) : '',
+    map: parseLocation(params.get('map')),
     minItemLevel: optionalNumber(params.get('ilvl_min')),
     maxItemLevel: optionalNumber(params.get('ilvl_max')),
-    minRequiredLevel: optionalNumber(params.get('req_min')),
-    maxRequiredLevel: optionalNumber(params.get('req_max')),
+    minDps: optionalNumber(params.get('dps_min')),
+    maxDps: optionalNumber(params.get('dps_max')),
+    minSpeed: optionalNumber(params.get('speed_min')),
+    maxSpeed: optionalNumber(params.get('speed_max')),
     stats: list(params.get('stats')).filter((s): s is StatKey => STAT_KEY_SET.has(s)),
-    sourceTypes: list(params.get('source')).filter((s): s is SourceType => SOURCE_TYPES.has(s)),
-    map: parseLocation(params.get('map')),
-    difficulty: optionalNumber(params.get('difficulty')),
-    tag: params.get('tag') ?? '',
     sort: (SORT_KEYS.has(sort) ? sort : DEFAULT_QUERY.sort) as SortKey,
     descending: params.get('dir') !== 'asc',
   }
@@ -127,16 +143,16 @@ export function serializeQuery(query: ItemQuery): URLSearchParams {
   if (query.slot) p.set('slot', query.slot)
   if (query.armorType) p.set('armor', query.armorType)
   if (query.weaponType) p.set('weapon', query.weaponType)
-  if (query.minQuality) p.set('quality', String(query.minQuality))
-  if (query.minItemLevel !== undefined) p.set('ilvl_min', String(query.minItemLevel))
-  if (query.maxItemLevel !== undefined) p.set('ilvl_max', String(query.maxItemLevel))
-  if (query.minRequiredLevel !== undefined) p.set('req_min', String(query.minRequiredLevel))
-  if (query.maxRequiredLevel !== undefined) p.set('req_max', String(query.maxRequiredLevel))
-  if (query.stats.length) p.set('stats', query.stats.join(','))
-  if (query.sourceTypes.length) p.set('source', query.sourceTypes.join(','))
+  if (query.category) p.set('from', query.category)
   if (query.map !== undefined) p.set('map', String(query.map))
-  if (query.difficulty !== undefined) p.set('difficulty', String(query.difficulty))
-  if (query.tag) p.set('tag', query.tag)
+  const range = (key: string, v: number | undefined) => v !== undefined && p.set(key, String(v))
+  range('ilvl_min', query.minItemLevel)
+  range('ilvl_max', query.maxItemLevel)
+  range('dps_min', query.minDps)
+  range('dps_max', query.maxDps)
+  range('speed_min', query.minSpeed)
+  range('speed_max', query.maxSpeed)
+  if (query.stats.length) p.set('stats', query.stats.join(','))
   if (query.sort !== DEFAULT_QUERY.sort) p.set('sort', query.sort)
   if (!query.descending) p.set('dir', 'asc')
   return p
@@ -157,12 +173,16 @@ function sortValue(item: Item, key: SortKey, sourceLabel: (item: Item) => string
       return sourceLabel(item).toLowerCase()
     case 'itemLevel':
       return item.itemLevel
+    case 'tier':
+      return tierValue(item)
     case 'requiredLevel':
       return item.requiredLevel
     case 'quality':
       return item.quality
     case 'dps':
       return dps(item)
+    case 'score':
+      return 0 // the planner's slot picker sorts by score itself
     default:
       return item.stats[key] ?? 0
   }
@@ -173,6 +193,27 @@ export interface FilterContext {
   sourceLabel?: (item: Item) => string
   /** What kind of place a map is, for location groups ("All dungeons"). */
   mapType?: (map: number) => MapInfo['type'] | undefined
+  /** Where an item comes from, for the Source filter. */
+  category?: (item: Item) => SourceCategory
+}
+
+/** Whether any filter is set (the slot picker's fixed slot aside). */
+export function hasFilters(query: ItemQuery): boolean {
+  return (
+    !!(query.search || query.slot || query.armorType || query.weaponType || query.category || query.stats.length) ||
+    [query.map, query.minItemLevel, query.maxItemLevel, query.minDps, query.maxDps, query.minSpeed, query.maxSpeed].some(
+      (v) => v !== undefined,
+    )
+  )
+}
+
+/** Keeps the sort and clears every filter. */
+export function clearFilters(query: ItemQuery): ItemQuery {
+  return { ...DEFAULT_QUERY, sort: query.sort, descending: query.descending }
+}
+
+function inRange(value: number, min: number | undefined, max: number | undefined): boolean {
+  return (min === undefined || value >= min) && (max === undefined || value <= max)
 }
 
 /** Filters and sorts the items. */
@@ -183,7 +224,6 @@ export function filterItems(items: Item[], query: ItemQuery, ctx: FilterContext 
   const slotTypes = query.slot ? new Set(SLOTS.find((s) => s.key === query.slot)?.inventoryTypes ?? []) : undefined
   const armorSubclass = ARMOR_TYPES.find((t) => t.key === query.armorType)?.subclass
   const weaponMatches = WEAPON_TYPES.find((t) => t.key === query.weaponType)?.matches
-  const sourceTypes = query.sourceTypes.length ? new Set(query.sourceTypes) : undefined
   const location = query.map
   const onLocation =
     location === undefined
@@ -197,22 +237,16 @@ export function filterItems(items: Item[], query: ItemQuery, ctx: FilterContext 
     if (slotTypes && !slotTypes.has(item.inventoryType)) return false
     if (armorSubclass !== undefined && (item.class !== 4 || item.subclass !== armorSubclass)) return false
     if (weaponMatches && !weaponMatches.some(([c, sc]) => item.class === c && item.subclass === sc)) return false
-    if (item.quality < query.minQuality) return false
-    if (query.minItemLevel !== undefined && item.itemLevel < query.minItemLevel) return false
-    if (query.maxItemLevel !== undefined && item.itemLevel > query.maxItemLevel) return false
-    if (query.minRequiredLevel !== undefined && item.requiredLevel < query.minRequiredLevel) return false
-    if (query.maxRequiredLevel !== undefined && item.requiredLevel > query.maxRequiredLevel) return false
-    for (const stat of query.stats) if (!item.stats[stat]) return false
-    if (query.tag && (item.tag?.text ?? 'none') !== query.tag) return false
-    if (sourceTypes || onLocation || query.difficulty !== undefined) {
-      const match = item.sources.some(
-        (s) =>
-          (!sourceTypes || sourceTypes.has(s.type)) &&
-          (!onLocation || onLocation(s.maps)) &&
-          (query.difficulty === undefined || (s.difficulty ?? 0) === query.difficulty),
-      )
-      if (!match) return false
+    if (!inRange(item.itemLevel, query.minItemLevel, query.maxItemLevel)) return false
+    if (query.minDps !== undefined || query.maxDps !== undefined) {
+      if (!dps(item) || !inRange(dps(item), query.minDps, query.maxDps)) return false
     }
+    if (query.minSpeed !== undefined || query.maxSpeed !== undefined) {
+      if (!item.delay || !inRange(item.delay / 1000, query.minSpeed, query.maxSpeed)) return false
+    }
+    for (const stat of query.stats) if (!item.stats[stat]) return false
+    if (query.category && ctx.category?.(item) !== query.category) return false
+    if (onLocation && !item.sources.some((s) => onLocation(s.maps))) return false
     return true
   })
 

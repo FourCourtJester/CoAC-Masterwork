@@ -45,6 +45,36 @@ describe('class and race restrictions', () => {
   })
 })
 
+describe('proficiency', () => {
+  const barbarian = { armor: [1, 2], weapons: [0, 1, 4, 15], dualWield: true }
+  const sorcerer = { armor: [1], weapons: [10, 15, 19], dualWield: false }
+  const plateHelm = item(1, 1, { class: 4, subclass: 4 })
+  const leatherHelm = item(2, 1, { class: 4, subclass: 2 })
+  const ring = item(3, 11, { class: 4, subclass: 0 })
+  const dagger = item(4, 13, { class: 2, subclass: 15 })
+  const shield = item(5, 14, { class: 4, subclass: 6 })
+  const orb = item(6, 23, { class: 4, subclass: 0 })
+
+  it('keeps armor and weapons to what the class can use', () => {
+    expect(canUse(plateHelm, 12, 1, barbarian)).toBe(false)
+    expect(canUse(leatherHelm, 12, 1, barbarian)).toBe(true)
+    expect(canUse(ring, 12, 1, sorcerer)).toBe(true)
+    expect(canUse(item(7, 17, { class: 2, subclass: 10 }), 12, 1, barbarian)).toBe(false) // a staff
+    expect(canUse(shield, 12, 1, barbarian)).toBe(false)
+  })
+
+  it('needs Dual Wield for a weapon in the off hand, not for held items', () => {
+    expect(canUse(dagger, 12, 1, barbarian, 'offHand')).toBe(true)
+    expect(canUse(dagger, 16, 1, sorcerer, 'mainHand')).toBe(true)
+    expect(canUse(dagger, 16, 1, sorcerer, 'offHand')).toBe(false)
+    expect(canUse(orb, 16, 1, sorcerer, 'offHand')).toBe(true)
+  })
+
+  it('allows everything when the data has no proficiency', () => {
+    expect(canUse(plateHelm, 12, 1, undefined)).toBe(true)
+  })
+})
+
 describe('statTotals', () => {
   const warrior: ClassInfo = {
     id: 1,

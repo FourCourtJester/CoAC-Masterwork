@@ -1,5 +1,5 @@
-import { STAT_LABELS, type StatKey } from '../data/schema.ts'
-import type { StatLine } from '../data/statOrder.ts'
+import { type Item, STAT_LABELS, type StatKey } from '../data/schema.ts'
+import { type StatLine, statLines } from '../data/statOrder.ts'
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
@@ -8,6 +8,11 @@ export function statLineText(line: StatLine): string {
   const sign = line.value > 0 ? '+' : ''
   if (line.kind === 'resistance') return `${sign}${line.value} ${capitalize(line.school)} Resistance`
   return `${sign}${line.value} ${STAT_LABELS[line.stat]}`
+}
+
+/** An item's stats in display order, short: "15 Agi · 13 Sta · 10 Hit". */
+export function itemStatsShort(item: { stats: Item['stats']; resistances?: Item['resistances'] }): string {
+  return statLines(item.stats, item.resistances).map(statLineShort).join(' · ')
 }
 
 /** "23 Str", "18 Fire Res", "12 Hit": for compact summaries. */

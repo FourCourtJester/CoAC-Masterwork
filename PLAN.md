@@ -1,6 +1,6 @@
-# CoA Gear Planner: Project Plan
+# CoAC Gear Planner: Project Plan
 
-A static single-page app for Conquest of Azeroth (CoA) characters: class and race selection, talents, gear slots, an item browser, an enchant browser, stat weights, and a stat summary. Based on the feature set of the BisBeard mirror (bisbeard-coa.pages.dev), rebuilt from data we extract ourselves.
+A static single-page app for Conquest of AzerothCore (CoAC) characters: class and race selection, talents, gear slots, an item browser, an enchant browser, stat weights, and a stat summary. Based on the feature set of the BisBeard mirror (bisbeard-coa.pages.dev), rebuilt from data we extract ourselves.
 
 ## Goals
 
@@ -20,7 +20,7 @@ A static single-page app for Conquest of Azeroth (CoA) characters: class and rac
 
 ## Data source
 
-All data comes from the CoA AzerothCore fork: https://github.com/Conquest-of-AzerothCore/azerothcore-wotlk-coa
+All data comes from the CoAC AzerothCore fork: https://github.com/Conquest-of-AzerothCore/azerothcore-wotlk-coa
 
 The world database ships as `data/coa-world/coa-world-20260912.zip` (93 MB). It contains one SQL dump per table. `data/coa-world/baseline.json` lists the tables and their checksums, which we can use to verify the dump.
 
@@ -35,7 +35,7 @@ Relevant tables in the zip:
 | Talents | `talent_dbc`, `talenttab_dbc`, `spell_dbc` (234 columns) |
 | Classes and races | `chrclasses_dbc`, `chrraces_dbc`, `ascension_custom_class`, `ascension_custom_class_race`, `ascension_custom_class_spell` |
 | Drop sources | `creature_loot_template`, `gameobject_loot_template`, `reference_loot_template`, `item_loot_template`, and others |
-| CoA-specific items | `item_template_ascension_compat` (not yet checked) |
+| CoAC-specific items | `item_template_ascension_compat` (not yet checked) |
 
 ### Verified
 
@@ -44,7 +44,7 @@ Relevant tables in the zip:
 
 ### Not yet verified
 
-- Which rows are CoA-specific versus base game content.
+- Which rows are CoAC-specific versus base game content.
 - How BisBeard assigns its source categories (raid, dungeon, PvP, and so on). Likely from the loot tables, but unconfirmed.
 - How talent effects translate to stats. Requires `spell_dbc` and `talent_dbc`.
 
@@ -103,14 +103,44 @@ Parsing `item_template` took under a minute in a quick test, so the pipeline is 
 - Extraction: known-item checks (for example, Crown of Prophecy), row counts, schema checks
 - Scoring: unit tests for the weighted-sum math
 - UI: spot-check against the in-game character sheet where possible
+- Layout baseline: Chrome, maximized on a 1920×1080 screen, no bookmarks bar (a viewport of about
+  1920×950). Everything should fit there without scrolling; smaller windows may scroll, but the
+  sheet should still line up (the stats panel seven slots tall, weapons level with the eighth slot)
 
 ## Open questions
 
-1. Is the item browser meant to cover all of `item_template` or only CoA-relevant items?
+1. Is the item browser meant to cover all of `item_template` or only CoAC-relevant items?
 2. Which phases or content tiers should the first release include?
-3. Do we keep the CoA-only scope, or support other realms later? BisBeard supports six realms.
+3. Do we keep the CoAC-only scope, or support other realms later? BisBeard supports six realms.
 4. Licensing: the repo is GPL-2.0. Confirm that publishing extracted data is acceptable, and whether to credit the source repo.
 5. Should the tool be affiliated with or named after BisBeard? Recommend a distinct name.
+
+## Next up
+
+Preset stat weights per spec are out of scope: weights are the player's own.
+
+- Item browser filter overhaul (Armor/Weapons toggle, stat groups, DPS, special effects).
+
+## To verify in game
+
+### Reputation and holiday vendors above the item level cap
+
+These vendors sell gear above phase 1's loot caps (epics 61, everything else 65), so the cap
+excludes them. If one of them is selling this gear in game, add its npc_vendor entry to
+`vendorLists` in `config/content.json` with `"itemLevelCap": false`, as done for the Mark of
+Triumph Exchange and Terrance Denman's rings. Then run the data update.
+
+| Vendor (npc_vendor entry) | Faction | Gear above the cap | Examples |
+|---|---|---|---|
+| Halrin Kenari (115175) | Cenarion Circle | 19 | Cowl of the Inside Circle (71 epic), Sentinel Guardian Vestments (67 blue) |
+| Quartermaster Miranda Breechlock (11536) | Argent Dawn | 18 | The Light's Hope (71 epic), Breakthrough Charging Pauldrons (67 blue) |
+| Lokhtos Darkbargainer (12944) | Thorium Brotherhood | 19 | Crystalline Gavel (71 epic), Black Visor of the Brotherhood (67 blue) |
+| Meilosh (11557) | Timbermaw Hold | 19 | Ursine Woodstaff (71 epic), Resounding Earth Hood (67 blue) |
+| Penney and Nardstrum Copperpinch, Wulmort and Khole Jinglepocket (13420, 13429, 13433, 13435) | Winter Veil | 2 | Musket of the Gate Warden (68 epic), Crystalized Water Spike (72 epic) |
+
+To list them again after a server update: lift the cap for every vendor for one run (make
+`uncappedVendor` in `scripts/extract/main.ts` return true for any vendor), extract to a scratch
+folder, and compare its items with a normal run.
 
 ## Repo setup
 

@@ -4,6 +4,8 @@ import { ItemDataProvider, RequireItemData, useItemData, useItemDataState } from
 import { HoverTooltipProvider } from './items/HoverTooltip.tsx'
 import { ItemDetail } from './items/ItemDetail.tsx'
 import { Planner } from './planner/Planner.tsx'
+import { COAC_CREST, COAC_SITE } from './data/links.ts'
+import { Icon } from './ui/icons.tsx'
 
 function Layout() {
   const state = useItemDataState()
@@ -12,7 +14,8 @@ function Layout() {
     <div className="app">
       <header className="app-header">
         <Link to="/" className="app-title">
-          CoA Gear Planner
+          <img className="app-crest" src={COAC_CREST} alt="" onError={(e) => (e.currentTarget.style.display = 'none')} />
+          CoAC Gear Planner
         </Link>
         <nav className="app-nav" aria-label="Pages">
           <NavLink to="/" end>
@@ -20,11 +23,27 @@ function Layout() {
           </NavLink>
           <NavLink to="/items">Items</NavLink>
         </nav>
-        {info && (
-          <span className="app-data" title={`Data version ${info.dataVersion}`}>
-            Phase {info.phase} · server {info.source.serverCommit?.slice(0, 7) ?? info.source.sourceRevision.slice(0, 7)}
-          </span>
-        )}
+        <div className="app-header-end">
+          {info && (
+            <span className="app-data" title={`Data version ${info.dataVersion}`}>
+              Phase {info.phase} · server {info.source.serverCommit?.slice(0, 7) ?? info.source.sourceRevision.slice(0, 7)}
+            </span>
+          )}
+          <a className="app-site" href={COAC_SITE} target="_blank" rel="noopener noreferrer" title="Conquest of AzerothCore's official site">
+            coa-core.cc
+            <Icon name="external" size={14} />
+          </a>
+          <a
+            className="app-github"
+            href="https://github.com/FourCourtJester/CoAC-BiS"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Source code on GitHub"
+            title="Source code on GitHub"
+          >
+            <Icon name="github" size={22} />
+          </a>
+        </div>
       </header>
       <main className="app-main">
         <RequireItemData>

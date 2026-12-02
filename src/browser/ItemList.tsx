@@ -1,15 +1,16 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { inventoryTypeName, subclassName } from '../data/labels.ts'
 import type { Item } from '../data/schema.ts'
-import { statLines } from '../data/statOrder.ts'
 import { useItemTooltip } from '../items/HoverTooltip.tsx'
 import { rowCostParts } from '../items/cost.ts'
 import { CostParts } from '../items/CostParts.tsx'
 import { ItemIcon } from '../items/ItemIcon.tsx'
 import { useItemData } from '../data/ItemDataContext.tsx'
 import type { SourceSummary } from '../items/sourceSummary.ts'
-import { statLineShort } from '../items/statText.ts'
+import { itemStatsShort } from '../items/statText.ts'
 import type { SortKey } from './query.ts'
+import { coaItemUrl } from '../data/links.ts'
+import { Icon } from '../ui/icons.tsx'
 
 /** Row heights: two lines on wide screens, five on phones. */
 const ROW_HEIGHT = 52
@@ -17,10 +18,6 @@ const ROW_HEIGHT_NARROW = 112
 const NARROW = '(max-width: 640px)'
 const OVERSCAN = 8
 
-/** The item's stats in display order: core, resistances, green. Long lists are cut off by CSS. */
-function statSummary(item: Item): string {
-  return statLines(item.stats, item.resistances).map(statLineShort).join(' · ')
-}
 
 function useNarrow(): boolean {
   return useSyncExternalStore(
@@ -35,27 +32,76 @@ function useNarrow(): boolean {
 
 const COLUMNS: { key?: SortKey; label: string; className: string }[] = [
   { key: 'name', label: 'Name', className: 'col-name' },
+  // Second when there's a score: it's what the list is sorted by.
+  { key: 'score', label: 'Score', className: 'col-score' },
   { key: 'source', label: 'Source', className: 'col-source' },
   { label: 'Cost', className: 'col-cost' },
   { key: 'itemLevel', label: 'Item level', className: 'col-ilvl' },
 ]
 
+/** One version of an item the list can expand to: a random roll ("of the Tiger"). */
+export interface ItemVariant {
+  key: string
+  label: string
+  /** Its stats, short. */
+  detail: string
+  score?: ItemScore
+  /** The item as this version (name and stats), for its tooltip. */
+  item?: Item
+}
+
+/** An item's score from the planner's stat weights, and how it compares with the equipped item. */
+export interface ItemScore {
+  value: number
+  /** Score minus the equipped item's; absent when the slot is empty. */
+  delta?: number
+}
+
+const fmtScore = (n: number) => (Math.round(n * 10) / 10).toLocaleString(undefined, { maximumFractionDigits: 1 })
+
 interface Props {
   items: Item[]
   selectedId?: number
-  onSelect: (item: Item) => void
+  onSelect: (item: Item, variant?: string) => void
   sourceOf: (item: Item) => SourceSummary
   sort: SortKey
   descending: boolean
   /** Called when a column header is clicked. */
   onSort: (key: SortKey) => void
+  /** False to leave out the stats line under the item level (the planner's slot picker). */
+  showStats?: boolean
+  /** Adds a link to each item's page on coa-core.cc at the end of its row. */
+  externalLinks?: boolean
+  /** Adds a Score column (the planner's slot picker, when the character has stat weights). */
+  score?: (item: Item) => ItemScore
+  /**
+   * Versions an item expands to (its random rolls). An item with versions isn't picked itself:
+   * its row opens them, and picking one calls onSelect with its key.
+   */
+  variants?: (item: Item) => ItemVariant[]
+  /** The selected item's version, to mark it. */
+  selectedVariant?: string
 }
 
 /**
  * A windowed list: only the rows in view (plus a few either side) are rendered, so ten thousand
  * items scroll smoothly. Column headers sort; clicking the active one reverses it.
  */
-export function ItemList({ items, selectedId, onSelect, sourceOf, sort, descending, onSort }: Props) {
+export function ItemList({
+  items,
+  selectedId,
+  onSelect,
+  sourceOf,
+  sort,
+  descending,
+  onSort,
+  showStats = true,
+  externalLinks = false,
+  score,
+  variants,
+  selectedVariant,
+}: Props) {
+  const [expanded, setExpanded] = useState<Set<number>>(new Set())
   const scroller = useRef<HTMLDivElement>(null)
   const [scrollTop, setScrollTop] = useState(0)
   const [height, setHeight] = useState(600)
@@ -78,14 +124,33 @@ export function ItemList({ items, selectedId, onSelect, sourceOf, sort, descendi
     tooltip.hide()
   }, [items, tooltip])
 
+  // The rows: each item, then its versions when it's expanded.
+  const rows = useMemo(
+    () =>
+      items.flatMap((item) => [
+        { item },
+        ...(variants && expanded.has(item.id) ? variants(item).map((variant) => ({ item, variant })) : []),
+      ]) as { item: Item; variant?: ItemVariant }[],
+    [items, variants, expanded],
+  )
+  const toggle = (id: number) =>
+    setExpanded((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+
   const first = Math.max(0, Math.floor(scrollTop / rowHeight) - OVERSCAN)
-  const last = Math.min(items.length, Math.ceil((scrollTop + height) / rowHeight) + OVERSCAN)
+  const last = Math.min(rows.length, Math.ceil((scrollTop + height) / rowHeight) + OVERSCAN)
 
   return (
-    <div className="item-list-wrap">
+    <div
+      className={`item-list-wrap${showStats ? '' : ' item-list-no-stats'}${externalLinks ? ' item-list-links' : ''}${score ? ' item-list-scored' : ''}`}
+    >
       <div className="item-list-header" role="toolbar" aria-label="Sort items">
         <span className="col-icon" aria-hidden="true" />
-        {COLUMNS.map((c) => {
+        {COLUMNS.filter((c) => score || c.key !== 'score').map((c) => {
           if (!c.key) {
             return (
               <span key={c.label} className={`sort-button ${c.className}`}>
@@ -124,19 +189,52 @@ export function ItemList({ items, selectedId, onSelect, sourceOf, sort, descendi
           tooltip.hide()
         }}
       >
-        <div style={{ height: items.length * rowHeight, position: 'relative' }}>
-          {items.slice(first, last).map((item, i) => {
+        <div style={{ height: rows.length * rowHeight, position: 'relative' }}>
+          {rows.slice(first, last).map(({ item, variant }, i) => {
+            const top = (first + i) * rowHeight
+            if (variant) {
+              return (
+                <button
+                  key={`${item.id}:${variant.key}`}
+                  type="button"
+                  role="option"
+                  aria-selected={item.id === selectedId && variant.key === selectedVariant}
+                  className="item-row item-row-variant"
+                  style={{ top, height: rowHeight }}
+                  onClick={() => {
+                    tooltip.hide()
+                    onSelect(item, variant.key)
+                  }}
+                  {...tooltip.bind(variant.item ?? item)}
+                >
+                  <span className="item-row-icon">
+                    <ItemIcon icon={item.icon} quality={item.quality} />
+                  </span>
+                  <span className={`item-row-name q${item.quality}`}>{variant.label}</span>
+                  {variant.score && <ScoreCell score={variant.score} />}
+                  <span className="item-row-meta">{variant.detail}</span>
+                </button>
+              )
+            }
             const subclass = subclassName(item.class, item.subclass)
             const source = sourceOf(item)
-            return (
+            const versions = variants?.(item).length ?? 0
+            const row = (
               <button
                 key={item.id}
                 type="button"
                 role="option"
                 aria-selected={item.id === selectedId}
-                className="item-row"
-                style={{ top: (first + i) * rowHeight, height: rowHeight }}
-                onClick={() => onSelect(item)}
+                // An item with versions isn't picked as a whole: its row opens and closes them.
+                {...(versions > 0 && { 'aria-expanded': expanded.has(item.id) })}
+                className={`item-row${versions > 0 ? ' item-row-parent' : ''}`}
+                style={{ top, height: rowHeight }}
+                onClick={() => {
+                  // The row may move or go away (the planner's picker closes): don't leave its tooltip behind.
+                  tooltip.hide()
+                  if (versions > 0) toggle(item.id)
+                  else onSelect(item)
+                }}
                 {...tooltip.bind(item)}
               >
                 <span className="item-row-icon">
@@ -144,25 +242,74 @@ export function ItemList({ items, selectedId, onSelect, sourceOf, sort, descendi
                 </span>
                 <span className={`item-row-name q${item.quality}`}>{item.name}</span>
                 <span className="item-row-source">{source.label}</span>
+                {score && <ScoreCell score={score(item)} />}
                 <span className="item-row-ilvl" title="Item level">
                   {item.itemLevel}
                 </span>
                 <span className="item-row-meta">
                   {inventoryTypeName(item.inventoryType)}
                   {subclass ? ` · ${subclass}` : ''}
-                  {item.requiredLevel > 1 ? ` · Req ${item.requiredLevel}` : ''}
                   {item.tag ? ` · ${item.tag.text}` : ''}
+                  {versions > 0 && <span className="item-row-versions"> · {versions} rolls</span>}
                 </span>
                 <span className="item-row-place">{source.detail}</span>
                 <span className="item-row-cost">
                   <CostParts parts={rowCostParts(source.type, item.sources, item.reputation, file)} compact />
                 </span>
-                <span className="item-row-stats">{statSummary(item)}</span>
+                {showStats && <span className="item-row-stats">{itemStatsShort(item)}</span>}
               </button>
+            )
+            // Controls can't sit inside the row's button: they are siblings laid over the row.
+            const expand = versions > 0 && (
+              <button
+                type="button"
+                className="item-row-expand"
+                style={{ top: top + rowHeight / 2 }}
+                aria-expanded={expanded.has(item.id)}
+                aria-label={`${expanded.has(item.id) ? 'Hide' : 'Show'} the ${versions} random rolls of ${item.name}`}
+                title={`${versions} random rolls`}
+                onClick={() => toggle(item.id)}
+              >
+                <span aria-hidden="true">{expanded.has(item.id) ? '▾' : '▸'}</span>
+              </button>
+            )
+            if (!externalLinks && !expand) return row
+            return (
+              <Fragment key={item.id}>
+                {row}
+                {expand}
+                {externalLinks && <a
+                  className="item-row-link"
+                  style={{ top: top + rowHeight / 2 }}
+                  href={coaItemUrl(item.id)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="View on coa-core.cc"
+                  aria-label={`${item.name} on coa-core.cc`}
+                >
+                  <Icon name="external" />
+                </a>}
+              </Fragment>
             )
           })}
         </div>
       </div>
     </div>
+  )
+}
+
+function ScoreCell({ score }: { score: ItemScore }) {
+  const { value, delta } = score
+  const change = delta === undefined || Math.abs(delta) < 0.05 ? undefined : delta
+  return (
+    <span className="item-row-score" title="Score from your stat weights">
+      <span className="score-value">{fmtScore(value)}</span>
+      {change !== undefined && (
+        <span className={`score-delta ${change > 0 ? 'up' : 'down'}`} title="Compared with what's equipped">
+          {change > 0 ? '+' : '−'}
+          {fmtScore(Math.abs(change))}
+        </span>
+      )}
+    </span>
   )
 }

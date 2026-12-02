@@ -1,76 +1,194 @@
-import { RESISTANCES, STAT_LABELS, type StatKey } from '../data/schema.ts'
+import { useState } from 'react'
+import type { TalentInfo } from '../data/schema.ts'
 import type { StatTotals } from './build.ts'
+import { MANA_LINE, type RatingContext, STAT_GROUPS, type StatLine, type Weights, hasWeights } from './statLines.ts'
+import { TalentList } from './TalentList.tsx'
+import type { TalentChoices } from './talents.ts'
 
 const POWER_NAMES: Record<number, string> = { 0: 'Mana', 1: 'Rage', 2: 'Focus', 3: 'Energy', 6: 'Runic Power' }
 
-const fmt = (n: number) => Math.round(n).toLocaleString()
+const fmt = (n: number, decimals = 0) => n.toLocaleString(undefined, { maximumFractionDigits: decimals, minimumFractionDigits: decimals && n ? decimals : 0 })
 
-/** The character's totals: base stats plus gear. Percentages (crit, hit) come later. */
-export function StatSummary({ totals, power }: { totals: StatTotals; power?: number }) {
-  const other = Object.entries(totals.other) as [StatKey, number][]
-  const resist = RESISTANCES.filter((r) => totals.resistances[r])
+export type StatView = 'stats' | 'weights' | 'talents'
+
+const VIEW_LABELS: Record<StatView, string> = { stats: 'Stats', weights: 'Stat weights', talents: 'Talents' }
+
+interface Props {
+  totals: StatTotals
+  power?: number
+  /** Converts ratings to percentages and caps; without the class's conversions, only ratings show. */
+  ratingContext: RatingContext
+  view: StatView
+  onView: (view: StatView) => void
+  weights: Weights
+  onWeights: (weights: Weights) => void
+  /** Talents that change stats: the class tree and the chosen spec's. */
+  talents: { classTree: TalentInfo[]; specTree: TalentInfo[]; specName?: string; available: boolean }
+  talentChoices: TalentChoices
+  onTalentChoices: (choices: TalentChoices) => void
+}
+
+/**
+ * The character's totals, base stats plus gear, grouped into small panels. Every stat is listed,
+ * zeros dimmed, so it's clear what the gear gives and what it doesn't; a panel with nothing in it
+ * fades further. The Weights view puts an input in place of each number: the weight of that stat
+ * when scoring items in the slot picker. Percentages (crit chance, dodge) come later.
+ */
+export function StatSummary({
+  totals,
+  power,
+  ratingContext,
+  view,
+  onView,
+  weights,
+  onWeights,
+  talents,
+  talentChoices,
+  onTalentChoices,
+}: Props) {
+  const weighting = view === 'weights'
   return (
-    <section className="stat-summary" aria-label="Character stats">
-      <h2>Stats</h2>
-      <dl>
-        <dt>Health</dt>
-        <dd>{fmt(totals.health)}</dd>
-        {totals.mana > 0 ? (
-          <>
-            <dt>Mana</dt>
-            <dd>{fmt(totals.mana)}</dd>
-          </>
-        ) : (
-          power !== undefined &&
-          POWER_NAMES[power] && (
-            <>
-              <dt>Power</dt>
-              <dd>{POWER_NAMES[power]}</dd>
-            </>
-          )
-        )}
-      </dl>
-      <h3>Attributes</h3>
-      <dl>
-        {(['strength', 'agility', 'stamina', 'intellect', 'spirit'] as const).map((k) => (
-          <div key={k} className="stat-row">
-            <dt>{STAT_LABELS[k]}</dt>
-            <dd>{fmt(totals.primary[k])}</dd>
-          </div>
-        ))}
-        <div className="stat-row">
-          <dt>Armor</dt>
-          <dd>{fmt(totals.armor)}</dd>
+    <section className={`stat-summary${weighting ? ' weighting' : ''}`} aria-label="Character stats">
+      <div className="stat-summary-bar">
+        <div className="segmented" role="group" aria-label="Show">
+          {(['stats', 'weights', 'talents'] as const).map((v) => (
+            <button key={v} type="button" aria-pressed={view === v} onClick={() => onView(v)}>
+              {VIEW_LABELS[v]}
+            </button>
+          ))}
         </div>
-      </dl>
-      {other.length > 0 && (
-        <>
-          <h3>From gear</h3>
-          <dl>
-            {other
-              .sort((a, b) => STAT_LABELS[a[0]].localeCompare(STAT_LABELS[b[0]]))
-              .map(([k, v]) => (
-                <div key={k} className="stat-row">
-                  <dt>{STAT_LABELS[k]}</dt>
-                  <dd>{fmt(v)}</dd>
-                </div>
-              ))}
-          </dl>
-        </>
-      )}
-      {resist.length > 0 && (
-        <>
-          <h3>Resistances</h3>
-          <dl>
-            {resist.map((r) => (
-              <div key={r} className="stat-row">
-                <dt>{r[0]!.toUpperCase() + r.slice(1)}</dt>
-                <dd>{fmt(totals.resistances[r]!)}</dd>
-              </div>
-            ))}
-          </dl>
-        </>
+        {weighting && (
+          <>
+            <span
+              className="stat-summary-hint"
+              title="An item's score is each of its stats times that stat's weight, added up. The slot picker sorts by it."
+            >
+              Score = each stat × its weight, added up. The slot picker sorts by it.
+            </span>
+            {hasWeights(weights) && (
+              <button type="button" className="link-button" onClick={() => onWeights({})}>
+                Clear weights
+              </button>
+            )}
+          </>
+        )}
+        {view === 'talents' && (
+          <>
+            <span className="stat-summary-hint" title="Tick the talents your character has; the Stats view counts them.">
+              Tick the talents you have; Stats counts them.
+            </span>
+            {Object.keys(talentChoices).length > 0 && (
+              <button type="button" className="link-button" onClick={() => onTalentChoices({})}>
+                Clear talents
+              </button>
+            )}
+          </>
+        )}
+      </div>
+      {view === 'talents' ? (
+        <TalentList {...talents} choices={talentChoices} onChoices={onTalentChoices} />
+      ) : (
+      /* Three rows of three, each row's panels the same height. */
+      <div className="stat-groups">
+        {STAT_GROUPS.map((g) => {
+          // Classes without mana show their power type, which has nothing to weigh.
+          const lines = g.lines.map((l): StatLine | string =>
+            l === MANA_LINE && totals.mana <= 0 ? (power !== undefined ? (POWER_NAMES[power] ?? '') : '') : l,
+          )
+          const empty = lines.every((l) => typeof l !== 'string' && l.total(totals) === 0)
+          return (
+            <div key={g.title} className={`stat-group${empty && !weighting ? ' stat-group-empty' : ''}`}>
+              <h3>{g.title}</h3>
+              <dl>
+                {lines.map((l) =>
+                  typeof l === 'string' ? (
+                    <div key="power" className="stat-row">
+                      <dt>Power</dt>
+                      <dd>{l}</dd>
+                    </div>
+                  ) : weighting ? (
+                    <WeightRow
+                      key={l.id}
+                      line={l}
+                      weight={weights[l.id]}
+                      onChange={(w) => {
+                        const next = { ...weights }
+                        if (w) next[l.id] = w
+                        else delete next[l.id]
+                        onWeights(next)
+                      }}
+                    />
+                  ) : (
+                    <StatRow key={l.id} line={l} totals={totals} ratingContext={ratingContext} />
+                  ),
+                )}
+              </dl>
+            </div>
+          )
+        })}
+      </div>
       )}
     </section>
   )
+}
+
+/** A stat's total, and beside it what that comes to (a percentage, or progress toward a cap). */
+function StatRow({ line, totals, ratingContext }: { line: StatLine; totals: StatTotals; ratingContext: RatingContext }) {
+  const value = line.total(totals)
+  const detail = line.detail?.(totals, ratingContext)
+  return (
+    <div className={`stat-row${value === 0 ? ' stat-zero' : ''}`} title={detail?.title}>
+      <dt>{line.label}</dt>
+      <dd>
+        {detail && <span className={`stat-detail${detail.capped ? ' capped' : ''}`}>{detail.text}</span>}
+        <span>{fmt(value, line.decimals)}</span>
+      </dd>
+    </div>
+  )
+}
+
+/**
+ * A stat's weight. The text is kept as typed ("1." on the way to "1.5") and the weight saved
+ * whenever it reads as a number; blank means no weight. A weighted stat's input is lit.
+ */
+function WeightRow({ line, weight, onChange }: { line: StatLine; weight?: number; onChange: (w: number | undefined) => void }) {
+  const [text, setText] = useState(weight !== undefined ? String(weight) : '')
+  // Follow a change from outside (Clear weights, a shared link) that the text doesn't already say.
+  const [seen, setSeen] = useState(weight)
+  if (weight !== seen) {
+    setSeen(weight)
+    if (readWeight(text) !== weight) setText(weight !== undefined ? String(weight) : '')
+  }
+  const set = !!readWeight(text)
+  return (
+    <div className={`stat-row${set ? ' weight-set' : ' stat-zero'}`}>
+      <dt>
+        <label htmlFor={`weight-${line.id}`}>{line.label}</label>
+      </dt>
+      <dd>
+        <input
+          id={`weight-${line.id}`}
+          className="weight-input"
+          type="text"
+          inputMode="decimal"
+          autoComplete="off"
+          placeholder="0"
+          value={text}
+          onChange={(e) => {
+            const v = e.target.value
+            if (!/^-?\d*\.?\d*$/.test(v.trim())) return
+            setText(v)
+            const w = readWeight(v)
+            if (w !== weight) onChange(w)
+          }}
+        />
+      </dd>
+    </div>
+  )
+}
+
+/** A typed weight: blank, "-" or zero mean none. */
+function readWeight(text: string): number | undefined {
+  const n = Number(text.trim())
+  return text.trim() === '' || text.trim() === '-' || !Number.isFinite(n) || n === 0 ? undefined : n
 }

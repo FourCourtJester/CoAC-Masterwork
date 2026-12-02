@@ -10,15 +10,19 @@ export function ItemIcon({
   quality,
   size = 'medium',
   alt = '',
+  color,
 }: {
   icon?: string
   quality?: number
-  size?: 'small' | 'medium' | 'large'
+  size?: 'small' | 'medium' | 'large' | 'xlarge'
   alt?: string
+  /** Frame colour, instead of a quality colour (class colours). */
+  color?: string
 }) {
   return (
     <img
-      className={`item-icon item-icon-${size}${quality !== undefined ? ` q${quality}` : ''}`}
+      className={`item-icon item-icon-${size}${quality !== undefined ? ` q${quality}` : ''}${color ? ' item-icon-colored' : ''}`}
+      style={color ? { color } : undefined}
       src={iconUrl(icon ?? FALLBACK_ICON)}
       alt={alt}
       loading="lazy"
