@@ -73,6 +73,8 @@ export interface StatTotals {
   dodge?: number
   parry?: number
   block?: number
+  /** Avoidance the class never has: it can't parry, or can't block (no Block spell or no shields). */
+  cannot?: { parry?: true; block?: true }
   /** Mana regenerated every 5 seconds, while not casting and while casting; mana classes only. */
   manaRegen?: { notCasting: number; casting: number }
   /** Where each total comes from, for its tooltip. */
@@ -211,6 +213,16 @@ function partList(parts: (Part | false | undefined)[]): Part[] {
 /** The label for points from talents, racials or both. */
 function sourceLabel(talent: boolean, racial: boolean): string {
   return talent && racial ? 'Talents and racials' : racial ? 'Racials' : 'Talents'
+}
+
+/** Shields' armor subclass. */
+const SHIELD = 6
+
+/** Whether the class can block: it has the Block spell and can wear shields (known only from client data). */
+function classBlocks(cls: ClassInfo | undefined): boolean {
+  const p = cls?.proficiency
+  if (!p) return true
+  return p.canBlock !== false && (p.canBlock === undefined || p.armor.includes(SHIELD))
 }
 
 /**
@@ -421,8 +433,9 @@ export function statTotals(
   parts.spellPower = partList([{ label: 'Gear', value: spGear }, ...spShares, { label: label('spellPower'), value: fl('spellPower') }])
 
   // Block value: the shield's, gear's and talents', plus half of Strength above 20. None for
-  // classes that can't block.
-  const canBlock = cls?.proficiency?.canBlock !== false
+  // classes that can't block: every CoAC class has the Block spell, but only those that can wear
+  // shields ever block (Unit::GetUnitBlockChance needs one equipped).
+  const canBlock = classBlocks(cls)
   const bvFlat = gearBlock + (other.blockValue ?? 0)
   const blockValue = canBlock ? Math.trunc(Math.max(0, bvFlat + str * 0.5 - 10) * tm('blockValue')) : 0
   if (canBlock) parts.blockValue = partList([
@@ -501,7 +514,7 @@ export function statTotals(
     parts.parry = partList(shown)
   }
   let block: number | undefined
-  if (cls?.proficiency?.canBlock) {
+  if (cls && classBlocks(cls)) {
     const shown = [
       { label: 'Base', value: 5 },
       { label: 'Defense', value: (defenseFromRating + defenseTalents) * 0.04 },
@@ -540,7 +553,7 @@ export function statTotals(
     const apMult = tm('attackPower')
     gives.strength = partList([
       melee && { label: 'Attack Power', value: str * melee.str * apMult },
-      cls.proficiency?.canBlock && { label: 'Block Value', value: str * 0.5 * tm('blockValue') },
+      classBlocks(cls) && { label: 'Block Value', value: str * 0.5 * tm('blockValue') },
       ...giveShares('strength'),
     ])
     const dodgeFromAgility =
@@ -570,6 +583,10 @@ export function statTotals(
     gives.spirit = partList([mana > 0 && { label: 'Mana per 5 sec', value: spiritRegen * 5 }, ...giveShares('spirit')])
   }
 
+  // Known only with the client's data; without it, parry and block fall back to rating alone.
+  const cannot: NonNullable<StatTotals['cannot']> = {}
+  if (cls?.proficiency?.canParry === false) cannot.parry = true
+  if (cls?.proficiency?.canBlock !== undefined && !classBlocks(cls)) cannot.block = true
   const weaponDps = Math.max(0, ...gear.filter((i) => i.class === 2 && !RANGED_TYPES.has(i.inventoryType)).map(dps))
   return {
     primary,
@@ -590,6 +607,7 @@ export function statTotals(
     ...(parry !== undefined && { parry }),
     ...(block !== undefined && { block }),
     ...(manaRegen && { manaRegen }),
+    ...(cannot.parry || cannot.block ? { cannot } : {}),
     parts,
     gives,
   }

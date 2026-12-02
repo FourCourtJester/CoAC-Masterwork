@@ -225,6 +225,12 @@ function resistance(r: Resistance): StatLine {
 const DIMINISHED: Partial<Record<string, string>> = {
   dodge: 'Dodge rating, defense rating and Agility above your base count for less the more you have.',
   parry: 'Parry rating and defense rating count for less the more you have.',
+  block: 'You block only with a shield equipped.',
+}
+
+const CANNOT = {
+  parry: 'Your class can’t parry.',
+  block: 'Your class can’t wear shields, so it never blocks.',
 }
 
 /**
@@ -235,6 +241,7 @@ function avoidance(key: 'dodge' | 'parry' | 'block', label: string, rating: Stat
   const fallback = plainPercent(key, [rating], what, key)
   return fromKeys(key, label, [rating], (t, ctx) => {
     const v = t[key]
+    if (key !== 'dodge' && t.cannot?.[key]) return { text: '–', title: CANNOT[key], zero: true, namesRating: true }
     if (v === undefined) return fallback(t, ctx)
     return {
       text: pct(v),

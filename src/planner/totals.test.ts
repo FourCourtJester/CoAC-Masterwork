@@ -109,4 +109,15 @@ describe('statTotals as the server works them out', () => {
     expect(t.manaRegen?.casting).toBeCloseTo(10 + spirit * 0.3)
     expect(statTotals(warrior, human, []).manaRegen).toBeUndefined()
   })
+
+  it('blocks only for classes that can wear shields', () => {
+    const shieldless = { ...warrior, proficiency: { ...warrior.proficiency!, armor: [1, 2, 3, 4] } }
+    const t = statTotals(shieldless, human, [])
+    expect(t.block).toBeUndefined()
+    expect(t.blockValue).toBe(0)
+    expect(t.cannot).toEqual({ block: true })
+    const shielded = statTotals({ ...warrior, proficiency: { ...warrior.proficiency!, armor: [1, 2, 3, 4, 6] } }, human, [])
+    expect(shielded.block).toBe(5)
+    expect(shielded.blockValue).toBe(Math.trunc(120 * 0.5 - 10))
+  })
 })

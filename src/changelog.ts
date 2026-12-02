@@ -15,7 +15,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     headline: 'Real in-game numbers: stat conversions, racials and class scaling',
     changes: [
       'Stats now come out as the server works them out: Strength and Agility to attack power by your class (a Grovekeeper Primalist gets 2 attack power per Strength, as a Druid does), Agility to crit, dodge and armor, Stamina to health, Intellect to mana and spell crit, and Spirit to mana regen while casting and not.',
-      'Crit, Dodge, Parry and Block show your full chance (base, from stats, rating and talents), with dodge and parry diminishing as the game does. Classes that can’t parry or block don’t get them.',
+      'Crit, Dodge, Parry and Block show your full chance (base, from stats, rating and talents), with dodge and parry diminishing as the game does. Classes that can’t parry don’t get parry, and only classes that wear shields get block.',
       'Talents that convert one stat into another (Attack Power from Strength, Spell Power from Intellect, Strength from Stamina) and percentage talents now count, percentages multiplying as in game.',
       'Your race’s racials are listed under Talents and counted when your class has them.',
       'Hover any stat for its breakdown: base, race, gear, talents and what each attribute gives.',
