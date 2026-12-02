@@ -1617,6 +1617,28 @@ button {
   background: color-mix(in srgb, var(--bg) 45%, transparent);
 }
 
+/* A dot and a small indent: the roll belongs to the item above. */
+.item-row-variant .item-row-icon {
+  padding-left: 12px;
+}
+
+.item-row-variant .item-row-name {
+  padding-left: 12px;
+}
+
+/* The dot sits in the indent, so the name and its stats line up. */
+.item-row-variant .item-row-name::before {
+  content: '•';
+  display: inline-block;
+  width: 12px;
+  margin-left: -12px;
+  color: var(--muted);
+}
+
+.item-row-variant .item-row-meta {
+  padding-left: 12px;
+}
+
 
 /* The planner's Score column: the score, and below it the change against what's equipped. */
 .item-list-scored .item-list-header,
