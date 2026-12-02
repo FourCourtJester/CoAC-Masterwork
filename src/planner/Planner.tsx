@@ -35,6 +35,7 @@ import { SlotPicker } from './SlotPicker.tsx'
 import { PanelVideo } from './PanelVideo.tsx'
 import { type StatView, StatSummary } from './StatSummary.tsx'
 import { talentEffects, visibleTalents } from './talents.ts'
+import { itemRolls, withRoll } from './rolls.ts'
 import { Icon } from '../ui/icons.tsx'
 
 type Dialog = { mode: 'create' } | { mode: 'edit' } | { mode: 'shared'; build: Build }
@@ -100,13 +101,16 @@ export function Planner() {
   const cls = active && classes.find((c) => c.id === active.classId)
   const race = active && races.find((r) => r.id === active.raceId)
   const spec = cls?.specs?.find((s) => s.id === active?.specId)
-  const gearItems = active
-    ? GEAR_SLOTS.flatMap((s) => {
-        const id = active.gear[s.key]
-        const item = id !== undefined ? itemsById.get(id) : undefined
-        return item ? [item] : []
-      })
-    : []
+  // The item in each slot as rolled: a random roll's suffix and stats on top of the item's own.
+  const equipped = new Map<string, Item>()
+  for (const s of GEAR_SLOTS) {
+    const id = active?.gear[s.key]
+    const item = id !== undefined ? itemsById.get(id) : undefined
+    if (!item) continue
+    const suffix = active?.rolls?.[s.key]
+    equipped.set(s.key, withRoll(item, suffix ? itemRolls(item, file).find((r) => r.suffix === suffix) : undefined))
+  }
+  const gearItems = [...equipped.values()]
   const totals = statTotals(cls, race, gearItems, talentEffects(cls, active?.specId, active?.talents))
   const clearShared = () => setParams(new URLSearchParams(), { replace: true })
 
@@ -128,6 +132,7 @@ export function Planner() {
           gear: sharedBuild?.gear ?? {},
           ...(sharedBuild?.weights && { weights: sharedBuild.weights }),
           ...(sharedBuild?.talents && { talents: sharedBuild.talents }),
+          ...(sharedBuild?.rolls && { rolls: sharedBuild.rolls }),
         }),
       )
       if (creator.mode === 'shared') clearShared()
@@ -136,11 +141,11 @@ export function Planner() {
     setPicking(undefined)
   }
 
-  const equipItem = (slot: GearSlot, item: Item | undefined) => {
+  const equipItem = (slot: GearSlot, item: Item | undefined, roll?: string) => {
     if (!active) return
-    setRoster(
-      upsertCharacter(roster, { ...active, gear: equip(characterBuild(active), slot.key, item, itemsById).gear }),
-    )
+    const { gear, rolls } = equip(characterBuild(active), slot.key, item, itemsById, roll)
+    const { rolls: _old, ...rest } = active
+    setRoster(upsertCharacter(roster, { ...rest, gear, ...(rolls && { rolls }) }))
     setPicking(undefined)
   }
 
@@ -235,8 +240,8 @@ export function Planner() {
                 <GearSlotButton
                   key={slot.key}
                   slot={slot}
-                  itemId={active.gear[slot.key]}
-                  itemsById={itemsById}
+                  item={equipped.get(slot.key)}
+                  missingId={equipped.has(slot.key) ? undefined : active.gear[slot.key]}
                   mapsById={mapsById}
                   active={picking?.key === slot.key}
                   onClick={() => setPicking(picking?.key === slot.key ? undefined : slot)}
@@ -256,9 +261,10 @@ export function Planner() {
                   raceId={active.raceId}
                   proficiency={cls?.proficiency}
                   equippedId={active.gear[picking.key]}
+                  equippedRoll={active.rolls?.[picking.key]}
                   weights={active.weights}
                   sourceOf={sourceOf}
-                  onPick={(item) => equipItem(picking, item)}
+                  onPick={(item, roll) => equipItem(picking, item, roll)}
                   onClose={() => setPicking(undefined)}
                 />
               ) : (
@@ -296,8 +302,8 @@ export function Planner() {
                 <GearSlotButton
                   key={slot.key}
                   slot={slot}
-                  itemId={active.gear[slot.key]}
-                  itemsById={itemsById}
+                  item={equipped.get(slot.key)}
+                  missingId={equipped.has(slot.key) ? undefined : active.gear[slot.key]}
                   mapsById={mapsById}
                   active={picking?.key === slot.key}
                   onClick={() => setPicking(picking?.key === slot.key ? undefined : slot)}
@@ -382,21 +388,22 @@ function CharacterBadge({
 /** One gear slot: the slot, then the item's name, its stats, and its item level and where it's from. */
 function GearSlotButton({
   slot,
-  itemId,
-  itemsById,
+  item,
+  missingId,
   mapsById,
   active,
   onClick,
 }: {
   slot: GearSlot
-  itemId?: number
-  itemsById: Map<number, Item>
+  /** The equipped item, as rolled. */
+  item?: Item
+  /** An equipped item ID this phase's data doesn't have. */
+  missingId?: number
   mapsById: Map<number, MapInfo>
   active: boolean
   onClick: () => void
 }) {
   const tooltip = useItemTooltip()
-  const item = itemId !== undefined ? itemsById.get(itemId) : undefined
   return (
     <button
       type="button"
@@ -442,7 +449,7 @@ function GearSlotButton({
             <GearSource item={item} mapsById={mapsById} />
           </>
         ) : (
-          <span className="gear-slot-name muted">{itemId ? `Item ${itemId} isn't in this phase` : 'Empty'}</span>
+          <span className="gear-slot-name muted">{missingId ? `Item ${missingId} isn't in this phase` : 'Empty'}</span>
         )}
       </span>
     </button>

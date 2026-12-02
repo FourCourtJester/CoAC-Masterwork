@@ -32,3 +32,23 @@ describe('talent effects', () => {
     expect(parseTalents('x:1,2:0,3:2')).toEqual({ 3: 2 })
   })
 })
+
+describe('random rolls', () => {
+  it('equips a roll with its item and clears it with the slot', async () => {
+    const { equip, parseBuild, serializeBuild } = await import('./build.ts')
+    const item = { id: 15051, inventoryType: 3 } as never
+    const build = equip({ gear: {} }, 'shoulder', item, new Map(), 'of Critical Might')
+    expect(build).toEqual({ gear: { shoulder: 15051 }, rolls: { shoulder: 'of Critical Might' } })
+    expect(parseBuild(new URLSearchParams(serializeBuild(build).toString()))).toEqual(build)
+    expect(equip(build, 'shoulder', undefined, new Map())).toEqual({ gear: {} })
+  })
+
+  it('adds a roll to the item: suffix and stats', async () => {
+    const { withRoll } = await import('./rolls.ts')
+    const rolled = withRoll({ name: 'Black Dragonscale Shoulders', stats: { strength: 0, stamina: 11 } } as never, {
+      suffix: 'of Critical Might',
+      stats: { strength: 5, critRating: 4 },
+    })
+    expect(rolled).toMatchObject({ name: 'Black Dragonscale Shoulders of Critical Might', stats: { strength: 5, stamina: 11, critRating: 4 } })
+  })
+})

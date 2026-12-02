@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { inventoryTypeName, subclassName } from '../data/labels.ts'
 import type { Item } from '../data/schema.ts'
 import { useItemTooltip } from '../items/HoverTooltip.tsx'
@@ -39,6 +39,15 @@ const COLUMNS: { key?: SortKey; label: string; className: string }[] = [
   { key: 'itemLevel', label: 'Item level', className: 'col-ilvl' },
 ]
 
+/** One version of an item the list can expand to: a random roll ("of the Tiger"). */
+export interface ItemVariant {
+  key: string
+  label: string
+  /** Its stats, short. */
+  detail: string
+  score?: ItemScore
+}
+
 /** An item's score from the planner's stat weights, and how it compares with the equipped item. */
 export interface ItemScore {
   value: number
@@ -51,7 +60,7 @@ const fmtScore = (n: number) => (Math.round(n * 10) / 10).toLocaleString(undefin
 interface Props {
   items: Item[]
   selectedId?: number
-  onSelect: (item: Item) => void
+  onSelect: (item: Item, variant?: string) => void
   sourceOf: (item: Item) => SourceSummary
   sort: SortKey
   descending: boolean
@@ -63,6 +72,10 @@ interface Props {
   externalLinks?: boolean
   /** Adds a Score column (the planner's slot picker, when the character has stat weights). */
   score?: (item: Item) => ItemScore
+  /** Versions an item expands to (its random rolls); picking one calls onSelect with its key. */
+  variants?: (item: Item) => ItemVariant[]
+  /** The selected item's version, to mark it. */
+  selectedVariant?: string
 }
 
 /**
@@ -80,7 +93,10 @@ export function ItemList({
   showStats = true,
   externalLinks = false,
   score,
+  variants,
+  selectedVariant,
 }: Props) {
+  const [expanded, setExpanded] = useState<Set<number>>(new Set())
   const scroller = useRef<HTMLDivElement>(null)
   const [scrollTop, setScrollTop] = useState(0)
   const [height, setHeight] = useState(600)
@@ -103,8 +119,25 @@ export function ItemList({
     tooltip.hide()
   }, [items, tooltip])
 
+  // The rows: each item, then its versions when it's expanded.
+  const rows = useMemo(
+    () =>
+      items.flatMap((item) => [
+        { item },
+        ...(variants && expanded.has(item.id) ? variants(item).map((variant) => ({ item, variant })) : []),
+      ]) as { item: Item; variant?: ItemVariant }[],
+    [items, variants, expanded],
+  )
+  const toggle = (id: number) =>
+    setExpanded((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+
   const first = Math.max(0, Math.floor(scrollTop / rowHeight) - OVERSCAN)
-  const last = Math.min(items.length, Math.ceil((scrollTop + height) / rowHeight) + OVERSCAN)
+  const last = Math.min(rows.length, Math.ceil((scrollTop + height) / rowHeight) + OVERSCAN)
 
   return (
     <div
@@ -151,11 +184,33 @@ export function ItemList({
           tooltip.hide()
         }}
       >
-        <div style={{ height: items.length * rowHeight, position: 'relative' }}>
-          {items.slice(first, last).map((item, i) => {
+        <div style={{ height: rows.length * rowHeight, position: 'relative' }}>
+          {rows.slice(first, last).map(({ item, variant }, i) => {
+            const top = (first + i) * rowHeight
+            if (variant) {
+              return (
+                <button
+                  key={`${item.id}:${variant.key}`}
+                  type="button"
+                  role="option"
+                  aria-selected={item.id === selectedId && variant.key === selectedVariant}
+                  className="item-row item-row-variant"
+                  style={{ top, height: rowHeight }}
+                  onClick={() => {
+                    tooltip.hide()
+                    onSelect(item, variant.key)
+                  }}
+                >
+                  <span className="item-row-icon" aria-hidden="true" />
+                  <span className={`item-row-name q${item.quality}`}>{variant.label}</span>
+                  {variant.score && <ScoreCell score={variant.score} />}
+                  <span className="item-row-meta">{variant.detail}</span>
+                </button>
+              )
+            }
             const subclass = subclassName(item.class, item.subclass)
             const source = sourceOf(item)
-            const top = (first + i) * rowHeight
+            const versions = variants?.(item).length ?? 0
             const row = (
               <button
                 key={item.id}
@@ -192,12 +247,26 @@ export function ItemList({
                 {showStats && <span className="item-row-stats">{itemStatsShort(item)}</span>}
               </button>
             )
-            if (!externalLinks) return row
-            // A link can't sit inside the row's button: it is a sibling laid over the row's end.
+            // Controls can't sit inside the row's button: they are siblings laid over the row.
+            const expand = versions > 0 && (
+              <button
+                type="button"
+                className="item-row-expand"
+                style={{ top: top + rowHeight / 2 }}
+                aria-expanded={expanded.has(item.id)}
+                aria-label={`${expanded.has(item.id) ? 'Hide' : 'Show'} the ${versions} random rolls of ${item.name}`}
+                title={`${versions} random rolls`}
+                onClick={() => toggle(item.id)}
+              >
+                <span aria-hidden="true">{expanded.has(item.id) ? '▾' : '▸'}</span>
+              </button>
+            )
+            if (!externalLinks && !expand) return row
             return (
               <Fragment key={item.id}>
                 {row}
-                <a
+                {expand}
+                {externalLinks && <a
                   className="item-row-link"
                   style={{ top: top + rowHeight / 2 }}
                   href={coaItemUrl(item.id)}
@@ -207,7 +276,7 @@ export function ItemList({
                   aria-label={`${item.name} on coa-core.cc`}
                 >
                   <Icon name="external" />
-                </a>
+                </a>}
               </Fragment>
             )
           })}

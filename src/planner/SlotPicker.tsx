@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useItemData } from '../data/ItemDataContext.tsx'
 import type { Item, Proficiency } from '../data/schema.ts'
-import { type ItemScore, ItemList } from '../browser/ItemList.tsx'
+import { type ItemScore, ItemList, type ItemVariant } from '../browser/ItemList.tsx'
 import { filterOptions, ItemFilters } from '../browser/ItemFilters.tsx'
 import { clearFilters, DEFAULT_QUERY, defaultDescending, filterItems, hasFilters, type ItemQuery } from '../browser/query.ts'
 import { type SourceCategory, sourceCategory } from '../items/sourceCategory.ts'
@@ -9,6 +9,8 @@ import type { SourceSummary } from '../items/sourceSummary.ts'
 import { Icon } from '../ui/icons.tsx'
 import { canUse, type GearSlot } from './build.ts'
 import { hasWeights, itemScore, type Weights } from './statLines.ts'
+import { itemRolls, type Roll, withRoll } from './rolls.ts'
+import { itemStatsShort } from '../items/statText.ts'
 
 interface Props {
   slot: GearSlot
@@ -17,10 +19,13 @@ interface Props {
   raceId?: number
   proficiency?: Proficiency
   equippedId?: number
+  /** The equipped item's random roll (its suffix). */
+  equippedRoll?: string
   /** The character's stat weights: with any, the list scores items and sorts by score. */
   weights?: Weights
   sourceOf: (item: Item) => SourceSummary
-  onPick: (item: Item | undefined) => void
+  /** Called with the item, and the random roll chosen for it. */
+  onPick: (item: Item | undefined, roll?: string) => void
   onClose: () => void
 }
 
@@ -29,8 +34,20 @@ interface Props {
  * searchable, filterable and sortable. Shown in the middle of the character sheet, in place of the
  * stats.
  */
-export function SlotPicker({ slot, items, classId, raceId, proficiency, equippedId, weights, sourceOf, onPick, onClose }: Props) {
-  const { mapsById, itemsById } = useItemData()
+export function SlotPicker({
+  slot,
+  items,
+  classId,
+  raceId,
+  proficiency,
+  equippedId,
+  equippedRoll,
+  weights,
+  sourceOf,
+  onPick,
+  onClose,
+}: Props) {
+  const { mapsById, itemsById, file } = useItemData()
   const scoring = hasWeights(weights)
   // By score when there are weights; else quality first, then item level: at the cap an epic of a
   // lower item level beats a blue.
@@ -60,14 +77,28 @@ export function SlotPicker({ slot, items, classId, raceId, proficiency, equipped
   // Offer only the choices this slot's items have; stats most common first.
   const options = useMemo(() => filterOptions(fitting, categoryOf), [fitting, categoryOf])
 
+  // Each item's random rolls, scored and best first (by name without weights).
+  const rollsOf = useMemo(() => {
+    const cache = new Map<Item, { roll: Roll; score: number }[]>()
+    return (i: Item) => {
+      let list = cache.get(i)
+      if (!list) {
+        list = itemRolls(i, file).map((roll) => ({ roll, score: weights ? itemScore(withRoll(i, roll), weights) : 0 }))
+        list.sort((a, b) => b.score - a.score || a.roll.suffix.localeCompare(b.roll.suffix))
+        cache.set(i, list)
+      }
+      return list
+    }
+  }, [file, weights])
+  // An item scores at its best roll: that's the one worth crafting.
   const scoreOf = useMemo(() => {
     const cache = new Map<Item, number>()
     return (i: Item) => {
       let s = cache.get(i)
-      if (s === undefined) cache.set(i, (s = weights ? itemScore(i, weights) : 0))
+      if (s === undefined) cache.set(i, (s = rollsOf(i)[0]?.score ?? (weights ? itemScore(i, weights) : 0)))
       return s
     }
-  }, [weights])
+  }, [weights, rollsOf])
 
   const results = useMemo(() => {
     const base = filterItems(
@@ -81,11 +112,30 @@ export function SlotPicker({ slot, items, classId, raceId, proficiency, equipped
   }, [fitting, query, sort, descending, sourceOf, categoryOf, scoreOf])
 
   const equipped = equippedId !== undefined ? itemsById.get(equippedId) : undefined
-  const score = useMemo(() => {
-    if (!scoring) return undefined
-    const base = equipped ? scoreOf(equipped) : undefined
-    return (i: Item): ItemScore => ({ value: scoreOf(i), ...(base !== undefined && { delta: scoreOf(i) - base }) })
-  }, [scoring, equipped, scoreOf])
+  // What's equipped scores as rolled.
+  const equippedScore = useMemo(() => {
+    if (!scoring || !equipped || !weights) return undefined
+    const roll = equippedRoll ? rollsOf(equipped).find((r) => r.roll.suffix === equippedRoll) : undefined
+    return roll ? roll.score : itemScore(equipped, weights)
+  }, [scoring, equipped, equippedRoll, weights, rollsOf])
+  const toScore = (value: number): ItemScore => ({ value, ...(equippedScore !== undefined && { delta: value - equippedScore }) })
+  const score = useMemo(
+    () => (scoring ? (i: Item): ItemScore => toScore(scoreOf(i)) : undefined),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [scoring, scoreOf, equippedScore],
+  )
+  const variants = useMemo(
+    () =>
+      (i: Item): ItemVariant[] =>
+        rollsOf(i).map(({ roll, score: value }) => ({
+          key: roll.suffix,
+          label: roll.suffix,
+          detail: itemStatsShort({ stats: roll.stats } as Item),
+          ...(scoring && { score: toScore(value) }),
+        })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [rollsOf, scoring, equippedScore],
+  )
 
   // Esc goes back to the stats.
   const closeRef = useRef(onClose)
@@ -124,7 +174,10 @@ export function SlotPicker({ slot, items, classId, raceId, proficiency, equipped
       <ItemList
         items={results}
         selectedId={equippedId}
-        onSelect={(item) => onPick(item)}
+        // An item picked as a whole comes with its best roll when scoring, else none.
+        onSelect={(item, roll) => onPick(item, roll ?? (scoring ? rollsOf(item)[0]?.roll.suffix : undefined))}
+        variants={variants}
+        selectedVariant={equippedRoll}
         sourceOf={sourceOf}
         // The Item level column sorts by tier (quality, then item level).
         sort={sort === 'tier' ? 'itemLevel' : sort}

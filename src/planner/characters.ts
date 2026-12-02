@@ -5,6 +5,8 @@
 import type { Build } from './build.ts'
 import { cleanWeights, type Weights } from './statLines.ts'
 import { cleanTalents, type TalentChoices } from './talents.ts'
+import { cleanRolls } from './rolls.ts'
+import { SLOT_KEYS } from './build.ts'
 
 export interface Character {
   id: string
@@ -18,6 +20,8 @@ export interface Character {
   weights?: Weights
   /** The rank chosen for each talent that changes stats, by talent ID. */
   talents?: TalentChoices
+  /** The random roll of the item in each slot that has one, by slot key. */
+  rolls?: Record<string, string>
 }
 
 export interface Roster {
@@ -56,6 +60,9 @@ export function parseRoster(text: string | null): Roster {
       const talents = cleanTalents(c.talents)
       if (talents) c.talents = talents
       else delete c.talents
+      const rolls = cleanRolls(c.rolls, SLOT_KEYS)
+      if (rolls) c.rolls = rolls
+      else delete c.rolls
     }
     const activeId = typeof raw.activeId === 'string' ? raw.activeId : undefined
     return { characters, ...(activeId && { activeId }) }
@@ -106,5 +113,6 @@ export function characterBuild(c: Character): Build {
     gear: c.gear,
     ...(c.weights && { weights: c.weights }),
     ...(c.talents && { talents: c.talents }),
+    ...(c.rolls && { rolls: c.rolls }),
   }
 }

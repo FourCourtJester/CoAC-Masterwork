@@ -6,6 +6,7 @@ import type { CharacterData, ClassInfo, Item, PrimaryStats, Proficiency, Resista
 import { dps } from '../browser/query.ts'
 import { parseWeights, serializeWeights, type Weights } from './statLines.ts'
 import { parseTalents, serializeTalents, type TalentChoices } from './talents.ts'
+import { parseRolls, serializeRolls } from './rolls.ts'
 
 export interface GearSlot {
   key: string
@@ -58,6 +59,8 @@ export interface Build {
   weights?: Weights
   /** The rank chosen for each talent that changes stats, by talent ID. */
   talents?: TalentChoices
+  /** The random roll ("of the Tiger") of the item in each slot that has one, by slot key. */
+  rolls?: Record<string, string>
 }
 
 export const EMPTY_BUILD: Build = { gear: {} }
@@ -78,7 +81,9 @@ export function parseBuild(params: URLSearchParams): Build {
   const specId = id(params.get('s'))
   const weights = parseWeights(params.get('w'))
   const talents = parseTalents(params.get('t'))
+  const rolls = parseRolls(params.get('x'), SLOT_KEYS)
   return {
+    ...(rolls && { rolls }),
     ...(weights && { weights }),
     ...(talents && { talents }),
     ...(classId !== undefined && { classId }),
@@ -99,6 +104,7 @@ export function serializeBuild(build: Build): URLSearchParams {
   }
   if (build.weights && Object.keys(build.weights).length) p.set('w', serializeWeights(build.weights))
   if (build.talents && Object.keys(build.talents).length) p.set('t', serializeTalents(build.talents))
+  if (build.rolls && Object.keys(build.rolls).length) p.set('x', serializeRolls(build.rolls))
   return p
 }
 
@@ -112,22 +118,29 @@ export function isEmptyBuild(build: Build): boolean {
 }
 
 /**
- * Puts `item` in `slot`. A two-handed weapon in the main hand empties the off hand, and an off-hand
- * item takes the place of a two-handed weapon.
+ * Puts `item` in `slot`, with its random roll (`roll`, a suffix) if it has one. A two-handed weapon
+ * in the main hand empties the off hand, and an off-hand item takes the place of a two-handed
+ * weapon.
  */
-export function equip(build: Build, slot: string, item: Item | undefined, itemsById: Map<number, Item>): Build {
+export function equip(build: Build, slot: string, item: Item | undefined, itemsById: Map<number, Item>, roll?: string): Build {
   const gear = { ...build.gear }
-  if (!item) {
-    delete gear[slot]
-    return { ...build, gear }
+  const rolls = { ...build.rolls }
+  const clear = (s: string) => {
+    delete gear[s]
+    delete rolls[s]
   }
-  gear[slot] = item.id
-  if (slot === 'mainHand' && item.inventoryType === TWO_HAND) delete gear.offHand
-  if (slot === 'offHand') {
-    const main = gear.mainHand !== undefined ? itemsById.get(gear.mainHand) : undefined
-    if (main?.inventoryType === TWO_HAND) delete gear.mainHand
+  clear(slot)
+  if (item) {
+    gear[slot] = item.id
+    if (roll) rolls[slot] = roll
+    if (slot === 'mainHand' && item.inventoryType === TWO_HAND) clear('offHand')
+    if (slot === 'offHand') {
+      const main = gear.mainHand !== undefined ? itemsById.get(gear.mainHand) : undefined
+      if (main?.inventoryType === TWO_HAND) clear('mainHand')
+    }
   }
-  return { ...build, gear }
+  const { rolls: _old, ...rest } = build
+  return { ...rest, gear, ...(Object.keys(rolls).length && { rolls }) }
 }
 
 /** Whether an allowable-class or allowable-race mask includes `id` (-1 and 0 mean everyone). */
