@@ -131,6 +131,7 @@ export function SlotPicker({
           key: roll.suffix,
           label: roll.suffix,
           detail: itemStatsShort({ stats: roll.stats } as Item),
+          item: withRoll(i, roll),
           ...(scoring && { score: toScore(value) }),
         })),
     // eslint-disable-next-line react-hooks/exhaustive-deps

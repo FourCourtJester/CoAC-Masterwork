@@ -46,6 +46,8 @@ export interface ItemVariant {
   /** Its stats, short. */
   detail: string
   score?: ItemScore
+  /** The item as this version (name and stats), for its tooltip. */
+  item?: Item
 }
 
 /** An item's score from the planner's stat weights, and how it compares with the equipped item. */
@@ -200,8 +202,11 @@ export function ItemList({
                     tooltip.hide()
                     onSelect(item, variant.key)
                   }}
+                  {...tooltip.bind(variant.item ?? item)}
                 >
-                  <span className="item-row-icon" aria-hidden="true" />
+                  <span className="item-row-icon">
+                    <ItemIcon icon={item.icon} quality={item.quality} size="small" />
+                  </span>
                   <span className={`item-row-name q${item.quality}`}>{variant.label}</span>
                   {variant.score && <ScoreCell score={variant.score} />}
                   <span className="item-row-meta">{variant.detail}</span>

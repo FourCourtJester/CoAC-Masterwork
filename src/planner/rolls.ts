@@ -32,7 +32,9 @@ export function withRoll(item: Item, roll: Roll | undefined): Item {
   if (!roll) return item
   const stats = { ...item.stats }
   for (const [k, v] of Object.entries(roll.stats) as [StatKey, number][]) stats[k] = (stats[k] ?? 0) + v
-  return { ...item, name: `${item.name} ${roll.suffix}`, stats }
+  // The roll is settled: its tooltip shouldn't promise a "<Random enchantment>".
+  const { randomEnchant: _settled, ...rest } = item
+  return { ...rest, name: `${item.name} ${roll.suffix}`, stats }
 }
 
 /** Rolls in a share link: `shoulder~of the Tiger;head~of the Bear`. */
