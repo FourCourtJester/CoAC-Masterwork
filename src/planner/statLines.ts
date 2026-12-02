@@ -192,16 +192,7 @@ export const MANA_LINE: StatLine = { id: 'mana', label: 'Mana', total: (t) => t.
 
 /** The stats view's panels, in order: three rows of three. */
 export const STAT_GROUPS: StatGroupDef[] = [
-  {
-    title: 'General',
-    lines: [
-      { id: 'health', label: 'Health', total: (t) => t.health, item: (i) => i.stats.health ?? 0 },
-      MANA_LINE,
-      { id: 'armor', label: 'Armor', total: (t) => t.armor, item: (i) => i.armor ?? 0 },
-      fromKeys('healthRegen', 'Health per 5 sec', ['healthRegen']),
-      fromKeys('manaRegen', 'Mana per 5 sec', ['manaRegen']),
-    ],
-  },
+  { title: 'Attributes', lines: PRIMARY.map(primary) },
   {
     title: 'Physical',
     lines: [
@@ -224,6 +215,14 @@ export const STAT_GROUPS: StatGroupDef[] = [
         ['armorPenetrationRating'],
         plainPercent('armorPenetration', ['armorPenetrationRating'], "Ignores this much of the target's armor"),
       ),
+    ],
+  },
+  {
+    title: 'Spell',
+    lines: [
+      fromKeys('spellPower', 'Spell Power', ['spellPower', 'spellDamage']),
+      SPELL_CRIT_LINE,
+      fromKeys('spellPenetration', 'Spell Penetration', ['spellPenetration']),
     ],
   },
   {
@@ -273,14 +272,6 @@ export const STAT_GROUPS: StatGroupDef[] = [
     ],
   },
   {
-    title: 'Spell',
-    lines: [
-      fromKeys('spellPower', 'Spell Power', ['spellPower', 'spellDamage']),
-      SPELL_CRIT_LINE,
-      fromKeys('spellPenetration', 'Spell Penetration', ['spellPenetration']),
-    ],
-  },
-  {
     title: 'PvE',
     lines: [
       fromKeys('pvePower', 'PvE Power', ['pvePower'], (t) =>
@@ -308,7 +299,16 @@ export const STAT_GROUPS: StatGroupDef[] = [
       ),
     ],
   },
-  { title: 'Attributes', lines: PRIMARY.map(primary) },
+  {
+    title: 'General',
+    lines: [
+      { id: 'health', label: 'Health', total: (t) => t.health, item: (i) => i.stats.health ?? 0 },
+      MANA_LINE,
+      { id: 'armor', label: 'Armor', total: (t) => t.armor, item: (i) => i.armor ?? 0 },
+      fromKeys('healthRegen', 'Health per 5 sec', ['healthRegen']),
+      fromKeys('manaRegen', 'Mana per 5 sec', ['manaRegen']),
+    ],
+  },
   {
     title: 'Defense',
     lines: [
