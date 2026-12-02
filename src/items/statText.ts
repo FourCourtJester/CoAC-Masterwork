@@ -15,6 +15,17 @@ export function itemStatsShort(item: { stats: Item['stats']; resistances?: Item[
   return statLines(item.stats, item.resistances).map(statLineShort).join(' · ')
 }
 
+/** Stats that vary, short: "11–12 Str · 11–12 Sta", from each stat's highest and lowest value. */
+export function statRangeShort(high: Item['stats'], low: Item['stats'] | undefined): string {
+  return statLines(high)
+    .map((line) => {
+      const text = statLineShort(line)
+      const from = line.kind === 'resistance' ? undefined : low?.[line.stat]
+      return from !== undefined && from !== line.value ? `${from}–${text}` : text
+    })
+    .join(' · ')
+}
+
 /** "23 Str", "18 Fire Res", "12 Hit": for compact summaries. */
 export function statLineShort(line: StatLine): string {
   if (line.kind === 'resistance') return `${line.value} ${capitalize(line.school)} Res`

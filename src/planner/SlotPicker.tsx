@@ -10,7 +10,7 @@ import { Icon } from '../ui/icons.tsx'
 import { canUse, type GearSlot } from './build.ts'
 import { hasWeights, itemScore, type Weights } from './statLines.ts'
 import { itemRolls, type Roll, withRoll } from './rolls.ts'
-import { itemStatsShort } from '../items/statText.ts'
+import { statRangeShort } from '../items/statText.ts'
 
 interface Props {
   slot: GearSlot
@@ -130,7 +130,7 @@ export function SlotPicker({
         rollsOf(i).map(({ roll, score: value }) => ({
           key: roll.suffix,
           label: roll.suffix,
-          detail: itemStatsShort({ stats: roll.stats } as Item),
+          detail: statRangeShort(roll.stats, roll.low),
           chance: roll.chance,
           item: withRoll(i, roll),
           ...(scoring && { score: toScore(value) }),

@@ -10,8 +10,11 @@ import type { Item, ItemDataFile, StatKey } from '../data/schema.ts'
 export interface Roll {
   /** The suffix ("of the Tiger"): the roll's key in saved characters and links. */
   suffix: string
+  /** Its stats; when the suffix comes in several versions, each stat at its highest. */
   stats: Partial<Record<StatKey, number>>
-  /** Chance to roll it, in percent: the sum over every row of the group with this suffix. */
+  /** When the suffix comes in several versions: each stat at its lowest, for the range shown. */
+  low?: Partial<Record<StatKey, number>>
+  /** Chance to roll it, in percent: the sum over every version. */
   chance: number
 }
 
@@ -20,16 +23,29 @@ export function itemRolls(item: Item, file: Pick<ItemDataFile, 'enchantments' | 
   const random = item.randomEnchant
   if (!random) return []
   const options = (random.kind === 'property' ? file.randomEnchants : file.randomSuffixes)?.[random.group] ?? []
-  // A group can list one suffix several times (+11 or +12 of each stat); each is a separate
-  // chance, so the suffix's chance is their sum.
-  const chances = new Map<string, number>()
-  for (const o of options) chances.set(o.suffix, (chances.get(o.suffix) ?? 0) + o.chance)
-  const seen = new Set<string>()
-  return options.flatMap((o) => {
-    if (seen.has(o.suffix)) return []
-    seen.add(o.suffix)
-    const stats = rollStats(o, file.enchantments ?? {}, random.kind === 'suffix' ? random.factor : undefined)
-    return Object.keys(stats).length ? [{ suffix: o.suffix, stats, chance: chances.get(o.suffix)! }] : []
+  // A group can list one suffix several times: heroic Vice Grips' "of the Bear" is +11 or +12 of
+  // Strength and of Stamina, four versions. They are one roll here: its chance is their sum, it
+  // shows each stat's range, and it counts at the top of it.
+  const factor = random.kind === 'suffix' ? random.factor : undefined
+  const bySuffix = new Map<string, { chance: number; versions: Partial<Record<StatKey, number>>[] }>()
+  for (const o of options) {
+    const entry = bySuffix.get(o.suffix) ?? { chance: 0, versions: [] }
+    entry.chance += o.chance
+    entry.versions.push(rollStats(o, file.enchantments ?? {}, factor))
+    bySuffix.set(o.suffix, entry)
+  }
+  return [...bySuffix].flatMap(([suffix, { chance, versions }]) => {
+    const keys = [...new Set(versions.flatMap((v) => Object.keys(v) as StatKey[]))]
+    if (!keys.length) return []
+    const stats: Partial<Record<StatKey, number>> = {}
+    const low: Partial<Record<StatKey, number>> = {}
+    for (const k of keys) {
+      const values = versions.map((v) => v[k] ?? 0)
+      stats[k] = Math.max(...values)
+      low[k] = Math.min(...values)
+    }
+    const varies = keys.some((k) => low[k] !== stats[k])
+    return [{ suffix, stats, chance, ...(varies && { low }) }]
   })
 }
 
