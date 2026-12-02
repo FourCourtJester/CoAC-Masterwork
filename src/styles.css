@@ -729,8 +729,12 @@ button {
 .stat-summary-hint {
   flex: 1;
   min-width: 0;
+  overflow: hidden;
   color: var(--muted);
   font-size: 0.8em;
+  /* One line, so the bar is as tall in Stat weights as in Stats. */
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .stat-summary-bar .link-button {

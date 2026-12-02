@@ -37,8 +37,11 @@ export function StatSummary({ totals, power, view, onView, weights, onWeights }:
         </div>
         {weighting && (
           <>
-            <span className="stat-summary-hint">
-              An item&apos;s score is each of its stats times that stat&apos;s weight, added up. The slot picker sorts by it.
+            <span
+              className="stat-summary-hint"
+              title="An item's score is each of its stats times that stat's weight, added up. The slot picker sorts by it."
+            >
+              Score = each stat × its weight, added up. The slot picker sorts by it.
             </span>
             {hasWeights(weights) && (
               <button type="button" className="link-button" onClick={() => onWeights({})}>
