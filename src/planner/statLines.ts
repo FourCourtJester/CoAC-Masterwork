@@ -174,7 +174,7 @@ const SPELL_CRIT_LINE: StatLine = {
     const ratingTotal = (t.other.critRating ?? 0) + (t.other.critSpellRating ?? 0)
     const parts = [
       curve && `Base: ${pct(curve.base)}`,
-      curve && `Intellect: +${pct(fromIntellect)} (${num(1 / curve.perPoint)} Intellect = 1%)`,
+      !!curve?.perPoint && `Intellect: +${pct(fromIntellect)} (${num(1 / curve.perPoint)} Intellect = 1%)`,
       !!ratingTotal && rating !== undefined && `Crit rating: +${pct(rating)} (${ratingTotal} rating; ${ctx.ratings?.critSpell} = 1%)`,
       talents && `Talents: +${pct(talents)}`,
     ].filter(Boolean)
