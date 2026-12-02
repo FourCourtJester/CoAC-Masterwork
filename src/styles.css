@@ -373,6 +373,107 @@ button {
   color: #ff8a85;
 }
 
+/* Boxes under the left column's slots: what's new, and support links. A slot tall each. */
+.side-box {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-height: 0;
+  overflow: hidden;
+  padding: 6px 12px;
+  border: 1px dashed color-mix(in srgb, var(--border) 85%, var(--accent));
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+}
+
+.side-box h3 {
+  margin: 0;
+  font-size: 0.72em;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--accent);
+}
+
+.side-box-date {
+  color: var(--muted);
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 400;
+}
+
+.side-box-text {
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+
+.side-box-links {
+  display: flex;
+  gap: 14px;
+  font-size: 0.82em;
+}
+
+.side-box-links a {
+  color: var(--muted);
+}
+
+.side-box-links a:hover {
+  color: var(--text);
+}
+
+.side-box-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.support-button {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  font-size: 0.88em;
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--text);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.support-button.sponsors .ui-icon {
+  color: #db61a2;
+}
+
+.support-button.kofi .ui-icon {
+  color: #29abe0;
+}
+
+.support-button:hover {
+  border-color: var(--accent);
+}
+
+.modal.changelog {
+  width: min(640px, 100%);
+}
+
+.changelog-entry h3 {
+  margin: 0 0 6px;
+  font-size: 1em;
+}
+
+.changelog-entry ul {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
 /* The character sheet. */
 :root {
   /* One gear slot and the gap between slots: the middle panel is seven slots tall, so the
@@ -462,6 +563,7 @@ button {
   }
 
   .sheet-col .gear-slot,
+  .sheet-col .side-box,
   .sheet-weapons {
     flex: none;
     height: clamp(56px, calc((100% - 7 * var(--slot-gap)) / 8), var(--slot-max));

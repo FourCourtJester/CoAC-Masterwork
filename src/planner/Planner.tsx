@@ -34,6 +34,7 @@ import {
 import { SlotPicker } from './SlotPicker.tsx'
 import { PanelVideo } from './PanelVideo.tsx'
 import { type StatView, StatSummary } from './StatSummary.tsx'
+import { SideBoxes } from './SideBoxes.tsx'
 import { talentEffects, visibleTalents } from './talents.ts'
 import { itemRolls, withRoll } from './rolls.ts'
 import { Icon } from '../ui/icons.tsx'
@@ -247,6 +248,8 @@ export function Planner() {
                   onClick={() => setPicking(picking?.key === slot.key ? undefined : slot)}
                 />
               ))}
+              {/* Two boxes under the left column's six slots: both sides hold eight. */}
+              {column === 'left' && <SideBoxes />}
             </div>
           ))}
           <div className="sheet-mid">

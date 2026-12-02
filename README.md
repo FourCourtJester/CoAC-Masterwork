@@ -6,6 +6,13 @@ The planner is the home page: choose a class (CoAC's custom classes included) an
 slots, and see the stats. A build lives in the page's link, so sharing the link shares the build, and
 the last build is kept in the browser. The item browser is at `#/items`.
 
+Live at [fourcourtjester.github.io/CoAC-BiS](https://fourcourtjester.github.io/CoAC-BiS/). A fan
+project for [Conquest of AzerothCore](https://coa-core.cc/), not made or endorsed by Blizzard.
+
+If it's useful to you, you can support it through
+[GitHub Sponsors](https://github.com/sponsors/FourCourtJester) or
+[Ko-fi](https://ko-fi.com/fourcourtjester).
+
 ## Development
 
 ```bash
