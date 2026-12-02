@@ -119,23 +119,14 @@ Parsing `item_template` took under a minute in a quick test, so the pipeline is 
 
 In order:
 
-1. Enchants: what players can get (enchanting recipes, armor kits, librams, ZG head and leg
-   enchants) with source and phase, an enchant per slot in the planner, counted in the totals and
-   scored by the weights, and an enchant list in the browser.
-2. General clean-up.
-3. Player feedback from the first public test:
-   - Racials don't reach the stats: Human expertise, the Draenei hit aura and the like should count
-     in the totals and show in the stat breakdowns, so players can see where the number comes from.
-   - Some classes can dual wield two-handers: detect them, and let both weapon slots take a
-     two-hander for those classes.
-   - The weapon slot's item picker needs a 1H / 2H / Shield / Off-hand filter.
-4. Talent trees: the full trees, not just talents that change stats.
-5. Short share links: Copy link carries the character as one packed code (`#/?b=…`, versioned,
+1. General clean-up.
+2. Talent trees: the full trees, not just talents that change stats.
+3. Short share links: Copy link carries the character as one packed code (`#/?b=…`, versioned,
    base64, name included) instead of today's query string, which reaches ~1,000 characters for a
    full rolled build; old links still open. Rolls go by the server's suffix id rather than their
-   name, so a renamed suffix doesn't drop off. Settle the format after Enchants, which add a field
-   per slot. Import and Export buttons (paste or copy the bare code, like BISBeard) only if the
-   link turns out not to be enough.
+   name, so a renamed suffix doesn't drop off. The code carries each slot's enchant too. Import
+   and Export buttons (paste or copy the bare code, like BISBeard) only if the link turns out not
+   to be enough.
 
 ## Next up
 
@@ -150,7 +141,8 @@ Preset stat weights per spec are out of scope: weights are the player's own.
   (`Unit::MeleeSpellMissChance` counts the 1% a boss ignores). The planner uses the server's
   numbers; if the team says the client is right, change `CAPS.hitMelee` and `hitDualWield`. The
   dual-wield penalty hits both hands' auto attacks; off-hand-only bonuses (Fury Mastery's aura)
-  aren't counted. Titan's Grip isn't modelled.
+  aren't counted. Titan's Grip lets the hands take two-handers, but its hit cap reduction isn't
+  counted.
 - Word every stat tooltip like the game's own, which players know. The data update (with the
   client) now writes the game's texts to `reports/client-tooltips.md`: the global strings
   (`CR_HIT_MELEE_TOOLTIP` and the like) and CoAC's own lines about hit and caps. Hit is done from

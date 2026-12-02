@@ -36,7 +36,7 @@ import { SlotPicker } from './SlotPicker.tsx'
 import { PanelVideo } from './PanelVideo.tsx'
 import { type StatView, StatSummary } from './StatSummary.tsx'
 import { SideBoxes } from './SideBoxes.tsx'
-import { talentEffects, visibleTalents } from './talents.ts'
+import { talentEffects, talentWield, visibleTalents } from './talents.ts'
 import { itemRolls, withRoll } from './rolls.ts'
 import { appliedEnchants, enchantFits, enchantItem } from './enchants.ts'
 import { EnchantPicker } from './EnchantPicker.tsx'
@@ -132,7 +132,12 @@ export function Planner() {
   const enchantable = new Set(
     [...equipped].filter(([, item]) => [...enchantsById.values()].some((e) => enchantFits(e, item))).map(([key]) => key),
   )
-  const totals = statTotals(cls, race, gearItems, talentEffects(cls, active?.specId, active?.talents), level)
+  // What the talents let the character wield: two-handers in both hands, or with a shield.
+  const wield = talentWield(cls, active?.specId, active?.talents)
+  const totals = statTotals(cls, race, gearItems, talentEffects(cls, active?.specId, active?.talents), level, {
+    mainHand: equipped.get('mainHand'),
+    ranged: equipped.get('ranged'),
+  })
   const enchantingItem = enchanting && equipped.get(enchanting.key)
   const clearShared = () => setParams(new URLSearchParams(), { replace: true })
 
@@ -166,7 +171,7 @@ export function Planner() {
 
   const equipItem = (slot: GearSlot, item: Item | undefined, roll?: string) => {
     if (!active) return
-    const { gear, rolls, enchants } = equip(characterBuild(active), slot.key, item, itemsById, roll)
+    const { gear, rolls, enchants } = equip(characterBuild(active), slot.key, item, itemsById, roll, wield)
     const { rolls: _old, enchants: _oldEnchants, ...rest } = active
     setRoster(upsertCharacter(roster, { ...rest, gear, ...(rolls && { rolls }), ...(enchants && { enchants }) }))
     setPicking(undefined)
@@ -309,6 +314,7 @@ export function Planner() {
                   classId={active.classId}
                   raceId={active.raceId}
                   proficiency={cls?.proficiency}
+                  wield={wield}
                   equippedId={active.gear[picking.key]}
                   equippedRoll={active.rolls?.[picking.key]}
                   weights={active.weights}
@@ -324,7 +330,7 @@ export function Planner() {
                   ratingContext={{
                     ...(cls?.ratings && { ratings: cls.ratings }),
                     ...(cls?.crit && { crit: cls.crit }),
-                    ...(cls?.proficiency?.dualWield && { dualWield: true }),
+                    ...((cls?.proficiency?.dualWield || wield.dualWield) && { dualWield: true }),
                     level,
                     // Intellect and Spirit specs (Chronomancer's main stat is Spirit) cast.
                     caster: ['Intellect', 'Spirit'].includes(spec?.primaryStat ?? cls?.primaryStat ?? ''),

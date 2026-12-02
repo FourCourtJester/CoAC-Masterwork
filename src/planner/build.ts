@@ -2,7 +2,7 @@
  * A planned character: class, race and the item in each gear slot. Builds live in the URL (so a link
  * shares one) and in the browser's storage (so the planner reopens on the last one).
  */
-import type { Item, Proficiency } from '../data/schema.ts'
+import type { Item, Proficiency, Wield } from '../data/schema.ts'
 import { parseWeights, serializeWeights, type Weights } from './statLines.ts'
 import { parseTalents, serializeTalents, type TalentChoices } from './talents.ts'
 import { parseRolls, serializeRolls } from './rolls.ts'
@@ -40,14 +40,38 @@ export const GEAR_SLOTS: GearSlot[] = [
   { key: 'trinket1', label: 'Trinket', inventoryTypes: [12], column: 'right', emptyIcon: 'UI-PaperDoll-Slot-Trinket' },
   { key: 'trinket2', label: 'Trinket', inventoryTypes: [12], column: 'right', emptyIcon: 'UI-PaperDoll-Slot-Trinket' },
   // Main hand: one-hand, main-hand and two-hand weapons. Off hand: one-hand weapons (dual wield),
-  // off-hand weapons, shields and held items. Ranged: bows, guns, crossbows, wands, thrown, relics.
+  // off-hand weapons, shields and held items, and two-hand weapons for a character with titan grip
+  // (`canUse` checks). Ranged: bows, guns, crossbows, wands, thrown, relics.
   { key: 'mainHand', label: 'Main Hand', inventoryTypes: [13, 21, 17], column: 'weapons', emptyIcon: 'UI-PaperDoll-Slot-MainHand' },
-  { key: 'offHand', label: 'Off Hand', inventoryTypes: [13, 22, 14, 23], column: 'weapons', emptyIcon: 'UI-PaperDoll-Slot-SecondaryHand' },
+  { key: 'offHand', label: 'Off Hand', inventoryTypes: [13, 22, 14, 23, 17], column: 'weapons', emptyIcon: 'UI-PaperDoll-Slot-SecondaryHand' },
   { key: 'ranged', label: 'Ranged', inventoryTypes: [15, 26, 25, 28], column: 'weapons', emptyIcon: 'UI-PaperDoll-Slot-Ranged' },
 ]
 
 export const SLOT_KEYS = new Set(GEAR_SLOTS.map((s) => s.key))
 const TWO_HAND = 17
+const SHIELD = 14
+const WEAPON = 2
+const POLEARM = 6
+const STAFF = 10
+const FISHING_POLE = 20
+
+/**
+ * Whether a two-handed weapon may share the hands with another item (`Player::CanTitanGrip`): any
+ * but a staff or a fishing pole, a polearm only when the grip allows polearms.
+ */
+export function canGrip(item: Item, wield: Wield = {}): boolean {
+  if (!wield.titanGrip || item.class !== WEAPON || item.subclass === STAFF || item.subclass === FISHING_POLE) return false
+  return item.subclass !== POLEARM || !!wield.polearms
+}
+
+/**
+ * Whether `off` may go in the off hand beside the two-handed `main`: with titan grip, or a shield
+ * beside a two-hander the character may pair with one (`Player::CanUseTwoHandWithShield`).
+ */
+export function fitsBeside(main: Item, off: Item, wield: Wield = {}): boolean {
+  if (canGrip(main, wield)) return true
+  return off.inventoryType === SHIELD && main.class === WEAPON && ((wield.shield ?? 0) & (1 << main.subclass)) !== 0
+}
 
 export interface Build {
   classId?: number
@@ -128,9 +152,17 @@ export function isEmptyBuild(build: Build): boolean {
 /**
  * Puts `item` in `slot`, with its random roll (`roll`, a suffix) if it has one. A two-handed weapon
  * in the main hand empties the off hand, and an off-hand item takes the place of a two-handed
- * weapon. Enchants stay with their slot unless it's left empty.
+ * weapon, unless what the character can wield (`wield`) lets them go together. Enchants stay with
+ * their slot unless it's left empty.
  */
-export function equip(build: Build, slot: string, item: Item | undefined, itemsById: Map<number, Item>, roll?: string): Build {
+export function equip(
+  build: Build,
+  slot: string,
+  item: Item | undefined,
+  itemsById: Map<number, Item>,
+  roll?: string,
+  wield?: Wield,
+): Build {
   const gear = { ...build.gear }
   const rolls = { ...build.rolls }
   const enchants = { ...build.enchants }
@@ -147,10 +179,14 @@ export function equip(build: Build, slot: string, item: Item | undefined, itemsB
   if (item) {
     gear[slot] = item.id
     if (roll) rolls[slot] = roll
-    if (slot === 'mainHand' && item.inventoryType === TWO_HAND) empty('offHand')
+    const other = (s: string) => (gear[s] !== undefined ? itemsById.get(gear[s]) : undefined)
+    if (slot === 'mainHand' && item.inventoryType === TWO_HAND) {
+      const off = other('offHand')
+      if (off && !fitsBeside(item, off, wield)) empty('offHand')
+    }
     if (slot === 'offHand') {
-      const main = gear.mainHand !== undefined ? itemsById.get(gear.mainHand) : undefined
-      if (main?.inventoryType === TWO_HAND) empty('mainHand')
+      const main = other('mainHand')
+      if (main?.inventoryType === TWO_HAND && !fitsBeside(main, item, wield)) empty('mainHand')
     }
   } else {
     delete enchants[slot]
@@ -178,7 +214,7 @@ const WEAPONS_WITH_SKILL = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 13, 15, 16, 1
 /**
  * Whether a character may equip the item in `slot`: the item's own class and race restrictions,
  * and, when known, the class's armor and weapon proficiencies (a weapon in the off hand also
- * needs Dual Wield).
+ * needs Dual Wield, from the class or its talents, and a two-handed one titan grip).
  */
 export function canUse(
   item: Item,
@@ -186,7 +222,9 @@ export function canUse(
   raceId?: number,
   proficiency?: Proficiency,
   slot?: string,
+  wield?: Wield,
 ): boolean {
+  if (slot === 'offHand' && item.inventoryType === TWO_HAND && !canGrip(item, wield)) return false
   if (classId !== undefined && !maskAllows(item.allowableClass, classId)) return false
   if (raceId !== undefined && !maskAllows(item.allowableRace, raceId)) return false
   if (!proficiency) return true
@@ -195,7 +233,7 @@ export function canUse(
   }
   if (item.class === 2) {
     if (WEAPONS_WITH_SKILL.has(item.subclass) && !proficiency.weapons.includes(item.subclass)) return false
-    if (slot === 'offHand' && !proficiency.dualWield) return false
+    if (slot === 'offHand' && !proficiency.dualWield && !wield?.dualWield) return false
   }
   return true
 }

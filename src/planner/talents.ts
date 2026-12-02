@@ -1,8 +1,9 @@
 /**
- * The talents a character has chosen, by talent ID, and what they add to its stats. Only talents
- * that change stats are offered; spec passives granted without points count by themselves.
+ * The talents a character has chosen, by talent ID, and what they add to its stats and the weapons
+ * it can wield. Only talents that change either are offered; spec passives granted without points
+ * count by themselves.
  */
-import type { ClassInfo, TalentEffect, TalentInfo } from '../data/schema.ts'
+import type { ClassInfo, TalentEffect, TalentInfo, Wield } from '../data/schema.ts'
 
 /** The rank chosen for each talent, by talent ID (1 for the first rank). */
 export type TalentChoices = Record<string, number>
@@ -38,18 +39,36 @@ export function visibleTalents(
 }
 
 /**
- * The effects the character's talents give: the chosen rank of each chosen talent of the class
+ * The character's talents and the rank of each: the chosen rank of each chosen talent of the class
  * tree and the spec's, the option picked in each tier of the track, and the top rank of the
  * passives granted without points.
  */
-export function talentEffects(cls: ClassInfo | undefined, specId: number | undefined, choices: TalentChoices = {}): TalentEffect[] {
+function activeTalents(cls: ClassInfo | undefined, specId: number | undefined, choices: TalentChoices): [TalentInfo, number][] {
   const { classTree, specTree, track } = visibleTalents(cls, specId)
   // One option per tier of the track: the first chosen counts.
   const picked = track.flatMap((tier) => tier.options.filter((t) => choices[t.id]).slice(0, 1))
-  return [...classTree, ...specTree, ...picked].flatMap((t) => {
-    const rank = t.automatic ? t.ranks.length : (choices[t.id] ?? 0)
-    return rank > 0 ? (t.ranks[Math.min(rank, t.ranks.length) - 1]?.effects ?? []) : []
+  return [...classTree, ...specTree, ...picked].flatMap((t): [TalentInfo, number][] => {
+    const rank = Math.min(t.automatic ? t.ranks.length : (choices[t.id] ?? 0), t.ranks.length)
+    return rank > 0 ? [[t, rank]] : []
   })
+}
+
+/** The effects the character's talents give. */
+export function talentEffects(cls: ClassInfo | undefined, specId: number | undefined, choices: TalentChoices = {}): TalentEffect[] {
+  return activeTalents(cls, specId, choices).flatMap(([t, rank]) => t.ranks[rank - 1]?.effects ?? [])
+}
+
+/** What the character's talents let it wield, all together. */
+export function talentWield(cls: ClassInfo | undefined, specId: number | undefined, choices: TalentChoices = {}): Wield {
+  const out: Wield = {}
+  for (const [{ wield }] of activeTalents(cls, specId, choices)) {
+    if (!wield) continue
+    if (wield.titanGrip) out.titanGrip = true
+    if (wield.polearms) out.polearms = true
+    if (wield.dualWield) out.dualWield = true
+    if (wield.shield) out.shield = (out.shield ?? 0) | wield.shield
+  }
+  return out
 }
 
 /** Keeps only whole, positive ranks keyed by talent ID. */

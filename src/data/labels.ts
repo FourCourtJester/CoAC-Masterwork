@@ -82,6 +82,17 @@ export const SLOTS: { key: string; label: string; group: 'armor' | 'weapon'; inv
   { key: 'ranged', label: 'Ranged', group: 'weapon', inventoryTypes: [15, 26, 25, 28] },
 ]
 
+/**
+ * The slot picker's hand filter for the main and off hand: what kind of item it is. One Hand
+ * includes main-hand-only and off-hand-only weapons; Off-hand is the held items that aren't weapons.
+ */
+export const HANDS: { key: string; label: string; inventoryTypes: number[] }[] = [
+  { key: 'one-hand', label: 'One Hand', inventoryTypes: [13, 21, 22] },
+  { key: 'two-hand', label: 'Two Hand', inventoryTypes: [17] },
+  { key: 'shield', label: 'Shield', inventoryTypes: [14] },
+  { key: 'held', label: 'Off-hand', inventoryTypes: [23] },
+]
+
 /** Slot keys from older links, mapped to the current ones. */
 export const LEGACY_SLOTS: Record<string, string> = { 'main-hand': 'one-hand', relic: 'ranged' }
 

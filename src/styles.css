@@ -2609,3 +2609,13 @@ button.enchant-row:hover {
     max-width: none;
   }
 }
+
+/* The slot picker's hand filter, above the other filters. */
+.slot-picker-hands {
+  margin-bottom: 8px;
+}
+
+.slot-picker-hands button {
+  padding: 3px 12px;
+  font-size: 0.85em;
+}

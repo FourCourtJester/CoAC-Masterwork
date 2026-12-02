@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useItemData } from '../data/ItemDataContext.tsx'
-import type { Item, Proficiency } from '../data/schema.ts'
+import type { Item, Proficiency, Wield } from '../data/schema.ts'
 import { type ItemScore, ItemList, type ItemVariant } from '../browser/ItemList.tsx'
 import { filterOptions, ItemFilters } from '../browser/ItemFilters.tsx'
 import { clearFilters, DEFAULT_QUERY, defaultDescending, filterItems, hasFilters, type ItemQuery } from '../browser/query.ts'
@@ -11,6 +11,7 @@ import { canUse, type GearSlot } from './build.ts'
 import { hasWeights, itemScore, type Weights } from './statLines.ts'
 import { itemRolls, type Roll, withRoll } from './rolls.ts'
 import { statRangeShort } from '../items/statText.ts'
+import { HANDS } from '../data/labels.ts'
 
 interface Props {
   slot: GearSlot
@@ -18,6 +19,8 @@ interface Props {
   classId?: number
   raceId?: number
   proficiency?: Proficiency
+  /** What the character's talents let it wield (two-handers in the off hand). */
+  wield?: Wield
   equippedId?: number
   /** The equipped item's random roll (its suffix). */
   equippedRoll?: string
@@ -40,6 +43,7 @@ export function SlotPicker({
   classId,
   raceId,
   proficiency,
+  wield,
   equippedId,
   equippedRoll,
   weights,
@@ -54,17 +58,22 @@ export function SlotPicker({
   const [query, setQuery] = useState<ItemQuery>({ ...DEFAULT_QUERY, sort: scoring ? 'score' : 'tier' })
   const { sort, descending } = query
   const weapons = slot.column === 'weapons'
+  // The hand filter: one-handers, two-handers, shields or held items, in the main and off hand.
+  const [hand, setHand] = useState('')
 
+  // The same wield from one render to the next, so the list isn't filtered again for nothing.
+  const wieldKey = JSON.stringify(wield ?? {})
+  const grip = useMemo(() => JSON.parse(wieldKey) as Wield, [wieldKey])
   const fitting = useMemo(() => {
     const types = new Set(slot.inventoryTypes)
     // Only the top rank of an upgrade chain: an item that upgrades into another one here is left out.
     return items.filter(
       (i) =>
         types.has(i.inventoryType) &&
-        canUse(i, classId, raceId, proficiency, slot.key) &&
+        canUse(i, classId, raceId, proficiency, slot.key, grip) &&
         !(i.upgradesTo !== undefined && itemsById.has(i.upgradesTo)),
     )
-  }, [items, itemsById, slot, classId, raceId, proficiency])
+  }, [items, itemsById, slot, classId, raceId, proficiency, grip])
   const categoryOf = useMemo(() => {
     const cache = new Map<Item, SourceCategory>()
     return (i: Item) => {
@@ -74,8 +83,20 @@ export function SlotPicker({
     }
   }, [mapsById])
 
+  // The kinds of item this slot's items include: the hand filter shows with two or more.
+  const hands = useMemo(
+    () => (weapons ? HANDS.filter((h) => fitting.some((i) => h.inventoryTypes.includes(i.inventoryType))) : []),
+    [weapons, fitting],
+  )
+  // A kind this slot doesn't have (from another slot's picker) is no filter.
+  const handTypes = hands.length > 1 ? hands.find((h) => h.key === hand)?.inventoryTypes : undefined
+  const inHand = useMemo(
+    () => (handTypes ? fitting.filter((i) => handTypes.includes(i.inventoryType)) : fitting),
+    [fitting, handTypes],
+  )
+
   // Offer only the choices this slot's items have; stats most common first.
-  const options = useMemo(() => filterOptions(fitting, categoryOf), [fitting, categoryOf])
+  const options = useMemo(() => filterOptions(inHand, categoryOf), [inHand, categoryOf])
 
   // Each item's random rolls, scored and best first (by name without weights).
   const rollsOf = useMemo(() => {
@@ -102,14 +123,14 @@ export function SlotPicker({
 
   const results = useMemo(() => {
     const base = filterItems(
-      fitting,
+      inHand,
       // Score sorts below, from the tier order (so equal scores keep it).
       { ...query, ...(sort === 'score' && { sort: 'tier' as const, descending: true }) },
       { sourceLabel: (i) => sourceOf(i).label, category: categoryOf },
     )
     if (sort === 'score') base.sort((a, b) => (descending ? scoreOf(b) - scoreOf(a) : scoreOf(a) - scoreOf(b)))
     return base
-  }, [fitting, query, sort, descending, sourceOf, categoryOf, scoreOf])
+  }, [inHand, query, sort, descending, sourceOf, categoryOf, scoreOf])
 
   const equipped = equippedId !== undefined ? itemsById.get(equippedId) : undefined
   // What's equipped scores as rolled.
@@ -162,12 +183,28 @@ export function SlotPicker({
         </button>
       </header>
       <div className="slot-picker-filters">
+        {hands.length > 1 && (
+          <div className="segmented slot-picker-hands" role="group" aria-label="Kind of item">
+            {[{ key: '', label: 'All' }, ...hands].map((h) => (
+              <button key={h.key} type="button" aria-pressed={(handTypes ? hand : '') === h.key} onClick={() => setHand(h.key)}>
+                {h.label}
+              </button>
+            ))}
+          </div>
+        )}
         <ItemFilters query={query} onChange={setQuery} options={options} weapons={weapons} autoFocus />
       </div>
       <div className="slot-picker-count">
         <span className="result-count">{results.length.toLocaleString()} items</span>
-        {hasFilters(query) && (
-          <button type="button" className="link-button" onClick={() => setQuery(clearFilters(query))}>
+        {(hasFilters(query) || !!handTypes) && (
+          <button
+            type="button"
+            className="link-button"
+            onClick={() => {
+              setQuery(clearFilters(query))
+              setHand('')
+            }}
+          >
             Clear filters
           </button>
         )}

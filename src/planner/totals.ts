@@ -12,6 +12,7 @@ export type BonusKey =
   | 'hitMelee'
   | 'hitSpell'
   | 'critMelee'
+  | 'critRanged'
   | 'critSpell'
   | 'hasteMelee'
   | 'hasteSpell'
@@ -58,8 +59,15 @@ export interface StatTotals {
    * (attack power from Strength, say) are below.
    */
   other: Partial<Record<StatKey, number>>
-  /** Talent bonuses that aren't ratings: added to what the ratings come to. */
+  /**
+   * Talent and racial bonuses that aren't ratings: added to what the ratings come to. `critMelee`
+   * is melee crit; `critRanged` ranged, which is the same unless a bonus needs a weapon.
+   */
   bonus: Partial<Record<BonusKey, number>>
+  /** Where each bonus comes from: "Talents", or a racial by name ("Heroic Presence (racial)"). */
+  bonusParts: Partial<Record<BonusKey, Part[]>>
+  /** Bonuses waiting for a weapon the character doesn't hold (Mace Specialization without a mace). */
+  unheld: UnheldBonus[]
   /** The best melee weapon's damage per second (the main hand, usually). */
   weaponDps: number
   attackPower: number
@@ -84,7 +92,7 @@ export interface StatTotals {
 }
 
 export const PRIMARY = ['strength', 'agility', 'stamina', 'intellect', 'spirit'] as const
-const BONUS_KEYS = new Set<string>(['hitMelee', 'hitSpell', 'critMelee', 'critSpell', 'hasteMelee', 'hasteSpell', 'dodge', 'parry', 'block', 'expertise', 'defense'])
+const BONUS_KEYS = new Set<string>(['hitMelee', 'hitSpell', 'critMelee', 'critRanged', 'critSpell', 'hasteMelee', 'hasteSpell', 'dodge', 'parry', 'block', 'expertise', 'defense'])
 /** Ranged weapon inventory types: not counted in weapon DPS. */
 const RANGED_TYPES = new Set([15, 25, 26, 28])
 const STAT_NAMES: Record<StatSource, string> = {
@@ -210,10 +218,29 @@ function partList(parts: (Part | false | undefined)[]): Part[] {
   return out
 }
 
-/** The label for points from talents, racials or both. */
-function sourceLabel(talent: boolean, racial: boolean): string {
-  return talent && racial ? 'Talents and racials' : racial ? 'Racials' : 'Talents'
+/** "a", "a and b", "a, b and c". */
+export const joinList = (xs: string[]) => (xs.length < 2 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`)
+
+/** A bonus that needs a weapon in `slot`: one in `weapons` (bits 1 << weapon subclass). */
+export interface UnheldBonus {
+  label: string
+  target: BonusKey
+  value: number
+  weapons: number
+  slot: 'mainHand' | 'ranged'
 }
+
+/** Ranged weapons' subclasses: bow, gun, thrown, crossbow, wand. */
+const RANGED_WEAPONS = (1 << 2) | (1 << 3) | (1 << 16) | (1 << 18) | (1 << 19)
+
+/** The weapons the character holds, for bonuses that need one (Mace Specialization). */
+export interface Wielded {
+  mainHand?: Item
+  ranged?: Item
+}
+
+/** Whether `item` is one of the weapons in `mask` (bits 1 << weapon subclass). */
+const fitsWeapons = (mask: number, item: Item | undefined) => item?.class === 2 && (mask & (1 << item.subclass)) !== 0
 
 /** Shields' armor subclass. */
 const SHIELD = 6
@@ -226,8 +253,10 @@ function classBlocks(cls: ClassInfo | undefined): boolean {
 }
 
 /**
- * Base stats (class and race) plus gear, talents and the race's racials, at `level`. The order is
- * the server's:
+ * Base stats (class and race) plus gear, talents and the race's racials, at `level`. A bonus
+ * needing a weapon counts for the attacks made with one that fits, as the server does: expertise
+ * and hit for the main hand, crit for the main hand (melee) and the ranged slot (ranged). The
+ * order is the server's:
  *
  * - A primary stat is ((base + race + gear) × base percentages + talent points + stats from other
  *   stats) × other percentages, each percentage multiplying (two +10% give +21%).
@@ -249,9 +278,10 @@ export function statTotals(
   gear: Item[],
   talents: TalentEffect[] = [],
   level = 60,
+  wielded: Wielded = {},
 ): StatTotals {
-  const racials = raceTraits(cls, race).flatMap((t) => t.effects)
-  const effects = [...talents.map((e) => ({ e, racial: false })), ...racials.map((e) => ({ e, racial: true }))].filter(
+  const racials = raceTraits(cls, race).flatMap((t) => t.effects.map((e) => ({ e, source: `${t.name} (racial)` })))
+  const effects = [...talents.map((e) => ({ e, source: 'Talents' })), ...racials].filter(
     ({ e }) => !e.notCounted && e.target !== 'other',
   )
 
@@ -282,24 +312,45 @@ export function statTotals(
   const flat: Partial<Record<string, number>> = {}
   const basePct: Partial<Record<string, number>> = {}
   const totalPct: Partial<Record<string, number>> = {}
-  /** Targets each kind of effect touches: talents, racials. */
-  const touched = { talent: new Set<string>(), racial: new Set<string>() }
+  /** The sources ("Talents", "Endurance (racial)") touching each target. */
+  const touched = new Map<string, Set<string>>()
+  const bonusParts: StatTotals['bonusParts'] = {}
+  const unheld: UnheldBonus[] = []
   const fromStat: TalentEffect[] = []
-  for (const { e, racial } of effects) {
-    const targets = e.target === 'allStats' ? [...PRIMARY] : [e.target]
+  for (const { e, source } of effects) {
+    let targets: string[] = e.target === 'allStats' ? [...PRIMARY] : [e.target]
+    if (e.weapons !== undefined && !e.from && !e.percent) {
+      // Crit for melee and ranged attacks alike, unless it needs a weapon: then for the attacks
+      // made with one that fits. Expertise and hit go by the main hand.
+      const ranged = e.target === 'critMelee' ? e.weapons & RANGED_WEAPONS : 0
+      const melee = e.weapons & ~RANGED_WEAPONS
+      targets = []
+      const check = (weapons: number, slot: UnheldBonus['slot'], target: string) => {
+        if (fitsWeapons(weapons, wielded[slot])) targets.push(target)
+        else if (BONUS_KEYS.has(target)) unheld.push({ label: source, target: target as BonusKey, value: e.value, weapons, slot })
+      }
+      if (melee) check(melee, 'mainHand', e.target)
+      if (ranged) check(ranged, 'ranged', 'critRanged')
+    } else if (e.target === 'critMelee') targets = ['critMelee', 'critRanged']
     for (const t of targets) {
-      touched[racial ? 'racial' : 'talent'].add(t)
-      if (e.from) fromStat.push({ ...e, target: t })
+      touched.set(t, (touched.get(t) ?? new Set()).add(source))
+      if (e.from) fromStat.push({ ...e, target: t as TalentEffect['target'] })
       else if (e.percent) {
         const into = e.base ? basePct : totalPct
         into[t] = (into[t] ?? 1) * (1 + e.value / 100)
-      } else flat[t] = (flat[t] ?? 0) + e.value
+      } else {
+        flat[t] = (flat[t] ?? 0) + e.value
+        if (BONUS_KEYS.has(t)) bonusParts[t as BonusKey] = partList([...(bonusParts[t as BonusKey] ?? []), { label: source, value: e.value }])
+      }
     }
   }
   const bm = (t: string) => basePct[t] ?? 1
   const tm = (t: string) => totalPct[t] ?? 1
   const fl = (t: string) => flat[t] ?? 0
-  const label = (t: string) => sourceLabel(touched.talent.has(t), touched.racial.has(t))
+  /** Who adds to `t`: "Talents", "Endurance (racial)", or several. */
+  const label = (t: string) => joinList([...(touched.get(t) ?? ['Talents'])])
+  /** A bonus's parts, by source. */
+  const bonusOf = (k: BonusKey) => bonusParts[k] ?? []
 
   const bonus: StatTotals['bonus'] = {}
   const other: StatTotals['other'] = { ...gearOther }
@@ -462,11 +513,10 @@ export function statTotals(
     ]
     const meleeRating = ratingPct('critMelee', ['critRating', 'critMeleeRating'])
     const rangedRating = ratingPct('critRanged', ['critRating', 'critRangedRating'])
-    const talentCrit = { label: label('critMelee'), value: bonus.critMelee ?? 0 }
-    parts.critMelee = partList([...common, { label: 'Crit rating', value: meleeRating }, talentCrit])
-    parts.critRanged = partList([...common, { label: 'Crit rating', value: rangedRating }, talentCrit])
+    parts.critMelee = partList([...common, { label: 'Crit rating', value: meleeRating }, ...bonusOf('critMelee')])
+    parts.critRanged = partList([...common, { label: 'Crit rating', value: rangedRating }, ...bonusOf('critRanged')])
     critMelee = curve.base + agi * curve.perPoint + meleeRating + (bonus.critMelee ?? 0)
-    critRanged = curve.base + agi * curve.perPoint + rangedRating + (bonus.critMelee ?? 0)
+    critRanged = curve.base + agi * curve.perPoint + rangedRating + (bonus.critRanged ?? 0)
   }
 
   // Avoidance. Defense skill from talents isn't diminished; from rating it is, in whole points.
@@ -481,7 +531,8 @@ export function statTotals(
     const fixed = [
       { label: 'Base', value: dodgeCurve.base * 100 },
       { label: 'Agility', value: baseAgility * perPoint },
-      { label: label('dodge'), value: (bonus.dodge ?? 0) + defenseTalents * 0.04 },
+      ...bonusOf('dodge'),
+      { label: label('defense'), value: defenseTalents * 0.04 },
     ]
     const dim = [
       { label: 'Agility', value: (agi - baseAgility) * perPoint },
@@ -501,7 +552,8 @@ export function statTotals(
     const k = DODGE[pc]?.k
     const fixed = [
       { label: 'Base', value: 5 },
-      { label: label('parry'), value: (bonus.parry ?? 0) + defenseTalents * 0.04 },
+      ...bonusOf('parry'),
+      { label: label('defense'), value: defenseTalents * 0.04 },
     ]
     const dim = [
       { label: 'Parry rating', value: ratingPct('parry', ['parryRating']) },
@@ -519,7 +571,7 @@ export function statTotals(
       { label: 'Base', value: 5 },
       { label: 'Defense', value: (defenseFromRating + defenseTalents) * 0.04 },
       { label: 'Block rating', value: ratingPct('block', ['blockRating']) },
-      { label: label('block'), value: bonus.block ?? 0 },
+      ...bonusOf('block'),
     ]
     block = shown.reduce((n, p) => n + p.value, 0)
     parts.block = partList(shown)
@@ -596,6 +648,8 @@ export function statTotals(
     resistances,
     other,
     bonus,
+    bonusParts,
+    unheld,
     weaponDps,
     attackPower,
     rangedAttackPower,

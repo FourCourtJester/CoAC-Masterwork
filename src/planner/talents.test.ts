@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ClassInfo } from '../data/schema.ts'
 import { statTotals } from './build.ts'
-import { parseTalents, serializeTalents, talentEffects } from './talents.ts'
+import { parseTalents, serializeTalents, talentEffects, talentWield } from './talents.ts'
 
 const cls = {
   id: 12,
@@ -52,6 +52,19 @@ describe('talent effects', () => {
     expect(totals.primary.stamina).toBe(110) // +10% from the spec passive
     expect(totals.primary.strength).toBe(50) // another spec's passive doesn't count
     expect(totals.armor).toBe(100) // the form-only armor isn't counted: 2 per agility only
+  })
+
+  it('gathers what the chosen talents let the character wield', () => {
+    const gripping = {
+      ...cls,
+      talents: [
+        { id: 20, name: "Thane's Grip", wield: { titanGrip: true }, ranks: [{ spell: 20, text: '', effects: [] }] },
+        { id: 21, name: "Valkyr's Grip", spec: 8, automatic: true, wield: { titanGrip: true, polearms: true, dualWield: true }, ranks: [{ spell: 21, text: '', effects: [] }] },
+      ],
+    } as unknown as ClassInfo
+    expect(talentWield(gripping, 7)).toEqual({})
+    expect(talentWield(gripping, 7, { 20: 1 })).toEqual({ titanGrip: true })
+    expect(talentWield(gripping, 8)).toEqual({ titanGrip: true, polearms: true, dualWield: true })
   })
 
   it('round-trips choices through a share link', () => {

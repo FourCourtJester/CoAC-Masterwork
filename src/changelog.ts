@@ -12,7 +12,7 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-02',
-    headline: 'Enchants',
+    headline: 'Enchants, racials and two-handers',
     changes: [
       'Every slot that can be enchanted has an enchant button: hover the slot (on a phone it’s always there) and click it to pick an enchant, best first by your stat weights. Enchanted slots show the enchant beside the item level, and in the item’s tooltip.',
       'An enchant belongs to its slot, so swapping a cloak keeps the cloak enchant. It counts in your stats and scores while the item can take it (a two-hander enchant on a one-hander doesn’t), and leaves when the slot is emptied.',
@@ -21,6 +21,9 @@ export const CHANGELOG: ChangelogEntry[] = [
       'A new Enchants page lists them all by slot, searchable by name or stat.',
       'Share links carry enchants.',
       'On phones, the top bar fits on one line.',
+      'Weapon racials count: Human sword and mace expertise and the like apply while you wield that weapon. Stat tooltips name where each bonus comes from (“1% from the Heroic Presence racial”) and list the ones waiting for a weapon.',
+      'Classes whose talents let them wield two two-handers (Titan’s Grip and the like) can put a two-hander in the off hand, and equipping one no longer empties the other hand. Guardians with the right talents keep their shield beside a polearm or two-handed mace.',
+      'The main-hand and off-hand pickers filter by kind: One Hand, Two Hand, Shield or Off-hand.',
     ],
   },
   {
