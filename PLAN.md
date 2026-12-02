@@ -142,6 +142,11 @@ To list them again after a server update: lift the cap for every vendor for one 
 `uncappedVendor` in `scripts/extract/main.ts` return true for any vendor), extract to a scratch
 folder, and compare its items with a normal run.
 
+### Settled
+
+- The Silithus Abyssal Council (the Dukes, Templars and Lords) and Alterac Valley's bosses are
+  disabled on the server: they stay unplaced, so their loot stays out.
+
 ## Repo setup
 
 ```
