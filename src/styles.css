@@ -1890,6 +1890,14 @@ button {
   padding-left: 12px;
 }
 
+/* A roll's chance, right-aligned in a fixed width so the decimal points line up down the list. */
+.item-row-chance {
+  justify-self: start;
+  width: 5.5ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
 
 /* The planner's Score column: the score, and below it the change against what's equipped. */
 .item-list-scored .item-list-header,
