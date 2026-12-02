@@ -117,7 +117,8 @@ Parsing `item_template` took under a minute in a quick test, so the pipeline is 
 
 ## Next up
 
-- Preset stat weights per spec.
+Preset stat weights per spec are out of scope: weights are the player's own.
+
 - Item browser filter overhaul (Armor/Weapons toggle, stat groups, DPS, special effects).
 
 ## To verify in game
