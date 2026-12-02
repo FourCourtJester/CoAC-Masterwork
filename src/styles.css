@@ -975,12 +975,29 @@ button {
   cursor: pointer;
 }
 
-.talent-head select {
-  width: auto;
-  min-height: 0;
+/* Rank 1 | 2: picking one ticks the talent. */
+.talent-rank {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   margin-left: auto;
-  padding: 1px 6px;
-  font-size: 0.8em;
+  color: var(--muted);
+  font-size: 0.78em;
+}
+
+.talent-rank .segmented {
+  margin-bottom: 0;
+}
+
+.talent-rank .segmented button {
+  min-width: 1.8em;
+  padding: 1px 8px;
+  font-size: 1em;
+}
+
+.talent-rank .segmented button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--accent) 22%, var(--surface-2));
+  color: var(--accent);
 }
 
 .talent-tag {

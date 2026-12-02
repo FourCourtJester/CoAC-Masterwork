@@ -18,6 +18,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       'Crafted items no longer list Refined or Superior versions when no upgrade kit matches their materials (Engineering goggles, Dark Iron gear).',
       'What’s new and Support boxes under the left column, so both sides of the sheet line up.',
       'Support classes’ tracks get their own panel under the talent trees: pick one buff per tier. Only the spec’s defining passive is always on; track buffs count once picked.',
+      'Talents list only what affects stats, and ranks pick with a Rank 1 | 2 toggle that also ticks the talent.',
     ],
   },
   {

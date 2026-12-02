@@ -191,18 +191,17 @@ function TalentRow({ talent, rank, onSet }: { talent: TalentInfo; rank: number; 
             <span className="talent-tag">Always on</span>
           ) : (
             talent.ranks.length > 1 && (
-              <select
-                value={rank || talent.ranks.length}
-                onChange={(e) => onSet(Number(e.target.value))}
-                aria-label={`${talent.name} rank`}
-                disabled={!on}
-              >
-                {talent.ranks.map((_, i) => (
-                  <option key={i} value={i + 1}>
-                    Rank {i + 1}/{talent.ranks.length}
-                  </option>
-                ))}
-              </select>
+              // Picking a rank also ticks the talent.
+              <span className="talent-rank">
+                Rank
+                <span className="segmented" role="group" aria-label={`${talent.name} rank`}>
+                  {talent.ranks.map((_, i) => (
+                    <button key={i} type="button" aria-pressed={on && rank === i + 1} onClick={() => onSet(i + 1)}>
+                      {i + 1}
+                    </button>
+                  ))}
+                </span>
+              </span>
             )
           )}
         </div>
