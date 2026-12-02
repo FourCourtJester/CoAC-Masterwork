@@ -74,7 +74,10 @@ interface Props {
   externalLinks?: boolean
   /** Adds a Score column (the planner's slot picker, when the character has stat weights). */
   score?: (item: Item) => ItemScore
-  /** Versions an item expands to (its random rolls); picking one calls onSelect with its key. */
+  /**
+   * Versions an item expands to (its random rolls). An item with versions isn't picked itself:
+   * its row opens them, and picking one calls onSelect with its key.
+   */
   variants?: (item: Item) => ItemVariant[]
   /** The selected item's version, to mark it. */
   selectedVariant?: string
@@ -222,12 +225,15 @@ export function ItemList({
                 type="button"
                 role="option"
                 aria-selected={item.id === selectedId}
-                className="item-row"
+                // An item with versions isn't picked as a whole: its row opens and closes them.
+                {...(versions > 0 && { 'aria-expanded': expanded.has(item.id) })}
+                className={`item-row${versions > 0 ? ' item-row-parent' : ''}`}
                 style={{ top, height: rowHeight }}
                 onClick={() => {
                   // The row may move or go away (the planner's picker closes): don't leave its tooltip behind.
                   tooltip.hide()
-                  onSelect(item)
+                  if (versions > 0) toggle(item.id)
+                  else onSelect(item)
                 }}
                 {...tooltip.bind(item)}
               >
@@ -244,6 +250,7 @@ export function ItemList({
                   {inventoryTypeName(item.inventoryType)}
                   {subclass ? ` · ${subclass}` : ''}
                   {item.tag ? ` · ${item.tag.text}` : ''}
+                  {versions > 0 && <span className="item-row-versions"> · {versions} rolls</span>}
                 </span>
                 <span className="item-row-place">{source.detail}</span>
                 <span className="item-row-cost">

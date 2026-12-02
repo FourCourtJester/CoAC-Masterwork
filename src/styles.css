@@ -1617,6 +1617,11 @@ button {
   background: color-mix(in srgb, var(--bg) 45%, transparent);
 }
 
+/* An item with rolls opens them rather than being picked; its info line says how many. */
+.item-row-versions {
+  color: var(--accent);
+}
+
 /* A dot and a small indent: the roll belongs to the item above. */
 .item-row-variant .item-row-icon {
   padding-left: 12px;

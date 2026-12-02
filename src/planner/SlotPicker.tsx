@@ -175,8 +175,8 @@ export function SlotPicker({
       <ItemList
         items={results}
         selectedId={equippedId}
-        // An item picked as a whole comes with its best roll when scoring, else none.
-        onSelect={(item, roll) => onPick(item, roll ?? (scoring ? rollsOf(item)[0]?.roll.suffix : undefined))}
+        // Items with random rolls are picked by roll: their own row only opens the list.
+        onSelect={(item, roll) => onPick(item, roll)}
         variants={variants}
         selectedVariant={equippedRoll}
         sourceOf={sourceOf}
