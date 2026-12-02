@@ -16,8 +16,13 @@ export interface StatLine {
   item: (i: Item) => number
   /** Decimals to show (weapon DPS); whole numbers otherwise. */
   decimals?: number
-  /** What the total comes to: a percentage, or progress toward a cap. */
+  /**
+   * What the total comes to: a percentage, or progress toward a cap. The stats view shows it in
+   * place of the total, which moves to its tooltip.
+   */
   detail?: (t: StatTotals, ctx: RatingContext) => StatDetail | undefined
+  /** How the tooltip names the total ("Hit rating" by default). */
+  amountLabel?: string
   /**
    * Worked out from other stats (spell crit from intellect and crit rating): the detail is the
    * value, and it has no weight of its own, since the stats behind it carry theirs.
@@ -36,11 +41,11 @@ export interface RatingContext {
 
 export interface StatDetail {
   text: string
-  /** The explanation, shown on hover. */
+  /** The explanation, shown on hover: a heading line, then the details, one per line. */
   title: string
   /** At or past the cap. */
   capped?: boolean
-  /** A worked-out stat that comes to nothing: dimmed like a zero. */
+  /** Comes to nothing: dimmed like a zero. */
   zero?: boolean
 }
 
@@ -71,8 +76,10 @@ function ratingPercent(t: StatTotals, ctx: RatingContext, kind: RatingKind, keys
   return keys.reduce((n, k) => n + (t.other[k] ?? 0), 0) / per
 }
 
-/** " (2% from talents)" when talents add to it. */
-const fromTalents = (n: number | undefined, unit = '%') => (n ? ` (${Number(n.toFixed(2))}${unit} from talents)` : '')
+/** "Talents: +2%" when talents add to it. */
+const talentLine = (n: number | undefined, unit = '%') => (n ? `\nTalents: +${Number(n.toFixed(2))}${unit}` : '')
+/** "+2%", or "0%". */
+const plus = (n: number) => (n ? `+${pct(n)}` : pct(0))
 
 /** A rating with no cap: the percentage it adds, talents included. */
 function plainPercent(kind: RatingKind, keys: StatKey[], what: string, bonus?: BonusKey) {
@@ -81,10 +88,10 @@ function plainPercent(kind: RatingKind, keys: StatKey[], what: string, bonus?: B
     const extra = bonus ? (t.bonus[bonus] ?? 0) : 0
     if (rating === undefined && !extra) return undefined
     const v = (rating ?? 0) + extra
-    if (v === 0) return undefined
     return {
-      text: `+${pct(v)}`,
-      title: `${what}: +${pct(v)} from gear and talents${fromTalents(extra)}${ctx.ratings?.[kind] ? `; ${ctx.ratings[kind]} rating = 1%` : ''}.`,
+      text: plus(v),
+      title: `${what} from gear and talents: ${plus(v)}${talentLine(extra)}${ctx.ratings?.[kind] ? `\n${ctx.ratings[kind]} rating = 1%` : ''}`,
+      ...(v === 0 && { zero: true }),
     }
   }
 }
@@ -103,12 +110,14 @@ function physicalOrSpell(
     if ((meleeRating === undefined || castRating === undefined) && !meleeBonus && !castBonus) return undefined
     const melee = (meleeRating ?? 0) + meleeBonus
     const cast = (castRating ?? 0) + castBonus
-    if (melee === 0 && cast === 0) return undefined
+    const shown = ctx.caster ? cast : melee
     return {
-      text: `+${pct(ctx.caster ? cast : melee)}`,
+      text: plus(shown),
       title:
-        `${what} from gear and talents: melee and ranged +${pct(melee)}${fromTalents(meleeBonus)}, ` +
-        `spells +${pct(cast)}${fromTalents(castBonus)}.`,
+        `${what} from gear and talents: ${plus(shown)}\n` +
+        `Melee and ranged: ${plus(melee)}${meleeBonus ? ` (talents +${pct(meleeBonus)})` : ''}\n` +
+        `Spells: ${plus(cast)}${castBonus ? ` (talents +${pct(castBonus)})` : ''}`,
+      ...(shown === 0 && { zero: true }),
     }
   }
 }
@@ -145,14 +154,15 @@ function resistance(r: Resistance): StatLine {
 }
 
 /** PvE or PvP Power: progress toward 495 points, as the percentage it gives. */
-function powerDetail(points: number, effect: string): StatDetail {
+function powerDetail(name: string, points: number, effect: string): StatDetail {
   const counted = Math.min(points, CAPS.power)
   return {
     text: `${pct(counted * CAPS.powerPercent).replace('%', '')} / ${pct(CAPS.power * CAPS.powerPercent)}`,
     title:
-      `${points} points: ${pct(counted * CAPS.powerPercent)} ${effect}. 0.05% a point, up to ${CAPS.power} points ` +
-      `(${pct(CAPS.power * CAPS.powerPercent)}). Only at level 60.`,
+      `${name}: ${pct(counted * CAPS.powerPercent)} of ${pct(CAPS.power * CAPS.powerPercent)}\n${effect[0]!.toUpperCase()}${effect.slice(1)}.\n` +
+      `0.05% a point, up to ${CAPS.power} points. Only at level 60.`,
     capped: points >= CAPS.power,
+    ...(points === 0 && { zero: true }),
   }
 }
 
@@ -239,8 +249,11 @@ export const STAT_GROUPS: StatGroupDef[] = [
         const points = (t.other.expertiseRating ?? 0) / per + (t.bonus.expertise ?? 0)
         return {
           text: `${num(points)} / ${CAPS.expertise}`,
-          title: `${num(points)} expertise (${per} rating each)${fromTalents(t.bonus.expertise, '')}. Each takes 0.25% off the chance to be dodged; ${CAPS.expertise} removes a level 63 boss's 6.5%.`,
+          title:
+            `${num(points)} expertise of ${CAPS.expertise}${talentLine(t.bonus.expertise, '')}\n${per} rating = 1 expertise\n` +
+            `Each takes 0.25% off the chance to be dodged; ${CAPS.expertise} removes a level 63 boss's 6.5%.`,
           capped: points >= CAPS.expertise,
+          ...(points === 0 && { zero: true }),
         }
       }),
       fromKeys(
@@ -274,10 +287,11 @@ export const STAT_GROUPS: StatGroupDef[] = [
         return {
           text: `${num(melee)} / ${CAPS.hitMelee}%`,
           title:
-            `Hit against a level 63 boss\nMelee: ${pct(melee)} of ${CAPS.hitMelee}%\nRanged: ${pct(ranged)} of ${CAPS.hitMelee}%\n` +
+            `Hit against a level 63 boss: ${pct(melee)} of ${CAPS.hitMelee}%\nMelee: ${pct(melee)} of ${CAPS.hitMelee}%\nRanged: ${pct(ranged)} of ${CAPS.hitMelee}%\n` +
             (talents ? `Talents: +${pct(talents)}\n` : '') +
             `Attacks miss 8% and the first 1% of hit doesn't count against bosses. Spell hit is in the Spell panel.`,
           capped: melee >= CAPS.hitMelee,
+          ...(melee === 0 && { zero: true }),
         }
       }),
       fromKeys(
@@ -305,23 +319,31 @@ export const STAT_GROUPS: StatGroupDef[] = [
   {
     title: 'PvE',
     lines: [
-      fromKeys('pvePower', 'PvE Power', ['pvePower'], (t) =>
-        powerDetail(
-          t.other.pvePower ?? 0,
-          'more damage to creatures and less damage from them; healing and shields get 0.02% a point in dungeons and raids',
+      {
+        ...fromKeys('pvePower', 'PvE Power', ['pvePower'], (t) =>
+          powerDetail(
+            'PvE Power',
+            t.other.pvePower ?? 0,
+            'more damage to creatures and less damage from them; healing and shields get 0.02% a point in dungeons and raids',
+          ),
         ),
-      ),
+        amountLabel: 'Points',
+      },
     ],
   },
   {
     title: 'PvP',
     lines: [
-      fromKeys('pvpPower', 'PvP Power', ['pvpPower'], (t) =>
-        powerDetail(
-          t.other.pvpPower ?? 0,
-          'more damage to players and less damage from them; healing gets 0.02% a point in battlegrounds and High-Risk',
+      {
+        ...fromKeys('pvpPower', 'PvP Power', ['pvpPower'], (t) =>
+          powerDetail(
+            'PvP Power',
+            t.other.pvpPower ?? 0,
+            'more damage to players and less damage from them; healing gets 0.02% a point in battlegrounds and High-Risk',
+          ),
         ),
-      ),
+        amountLabel: 'Points',
+      },
       fromKeys(
         'resilience',
         'Resilience',
@@ -350,9 +372,11 @@ export const STAT_GROUPS: StatGroupDef[] = [
         return {
           text: `${Math.floor(skill)} / ${CAPS.defense}`,
           title:
-            `Defense skill ${Math.floor(skill)} (${per} rating a point)${fromTalents(t.bonus.defense, '')}. A level 63 boss crits 5.6% at ${CAPS.baseDefense}, ` +
-            `0.04% less for each point above it: ${CAPS.defense} makes you uncrittable. Resilience counts toward it too.`,
+            `Defense skill ${Math.floor(skill)} of ${CAPS.defense}${talentLine(t.bonus.defense, '')}\n${per} rating = 1 skill\n` +
+            `A level 63 boss crits 5.6% at ${CAPS.baseDefense}, 0.04% less for each point above it: ${CAPS.defense} makes you ` +
+            `uncrittable. Resilience counts toward it too.`,
           capped: skill >= CAPS.defense,
+          ...(skill === CAPS.baseDefense && { zero: true }),
         }
       }),
       fromKeys('dodge', 'Dodge', ['dodgeRating'], plainPercent('dodge', ['dodgeRating'], 'Dodge chance', 'dodge')),

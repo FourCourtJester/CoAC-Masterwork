@@ -144,9 +144,12 @@ export function StatSummary({
 function StatRow({ line, totals, ratingContext }: { line: StatLine; totals: StatTotals; ratingContext: RatingContext }) {
   const value = line.total(totals)
   const detail = line.detail?.(totals, ratingContext)
-  if (line.derived) {
+  // What a rating comes to shows in its place; the rating itself moves to the tooltip, under the heading.
+  if (detail || line.derived) {
+    const [head, ...rest] = detail?.title.split('\n') ?? []
+    const amount = line.derived ? [] : [`${line.amountLabel ?? `${line.label} rating`}: ${fmt(value, line.decimals)}`]
     return (
-      <div className={`stat-row${detail && !detail.zero ? '' : ' stat-zero'}`} data-tip={detail?.title}>
+      <div className={`stat-row${detail && !detail.zero ? '' : ' stat-zero'}`} data-tip={detail && [head, ...amount, ...rest].join('\n')}>
         <dt>{line.label}</dt>
         <dd>
           <span className={detail?.capped ? 'stat-value-capped' : undefined}>{detail?.text ?? '–'}</span>
@@ -155,10 +158,9 @@ function StatRow({ line, totals, ratingContext }: { line: StatLine; totals: Stat
     )
   }
   return (
-    <div className={`stat-row${value === 0 ? ' stat-zero' : ''}`} data-tip={detail?.title}>
+    <div className={`stat-row${value === 0 ? ' stat-zero' : ''}`}>
       <dt>{line.label}</dt>
       <dd>
-        {detail && <span className={`stat-detail${detail.capped ? ' capped' : ''}`}>{detail.text}</span>}
         <span>{fmt(value, line.decimals)}</span>
       </dd>
     </div>

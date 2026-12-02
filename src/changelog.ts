@@ -20,7 +20,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       'A help button in the top bar explains how to use the planner; CoAC’s crest beside it links to coa-core.cc.',
       'Support classes’ tracks get their own panel under the talent trees: pick one buff per tier. Only the spec’s defining passive is always on; track buffs count once picked.',
       'Talents list only what affects stats, and ranks pick with a Rank 1 | 2 toggle that also ticks the talent.',
-      'Spell Hit and Spell Crit in the Spell panel: spell hit toward the 16% cap, and your crit chance from Intellect, crit rating and talents. Hit under Ratings is now always melee and ranged. The stat panels are reordered: Attributes, Physical and Spell first, then Ratings, PvE and PvP, then General (now with Health and Mana per 5 sec), Defense and Resistances.',
+      'Spell Hit and Spell Crit in the Spell panel: spell hit toward the 16% cap, and your crit chance from Intellect, crit rating and talents. Hit under Ratings is now always melee and ranged. Ratings, Expertise, Armor Penetration, PvE and PvP Power and the Defense panel show what they come to (a percentage, or progress toward a cap); the rating itself is in the tooltip. The stat panels are reordered: Attributes, Physical and Spell first, then Ratings, PvE and PvP, then General (now with Health and Mana per 5 sec), Defense and Resistances.',
       'The Stats / Stat weights / Talents bar stays at the top of the panel as you scroll.',
       'The site’s own tooltips replace the browser’s, with a breakdown for hit and spell crit.',
     ],

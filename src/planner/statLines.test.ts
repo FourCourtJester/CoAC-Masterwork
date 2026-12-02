@@ -89,6 +89,11 @@ describe('rating details', () => {
     expect(cleanWeights({ spellCrit: 2, crit: 1 })).toEqual({ crit: 1 })
   })
 
+  it('shows 0%, dimmed, for a rating the gear has none of', () => {
+    expect(line('haste').detail!(totals({}), { ratings, caster: false })).toMatchObject({ text: '0%', zero: true })
+    expect(line('pvePower').detail!(totals({}), { caster: false })).toMatchObject({ zero: true })
+  })
+
   it('shows only the rating without the class conversions', () => {
     expect(line('hit').detail!(totals({ hitRating: 45 }), { caster: false })).toBeUndefined()
   })
