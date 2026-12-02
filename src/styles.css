@@ -804,22 +804,29 @@ button {
   color: var(--accent);
 }
 
+/* Each row lays out on its own, so a long value on one row (PvE Power's percentages) doesn't
+   squeeze the names of the others. */
 .stat-group dl {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 3px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
   margin: 0;
 }
 
 .stat-group .stat-row {
-  display: contents;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .stat-group dt {
+  min-width: 0;
   color: var(--muted);
 }
 
 .stat-group dd {
+  flex: none;
   display: flex;
   justify-content: flex-end;
   align-items: baseline;
