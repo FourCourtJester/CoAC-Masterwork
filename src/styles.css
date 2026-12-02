@@ -374,6 +374,13 @@ button {
 }
 
 /* The character sheet. */
+:root {
+  /* One gear slot and the gap between slots: the middle panel is seven slots tall, so the
+     weapons line up with the eighth slot on the right. */
+  --slot-height: 76px;
+  --slot-gap: 6px;
+}
+
 .sheet {
   flex: 1;
   min-height: 0;
@@ -386,7 +393,7 @@ button {
 .sheet-col {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--slot-gap);
   min-height: 0;
 }
 
@@ -397,7 +404,7 @@ button {
   grid-area: mid;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--slot-gap);
   min-width: 0;
   min-height: 0;
 }
@@ -442,7 +449,32 @@ button {
 .sheet-weapons {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  gap: var(--slot-gap);
+}
+
+/* Wide screens: every slot the same height, and the panel exactly seven of them. */
+@media (min-width: 1201px) {
+  .planner {
+    height: auto;
+    min-height: calc(100vh - var(--header-height));
+  }
+
+  .sheet {
+    flex: none;
+    align-items: start;
+  }
+
+  .gear-slot {
+    box-sizing: border-box;
+    height: var(--slot-height);
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .sheet-panel {
+    flex: none;
+    height: calc(7 * var(--slot-height) + 6 * var(--slot-gap));
+  }
 }
 
 .gear-slot {
