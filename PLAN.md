@@ -137,6 +137,10 @@ Preset stat weights per spec are out of scope: weights are the player's own.
   `pruneNoiseDrops` (`scripts/extract/sources.ts`) filters out, where it drops sources at 1% or
   less beside a better drop, don't catch them all. Collect the items that show it, see what their
   extra sources have in common (chance, loot table, creature), and tighten the filter.
+- Q&A pass on enchants: several that should be there are missing (Crusader, for one). Go through
+  the enchant list against what players can get and find why each missing one is dropped in
+  `scripts/extract/main.ts` (no source found for its spell, source or level phase too late, an
+  item class `enchantsGear` turns away, or no client enchantment data), then fix each cause.
 - Item browser filter overhaul (Armor/Weapons toggle, stat groups, DPS, special effects).
 - Exclude a stat in the item filters (`src/browser/ItemFilters.tsx`, `query.ts`), for both the item
   browser and the slot picker: "no Spirit" for a melee build. An added stat starts as included, as
