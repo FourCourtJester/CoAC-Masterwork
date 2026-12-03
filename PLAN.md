@@ -161,8 +161,15 @@ Preset stat weights per spec are out of scope: weights are the player's own.
   `RESILIENCE_TOOLTIP`, `MANA_REGEN_TOOLTIP`...) and how `PaperDollFrame.lua` fills them, but not
   CoAC's "required to never miss a raid boss" sentence, which lives outside the scanned Lua.
 - Visual pass on the site's tooltips (`data-tip`, `src/ui/TipLayer.tsx`): they're plain text for
-  now. Lay out the stat breakdowns (hit, spell crit, caps) as label/value rows, highlight what
-  matters, and keep the short ones (buttons, links) as they are.
+  now. Stat tooltips should let a player tally where a stat comes from at a glance, in this order:
+  1. A header: just the stat's name.
+  2. Every source that adds to it, as label/value rows (base, race, gear, enchants, talents,
+     racials, what each attribute gives), with the total.
+  3. A rule (`<hr />`), then the game's own tooltip text (see the item on wording below).
+  4. A colour pass: header, values, the game's text and anything that matters (caps, a racial
+     waiting for a weapon) each in their own colour, readable in both themes.
+  The breakdowns already in some tooltips (hit, spell crit, caps) move into this layout. Keep the
+  short tooltips (buttons, links) as they are.
 
 ## Parked
 
