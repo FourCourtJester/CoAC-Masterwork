@@ -161,7 +161,9 @@ Preset stat weights per spec are out of scope: weights are the player's own.
   3. The separators `;`, `~` and `,` come out as `%3B`, `%7E` and `%2C`, three characters each.
      Pick separators that links leave as they are.
   Old links must keep opening: the planner reads both formats and writes only the new one.
-- Before launch: rename the repository to its final name. Things that name it today: the GitHub
+- Before launch: rename the repository to its final name, "Masterwork" (the site becomes the
+  Masterwork Gear Planner, after the item rank; a sim, here or in its own repository, is to be
+  Hourglass). Things that name it today: the GitHub
   link in `src/App.tsx`, `ISSUES_URL` in `src/data/links.ts`, and the live link in `README.md`.
   `package.json` and the Docker MySQL container (`docker-compose.yml`, `scripts/update.ts`) only
   say `coa-bis` and can stay. GitHub redirects the repository and git remotes, but the Pages site
