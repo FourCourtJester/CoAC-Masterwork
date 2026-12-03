@@ -151,6 +151,11 @@ Preset stat weights per spec are out of scope: weights are the player's own.
   must have every included stat and none of the excluded. Links write an excluded stat with a
   minus (`stats=agi,-spi`), so old links still open. Judge items by their base stats, like the
   include filter: random rolls ("of the Owl") don't hide an item.
+- Group the "Add a stat…" dropdown with `<optgroup>`s (`src/browser/ItemFilters.tsx`, used by the
+  item browser and the slot picker). Today it's one flat list. Use the character sheet's groups
+  (`STAT_GROUPS` in `src/planner/statLines.ts`: Attributes, Physical, Spell, Defense,
+  Resistances...) so a stat sits under the same heading in both places, with stats no group
+  holds under Other. Fits with the exclude toggle and the filter overhaul above.
 - Shorter share links (`src/planner/build.ts`, `rolls.ts`). A full character with enchants is
   around 600 characters today; aim for 200–250. Where the length goes:
   1. Slot names repeat for every piece (`shoulder=`, `trinket2=`, `mainHand=`). Write the gear as
