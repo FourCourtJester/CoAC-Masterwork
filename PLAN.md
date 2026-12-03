@@ -151,6 +151,16 @@ Preset stat weights per spec are out of scope: weights are the player's own.
   must have every included stat and none of the excluded. Links write an excluded stat with a
   minus (`stats=agi,-spi`), so old links still open. Judge items by their base stats, like the
   include filter: random rolls ("of the Owl") don't hide an item.
+- Shorter share links (`src/planner/build.ts`, `rolls.ts`). A full character with enchants is
+  around 600 characters today; aim for 200–250. Where the length goes:
+  1. Slot names repeat for every piece (`shoulder=`, `trinket2=`, `mainHand=`). Write the gear as
+     one list in the sheet's slot order instead, with empty slots left blank.
+  2. Rolls are spelled out (`of+Critical+Might`, about 25 characters each). Write a number
+     instead. It has to stay the same across data refreshes, so use the game's own ID for the
+     roll, not a position in a list.
+  3. The separators `;`, `~` and `,` come out as `%3B`, `%7E` and `%2C`, three characters each.
+     Pick separators that links leave as they are.
+  Old links must keep opening: the planner reads both formats and writes only the new one.
 - Consumables: a fourth center panel beside Stats, Stat weights and Talents (`StatSummary`'s
   views) to pick the character's consumables (flask or elixirs, food, weapon oil or stone,
   scrolls, and the like). They count in the stats and stat tooltips like enchants, are saved with
