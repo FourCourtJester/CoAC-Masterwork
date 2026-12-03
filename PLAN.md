@@ -132,6 +132,11 @@ In order:
 
 Preset stat weights per spec are out of scope: weights are the player's own.
 
+- Stray drops still leaking through (picking up 2026-12-04). Some items still list several bosses
+  or zones as drop locations when they really drop from one: the stray loot rows that
+  `pruneNoiseDrops` (`scripts/extract/sources.ts`) filters out, where it drops sources at 1% or
+  less beside a better drop, don't catch them all. Collect the items that show it, see what their
+  extra sources have in common (chance, loot table, creature), and tighten the filter.
 - Item browser filter overhaul (Armor/Weapons toggle, stat groups, DPS, special effects).
 - Consumables: a fourth center panel beside Stats, Stat weights and Talents (`StatSummary`'s
   views) to pick the character's consumables (flask or elixirs, food, weapon oil or stone,
