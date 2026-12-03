@@ -3,6 +3,7 @@
  * cloak keeps the cloak's enchant. An enchant counts only while the slot's item can take it.
  */
 import { INVENTORY_TYPES, type Enchant, type Item } from '../data/schema.ts'
+import { itemStatsShort } from '../items/statText.ts'
 
 /** Whether `enchant` can go on `item`: its item class, and the subclasses and inventory types it names. */
 export function enchantFits(enchant: Enchant, item: Item): boolean {
@@ -10,6 +11,15 @@ export function enchantFits(enchant: Enchant, item: Item): boolean {
   if (enchant.subclassMask && !(enchant.subclassMask & (1 << item.subclass))) return false
   if (enchant.inventoryTypeMask && !(enchant.inventoryTypeMask & (1 << item.inventoryType))) return false
   return true
+}
+
+/**
+ * The enchant in a few words, for the gear slot: its stats short ("9 Str · 4 Sta") when they are all
+ * it does, else its own text ("Crusader", "+30 Armor").
+ */
+export function enchantShort(enchant: Enchant): string {
+  if (enchant.partial || enchant.armor) return enchant.text
+  return itemStatsShort(enchant) || enchant.text
 }
 
 /** Two-handed weapon subclasses: axes, maces and swords, polearms, staves and spears. */

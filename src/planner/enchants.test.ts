@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import type { Enchant, Item } from '../data/schema.ts'
-import { appliedEnchants, cleanEnchants, enchantFits, enchantItem, enchantSlots, parseEnchants, serializeEnchants } from './enchants.ts'
+import {
+  appliedEnchants,
+  cleanEnchants,
+  enchantFits,
+  enchantItem,
+  enchantShort,
+  enchantSlots,
+  parseEnchants,
+  serializeEnchants,
+} from './enchants.ts'
 import { enchantsFor } from './EnchantPicker.tsx'
 import { itemScore } from './statLines.ts'
 
@@ -95,5 +104,18 @@ describe('enchants in links and saves', () => {
     expect(parseEnchants('', slots)).toBeUndefined()
     expect(cleanEnchants({ wrist: 20010, back: 'x', head: 3 }, slots)).toEqual({ wrist: 20010 })
     expect(cleanEnchants(null, slots)).toBeUndefined()
+  })
+})
+
+describe('enchantShort', () => {
+  it('shortens stat enchants like the item stats', () => {
+    expect(enchantShort(enchant(20, { text: '+9 Strength', stats: { strength: 9 } }))).toBe('9 Str')
+    expect(enchantShort(enchant(21, { text: '+8 Fire Resistance', resistances: { fire: 8 } }))).toBe('8 Fire Res')
+  })
+
+  it("keeps the enchant's own text when stats aren't all it does", () => {
+    expect(enchantShort(enchant(22, { text: 'Crusader', partial: true }))).toBe('Crusader')
+    expect(enchantShort(enchant(23, { text: '+30 Armor', armor: 30 }))).toBe('+30 Armor')
+    expect(enchantShort(enchant(24, { text: 'Minor Speed' }))).toBe('Minor Speed')
   })
 })

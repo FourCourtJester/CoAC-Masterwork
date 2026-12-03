@@ -38,7 +38,7 @@ import { type StatView, StatSummary } from './StatSummary.tsx'
 import { SideBoxes } from './SideBoxes.tsx'
 import { talentEffects, talentWield, visibleTalents } from './talents.ts'
 import { itemRolls, withRoll } from './rolls.ts'
-import { appliedEnchants, enchantFits, enchantItem } from './enchants.ts'
+import { appliedEnchants, enchantFits, enchantItem, enchantShort } from './enchants.ts'
 import { EnchantPicker } from './EnchantPicker.tsx'
 import { Icon } from '../ui/icons.tsx'
 import { ENCHANT_ICON } from '../items/EnchantList.tsx'
@@ -523,7 +523,7 @@ function GearSlotButton({
           {item ? (
             <>
               <span className={`gear-slot-name q${item.quality}`}>{item.name}</span>
-              <span className="gear-slot-stats">{itemStatsShort(item) || '\u00a0'}</span>
+              <GearStats item={item} enchant={enchant} />
               <GearSource item={item} mapsById={mapsById} />
             </>
           ) : (
@@ -572,6 +572,18 @@ function EnchantGlyph({ icon }: { icon?: string }) {
         } else setFailed(true)
       }}
     />
+  )
+}
+
+/** The item's stats short, after its enchant's in green. */
+function GearStats({ item, enchant }: { item: Item; enchant?: Enchant }) {
+  const stats = itemStatsShort(item)
+  return (
+    <span className="gear-slot-stats">
+      {enchant && <span className="gear-slot-enchant-text">{enchantShort(enchant)}</span>}
+      {enchant && stats && ' · '}
+      {stats || (enchant ? '' : '\u00a0')}
+    </span>
   )
 }
 

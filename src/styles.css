@@ -777,6 +777,10 @@ button {
   font-size: 0.78em;
 }
 
+.gear-slot-enchant-text {
+  color: var(--tooltip-green);
+}
+
 .gear-slot-meta {
   font-size: 0.74em;
   color: var(--muted);
@@ -917,6 +921,16 @@ button {
     'icon text score place cost';
 }
 
+/* The column labels: the rows' first line, on one line. */
+.item-list-header.enchant-list-header {
+  grid-template-columns: 36px minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas: none;
+}
+
+.item-list-header.enchant-list-header.enchant-list-scored {
+  grid-template-columns: 36px minmax(0, 1.4fr) 5.5rem minmax(0, 1fr) minmax(0, 1fr);
+}
+
 button.enchant-row:hover {
   background: var(--surface-2);
 }
@@ -1002,6 +1016,10 @@ button.enchant-row:hover {
   }
 
   .enchant-row-place {
+    display: none;
+  }
+
+  .item-list-header.enchant-list-header {
     display: none;
   }
 }

@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { useSearchParams } from 'react-router'
 import { useItemData } from '../data/ItemDataContext.tsx'
 import type { Enchant } from '../data/schema.ts'
-import { EnchantList } from '../items/EnchantList.tsx'
+import { EnchantList, EnchantListHeader } from '../items/EnchantList.tsx'
 import { ENCHANT_SLOTS, enchantSlots } from '../planner/enchants.ts'
 
 /**
@@ -67,11 +67,12 @@ export function EnchantBrowser() {
         <p className="result-count" aria-live="polite">
           {count.toLocaleString()} of {all.length.toLocaleString()} enchants
         </p>
+        <EnchantListHeader />
         <div className="enchant-groups">
           {groups.map(([name, enchants]) => (
             <section key={name} className="enchant-group" aria-label={name}>
               <h2 className="enchant-group-head">{name}</h2>
-              <EnchantList enchants={enchants} />
+              <EnchantList enchants={enchants} header={false} />
             </section>
           ))}
           {!groups.length && <p className="status">No enchants match.</p>}

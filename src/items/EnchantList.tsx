@@ -21,6 +21,19 @@ export function enchantDescription(enchant: Enchant, spells: Record<number, stri
   return extra.length ? `${enchant.text}: ${extra.join(' ')}` : enchant.text
 }
 
+/** The column labels over enchant rows, in the same columns as the rows. */
+export function EnchantListHeader({ scored }: { scored?: boolean }) {
+  return (
+    <div className={`item-list-header enchant-list-header${scored ? ' enchant-list-scored' : ''}`} aria-hidden="true">
+      <span className="col-icon" />
+      <span className="sort-button col-name">Name</span>
+      {scored && <span className="sort-button col-score">Score</span>}
+      <span className="sort-button col-source">Source</span>
+      <span className="sort-button col-cost">Cost</span>
+    </div>
+  )
+}
+
 /**
  * Enchants as rows: icon, name and what it gives, where it comes from and what it costs, and a
  * score from the stat weights. Lists are short (a slot takes a few dozen), so every row renders.
@@ -30,62 +43,68 @@ export function EnchantList({
   selectedId,
   onSelect,
   score,
+  header = true,
 }: {
   enchants: Enchant[]
   selectedId?: number
   onSelect?: (enchant: Enchant) => void
   score?: (enchant: Enchant) => ItemScore
+  /** Whether to label the columns; a page of several lists labels them once above them all. */
+  header?: boolean
 }) {
   const { file, mapsById } = useItemData()
   return (
-    <div className={`enchant-list${score ? ' enchant-list-scored' : ''}`} role="listbox" aria-label="Enchants">
-      {enchants.map((enchant) => {
-        const pseudo = enchantItem(enchant)
-        const source = sourceSummary(pseudo, mapsById)
-        const needs = requirement(enchant)
-        const description = enchantDescription(enchant, file.spells)
-        const content = (
-          <>
-            <span className="item-row-icon">
-              <ItemIcon icon={enchant.icon ?? ENCHANT_ICON} />
-            </span>
-            <span className="enchant-row-name">{enchant.name}</span>
-            <span className="enchant-row-text" title={description}>
-              {enchant.text}
-              {enchant.partial && (
-                <span className="enchant-row-partial" data-tip="Only part of this enchant counts in the totals">
-                  {' '}
-                  *
-                </span>
-              )}
-            </span>
-            <span className="enchant-row-source">
-              {source.label}
-            </span>
-            <span className="enchant-row-place">{needs ?? source.detail}</span>
-            <span className="enchant-row-cost">
-              <CostParts parts={rowCostParts(source.type, enchant.sources, undefined, file)} compact />
-            </span>
-            {score && <ScoreCell score={score(enchant)} />}
-          </>
-        )
-        return onSelect ? (
-          <button
-            key={enchant.id}
-            type="button"
-            role="option"
-            aria-selected={enchant.id === selectedId}
-            className="enchant-row"
-            onClick={() => onSelect(enchant)}
-          >
-            {content}
-          </button>
-        ) : (
-          <div key={enchant.id} role="option" aria-selected={false} className="enchant-row">
-            {content}
-          </div>
-        )
-      })}
-    </div>
+    <>
+      {header && <EnchantListHeader scored={!!score} />}
+      <div className={`enchant-list${score ? ' enchant-list-scored' : ''}`} role="listbox" aria-label="Enchants">
+        {enchants.map((enchant) => {
+          const pseudo = enchantItem(enchant)
+          const source = sourceSummary(pseudo, mapsById)
+          const needs = requirement(enchant)
+          const description = enchantDescription(enchant, file.spells)
+          const content = (
+            <>
+              <span className="item-row-icon">
+                <ItemIcon icon={enchant.icon ?? ENCHANT_ICON} />
+              </span>
+              <span className="enchant-row-name">{enchant.name}</span>
+              <span className="enchant-row-text" title={description}>
+                {enchant.text}
+                {enchant.partial && (
+                  <span className="enchant-row-partial" data-tip="Only part of this enchant counts in the totals">
+                    {' '}
+                    *
+                  </span>
+                )}
+              </span>
+              <span className="enchant-row-source">
+                {source.label}
+              </span>
+              <span className="enchant-row-place">{needs ?? source.detail}</span>
+              <span className="enchant-row-cost">
+                <CostParts parts={rowCostParts(source.type, enchant.sources, undefined, file)} compact />
+              </span>
+              {score && <ScoreCell score={score(enchant)} />}
+            </>
+          )
+          return onSelect ? (
+            <button
+              key={enchant.id}
+              type="button"
+              role="option"
+              aria-selected={enchant.id === selectedId}
+              className="enchant-row"
+              onClick={() => onSelect(enchant)}
+            >
+              {content}
+            </button>
+          ) : (
+            <div key={enchant.id} role="option" aria-selected={false} className="enchant-row">
+              {content}
+            </div>
+          )
+        })}
+      </div>
+    </>
   )
 }
