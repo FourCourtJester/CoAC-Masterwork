@@ -165,7 +165,7 @@ Preset stat weights per spec are out of scope: weights are the player's own.
   1. A header: just the stat's name.
   2. Every source that adds to it, as label/value rows (base, race, gear, enchants, talents,
      racials, what each attribute gives), with the total.
-  3. A rule (`<hr />`), then the game's own tooltip text (see the item on wording below).
+  3. A rule (`<hr />`), then the game's own tooltip text (see the item on wording above).
   4. A colour pass: header, values, the game's text and anything that matters (caps, a racial
      waiting for a weapon) each in their own colour, readable in both themes.
   The breakdowns already in some tooltips (hit, spell crit, caps) move into this layout. Keep the
