@@ -161,6 +161,14 @@ Preset stat weights per spec are out of scope: weights are the player's own.
   3. The separators `;`, `~` and `,` come out as `%3B`, `%7E` and `%2C`, three characters each.
      Pick separators that links leave as they are.
   Old links must keep opening: the planner reads both formats and writes only the new one.
+- Before launch: rename the repository to its final name. Things that name it today: the GitHub
+  link in `src/App.tsx`, `ISSUES_URL` in `src/data/links.ts`, and the live link in `README.md`.
+  `package.json` and the Docker MySQL container (`docker-compose.yml`, `scripts/update.ts`) only
+  say `coa-bis` and can stay. GitHub redirects the repository and git remotes, but the Pages site
+  moves to the new path with no redirect, so links to the old site stop working; do it before
+  sharing the site. Saved characters live in the browser per site address
+  (`fourcourtjester.github.io`), so they survive the move. Leave the cache's IndexedDB name
+  (`coa-bis`) alone.
 - Consumables: a fourth center panel beside Stats, Stat weights and Talents (`StatSummary`'s
   views) to pick the character's consumables (flask or elixirs, food, weapon oil or stone,
   scrolls, and the like). They count in the stats and stat tooltips like enchants, are saved with
