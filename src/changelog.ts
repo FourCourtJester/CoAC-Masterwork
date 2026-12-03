@@ -11,7 +11,7 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
-    date: '2026-12-02',
+    date: '2026-12-03',
     headline: 'Enchants, racials and two-handers',
     changes: [
       'Every slot that can be enchanted has an enchant button: hover the slot (on a phone it’s always there) and click it to pick an enchant, best first by your stat weights. Enchanted slots show the enchant in green ahead of the item’s stats (“7 Agi · 9 Sta …”), a mark beside the item level, and the enchant in the item’s tooltip.',
