@@ -133,6 +133,11 @@ In order:
 Preset stat weights per spec are out of scope: weights are the player's own.
 
 - Item browser filter overhaul (Armor/Weapons toggle, stat groups, DPS, special effects).
+- Consumables: a fourth center panel beside Stats, Stat weights and Talents (`StatSummary`'s
+  views) to pick the character's consumables (flask or elixirs, food, weapon oil or stone,
+  scrolls, and the like). They count in the stats and stat tooltips like enchants, are saved with
+  the character and carried in share links, and are gated by phase. Needs the consumables
+  extracted with their buff's stats; not started.
 - Hit caps, server against client (Issue 5 with the CoAC team). The client's `Constants.lua` has
   `HIT_CAP_MELEE`/`RANGED` 8, `HIT_CAP_SPELLS` 17, `HIT_CAP_AUTO_ATTACK` 27, `_PVP` 23, melee and
   ranged PvP 5, spells PvP 4, and `HIT_CAP_TITANS_GRIP_REDUCTION` 6; behind
