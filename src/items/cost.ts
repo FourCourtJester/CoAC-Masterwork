@@ -69,7 +69,8 @@ export function reputationText(reputation: { faction: number; rank: number }, fa
 
 /**
  * The cost to show on an item's list row, for the source the row headlines: crafting materials for
- * a craft, the price (and reputation rank) for a vendor. Empty for drops and quests.
+ * a craft, the price (and reputation rank) for a vendor, and what a quest asks for when it has a cost
+ * (an enchant's libram or tokens). Empty for drops and other quests.
  */
 export function rowCostParts(
   headline: ItemSource['type'] | undefined,
@@ -85,6 +86,13 @@ export function rowCostParts(
     const vendor = sources.find((s) => s.type === 'vendor' && s.cost)
     const parts = vendor?.cost ? costParts(vendor.cost, file.itemRefs) : []
     const rank = reputation ? REPUTATION_RANKS[reputation.rank] : undefined
+    if (rank) parts.push({ kind: 'text', text: rank })
+    return parts
+  }
+  if (headline === 'quest') {
+    const quest = sources.find((s) => s.type === 'quest' && (s.cost || s.reputation))
+    const parts = quest?.cost ? costParts(quest.cost, file.itemRefs) : []
+    const rank = quest?.reputation ? REPUTATION_RANKS[quest.reputation.rank] : undefined
     if (rank) parts.push({ kind: 'text', text: rank })
     return parts
   }

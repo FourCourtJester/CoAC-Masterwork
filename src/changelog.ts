@@ -11,6 +11,23 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-03',
+    headline: 'Enchants, racials and two-handers',
+    changes: [
+      'Every slot that can be enchanted has an enchant button: hover the slot (on a phone it’s always there) and click it to pick an enchant, best first by your stat weights. Enchanted slots show the enchant in green ahead of the item’s stats (“7 Agi · 9 Sta …”), a mark beside the item level, and the enchant in the item’s tooltip.',
+      'An enchant belongs to its slot, so swapping a cloak keeps the cloak enchant. It counts in your stats and scores while the item can take it (a two-hander enchant on a one-hander doesn’t), and leaves when the slot is emptied.',
+      'Enchanting recipes, armor kits and patches, arcanums from librams, and Zandalar signets and head and leg enchants, each with where it comes from: the recipe and its materials, the quest, the vendor or the drop.',
+      'The Cost column covers enchants from quests that sell them: a libram’s arcanum shows the libram, the other things the quest asks for and the 30g, and the Zandalar signets show their 15 Honor Tokens and the Exalted they need.',
+      'Ring enchants say they need Enchanting. Enchants that do more than stats (a proc, weapon damage, a scope) are marked with a *.',
+      'A new Enchants page lists them all by slot, searchable by name or stat, under Name, Source and Cost headings as in the item lists.',
+      'Share links carry enchants.',
+      'On phones, the top bar fits on one line.',
+      'Weapon racials count: Human sword and mace expertise and the like apply while you wield that weapon. Stat tooltips name where each bonus comes from (“1% from the Heroic Presence racial”) and list the ones waiting for a weapon.',
+      'Classes whose talents let them wield two two-handers (Titan’s Grip and the like) can put a two-hander in the off hand, and equipping one no longer empties the other hand. Guardians with the right talents keep their shield beside a polearm or two-handed mace.',
+      'The main-hand and off-hand pickers filter by kind: One Hand, Two Hand, Shield or Off-hand.',
+    ],
+  },
+  {
     date: '2026-12-02',
     headline: 'Real in-game numbers: stat conversions, racials and class scaling',
     changes: [

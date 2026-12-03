@@ -5,7 +5,8 @@
  */
 import { type CritCurve, type Item, RESISTANCES, type RatingKind, type Resistance, type StatKey } from '../data/schema.ts'
 import { dps } from '../browser/query.ts'
-import type { BonusKey, Part, PartKey, StatTotals } from './totals.ts'
+import { WEAPON_SUBCLASSES } from '../data/labels.ts'
+import { type BonusKey, joinList, type Part, type PartKey, type StatTotals } from './totals.ts'
 
 export interface StatLine {
   id: string
@@ -88,8 +89,34 @@ function ratingPercent(t: StatTotals, ctx: RatingContext, kind: RatingKind, keys
   return keys.reduce((n, k) => n + (t.other[k] ?? 0), 0) / per
 }
 
-/** "Talents: +2%" when talents add to it. */
-const talentLine = (n: number | undefined, unit = '%') => (n ? `\nTalents: +${Number(n.toFixed(2))}${unit}` : '')
+/** A bonus's sources, a line each: "Talents: +2%", "Heroic Presence (racial): +1%". */
+const sourceLines = (parts: Part[] | undefined, unit = '%') =>
+  (parts ?? []).map((p) => `\n${p.label}: +${Number(p.value.toFixed(2))}${unit}`).join('')
+
+/** "2% from talents and 1% from the Heroic Presence racial". */
+function fromSources(parts: Part[] | undefined, format: (n: number) => string): string {
+  const name = (label: string) =>
+    label === 'Talents' ? 'talents' : label.endsWith(' (racial)') ? `the ${label.slice(0, -' (racial)'.length)} racial` : label
+  return joinList((parts ?? []).map((p) => `${format(p.value)} from ${name(p.label)}`))
+}
+
+/** "a mace", "an axe or fist weapon": the weapons in a mask (bits 1 << subclass). */
+function weaponNames(mask: number): string {
+  const names = [...new Set(Object.entries(WEAPON_SUBCLASSES).filter(([sub]) => mask & (1 << Number(sub))).map(([, n]) => n.toLowerCase()))]
+  const list = names.join(' or ')
+  return `${/^[aeiou]/.test(list) ? 'an' : 'a'} ${list}`
+}
+
+/** Bonuses for `targets` waiting for a weapon: "Not counted: Sword Specialization (racial), +3 with a sword in the main hand". */
+const unheldLines = (t: StatTotals, targets: BonusKey[], unit = '%') =>
+  t.unheld
+    .filter((u) => targets.includes(u.target))
+    .map(
+      (u) =>
+        `\nNot counted: ${u.label}, +${Number(u.value.toFixed(2))}${unit} with ${weaponNames(u.weapons)} ` +
+        (u.slot === 'ranged' ? 'in the ranged slot' : 'in the main hand'),
+    )
+    .join('')
 /** "+2%", or "0%". */
 const plus = (n: number) => (n ? `+${pct(n)}` : pct(0))
 
@@ -102,7 +129,7 @@ function plainPercent(kind: RatingKind, keys: StatKey[], what: string, bonus?: B
     const v = (rating ?? 0) + extra
     return {
       text: plus(v),
-      title: `${what} from gear and talents: ${plus(v)}${talentLine(extra)}${ctx.ratings?.[kind] ? `\n${ctx.ratings[kind]} rating = 1%` : ''}`,
+      title: `${what} from gear and talents: ${plus(v)}${bonus ? sourceLines(t.bonusParts[bonus]) : ''}${ctx.ratings?.[kind] ? `\n${ctx.ratings[kind]} rating = 1%` : ''}`,
       ...(v === 0 && { zero: true }),
     }
   }
@@ -127,8 +154,8 @@ function physicalOrSpell(
       text: plus(shown),
       title:
         `${what} from gear and talents: ${plus(shown)}\n` +
-        `Melee and ranged: ${plus(melee)}${meleeBonus ? ` (talents +${pct(meleeBonus)})` : ''}\n` +
-        `Spells: ${plus(cast)}${castBonus ? ` (talents +${pct(castBonus)})` : ''}`,
+        `Melee and ranged: ${plus(melee)}${meleeBonus ? ` (${fromSources(t.bonusParts[physical.bonus], pct)})` : ''}\n` +
+        `Spells: ${plus(cast)}${castBonus ? ` (${fromSources(t.bonusParts[spell.bonus], pct)})` : ''}`,
       ...(shown === 0 && { zero: true }),
     }
   }
@@ -285,7 +312,7 @@ const SPELL_CRIT_LINE: StatLine = {
       curve && `Base: ${pct(curve.base)}`,
       !!curve?.perPoint && `Intellect: +${pct(fromIntellect)} (${num(1 / curve.perPoint)} Intellect = 1%)`,
       !!ratingTotal && rating !== undefined && `Crit rating: +${pct(rating)} (${ratingTotal} rating; ${ctx.ratings?.critSpell} = 1%)`,
-      talents && `Talents: +${pct(talents)}`,
+      ...(t.bonusParts.critSpell ?? []).map((p) => `${p.label}: +${pct(p.value)}`),
     ].filter(Boolean)
     return {
       text: pct(total),
@@ -316,7 +343,7 @@ const SPELL_HIT_LINE: StatLine = {
     const lines = [
       `Spell Hit Rating ${ratingTotal}`,
       `Increases your spell chance to hit a target of level ${ctx.level ?? 60} by ${p2(total)}` +
-        (talents ? ` (${p2(talents)} from talents)` : ''),
+        (talents ? ` (${fromSources(t.bonusParts.hitSpell, p2)})` : ''),
       '',
       `${p2(CAPS.hitSpell)} chance to hit is required to never miss a raid boss.`,
       `${p2(CAPS.hitSpellPlayer)} chance to hit is required to never miss a player.`,
@@ -371,7 +398,8 @@ export const STAT_GROUPS: StatGroupDef[] = [
         return {
           text: `${num(points)} / ${CAPS.expertise}`,
           title:
-            `${num(points)} expertise of ${CAPS.expertise}${talentLine(t.bonus.expertise, '')}\n${per} rating = 1 expertise\n` +
+            `${num(points)} expertise of ${CAPS.expertise}${sourceLines(t.bonusParts.expertise, '')}` +
+            `${unheldLines(t, ['expertise'], '')}\n${per} rating = 1 expertise\n` +
             `Each takes 0.25% off the chance to be dodged; ${CAPS.expertise} removes a level 63 boss's 6.5%.`,
           capped: points >= CAPS.expertise,
           ...(points === 0 && { zero: true }),
@@ -412,8 +440,9 @@ export const STAT_GROUPS: StatGroupDef[] = [
         const lines = [
           `Hit Rating ${rating}`,
           `Increases your melee chance to hit a target of level ${ctx.level ?? 60} by ${p2(melee)}` +
-            (talents ? ` (${p2(talents)} from talents)` : ''),
+            (talents ? ` (${fromSources(t.bonusParts.hitMelee, p2)})` : ''),
           ...(ranged !== melee ? [`Ranged: ${p2(ranged)}`] : []),
+          ...unheldLines(t, ['hitMelee']).split('\n').filter(Boolean),
           '',
           `${p2(CAPS.hitMelee)} chance to hit is required to never miss a raid boss.`,
           `${p2(CAPS.hitPlayer)} chance to hit is required to never miss a player.`,
@@ -443,12 +472,16 @@ export const STAT_GROUPS: StatGroupDef[] = [
           )(t, ctx)
         }
         const ranged = t.critRanged !== undefined && Math.abs(t.critRanged - t.critMelee) > 0.005
+        // What only ranged attacks get (Gun Specialization with a gun).
+        const melee = t.bonusParts.critMelee ?? []
+        const rangedOnly = (t.bonusParts.critRanged ?? []).filter((p) => !melee.some((m) => m.label === p.label && m.value === p.value))
         return {
           text: pct(t.critMelee),
           title: [
             `Melee crit chance: ${pct(t.critMelee)}`,
             ...partLines(t.parts.critMelee, true),
-            ...(ranged ? [`Ranged: ${pct(t.critRanged!)}`] : []),
+            ...(ranged ? [`Ranged: ${pct(t.critRanged!)}${rangedOnly.length ? ` (${fromSources(rangedOnly, pct)})` : ''}`] : []),
+            ...unheldLines(t, ['critMelee', 'critRanged']).split('\n').filter(Boolean),
           ].join('\n'),
         }
       }),
@@ -520,7 +553,7 @@ export const STAT_GROUPS: StatGroupDef[] = [
         return {
           text: `${Math.floor(skill)} / ${CAPS.defense}`,
           title:
-            `Defense skill ${Math.floor(skill)} of ${CAPS.defense}${talentLine(t.bonus.defense, '')}\n${per} rating = 1 skill\n` +
+            `Defense skill ${Math.floor(skill)} of ${CAPS.defense}${sourceLines(t.bonusParts.defense, '')}\n${per} rating = 1 skill\n` +
             `A level 63 boss crits 5.6% at ${CAPS.baseDefense}, 0.04% less for each point above it: ${CAPS.defense} makes you ` +
             `uncrittable. Resilience counts toward it too.`,
           capped: skill >= CAPS.defense,

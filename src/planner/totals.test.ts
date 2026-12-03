@@ -98,8 +98,50 @@ describe('statTotals as the server works them out', () => {
     const t = statTotals(primalist, race, [])
     expect(t.primary.stamina).toBe(Math.trunc(90 * 1.05))
     expect(t.primary.strength).toBe(100)
-    expect(t.parts.stamina).toContainEqual({ label: 'Racials', value: 4 })
+    expect(t.parts.stamina).toContainEqual({ label: 'Hardy (racial)', value: 4 })
     expect(statTotals(warrior, race, []).primary.strength).toBe(170)
+  })
+
+  it('counts a racial needing a weapon when one fits, and names each source', () => {
+    const maces = (1 << 4) | (1 << 5)
+    const race: RaceInfo = {
+      ...human,
+      traits: [
+        { spell: 1, name: 'Mace Specialization', text: '', effects: [{ target: 'expertise', value: 3, weapons: maces }] },
+        { spell: 2, name: 'Gun Specialization', text: '', effects: [{ target: 'critMelee', value: 1, weapons: 1 << 3 }] },
+        { spell: 3, name: 'Heroic Presence', text: '', effects: [{ target: 'hitMelee', value: 1 }] },
+      ],
+    }
+    const mace = item(1, { class: 2, subclass: 4, inventoryType: 13 })
+    const gun = item(2, { class: 2, subclass: 3, inventoryType: 26 })
+    const talents: TalentEffect[] = [{ target: 'hitMelee', value: 2 }]
+
+    const bare = statTotals(warrior, race, [], talents)
+    expect(bare.bonus.expertise).toBeUndefined()
+    expect(bare.unheld.map((u) => [u.label, u.slot])).toEqual([
+      ['Mace Specialization (racial)', 'mainHand'],
+      ['Gun Specialization (racial)', 'ranged'],
+    ])
+    expect(bare.bonusParts.hitMelee).toEqual([
+      { label: 'Talents', value: 2 },
+      { label: 'Heroic Presence (racial)', value: 1 },
+    ])
+    expect(bare.bonus.hitMelee).toBe(3)
+
+    const armed = statTotals(warrior, race, [mace, gun], talents, 60, { mainHand: mace, ranged: gun })
+    expect(armed.bonus.expertise).toBe(3)
+    expect(armed.bonusParts.expertise).toEqual([{ label: 'Mace Specialization (racial)', value: 3 }])
+    expect(armed.bonus.critMelee).toBeUndefined()
+    expect(armed.bonus.critRanged).toBe(1)
+    expect(armed.unheld).toEqual([])
+    // A gun in the main hand is no help.
+    expect(statTotals(warrior, race, [], [], 60, { mainHand: gun }).bonus.critRanged).toBeUndefined()
+  })
+
+  it('gives melee and ranged crit alike from a bonus needing no weapon', () => {
+    const t = statTotals(primalist, human, [], [{ target: 'critMelee', value: 2 }])
+    expect(t.critRanged).toBeCloseTo(t.critMelee!)
+    expect(t.parts.critRanged).toContainEqual({ label: 'Talents', value: 2 })
   })
 
   it('regenerates mana from Spirit while not casting, and a share while casting', () => {

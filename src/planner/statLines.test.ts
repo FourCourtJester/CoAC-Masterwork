@@ -44,7 +44,7 @@ describe('weights in storage and links', () => {
 describe('rating details', () => {
   const ratings = { hitMelee: 10, hitRanged: 10, hitSpell: 8, critMelee: 14, critSpell: 14, hasteMelee: 7.6923, hasteSpell: 10, expertise: 2.5, defense: 1.5 }
   const totals = (other: Record<string, number>) =>
-    ({ primary: {}, health: 0, mana: 0, armor: 0, resistances: {}, other, bonus: {}, weaponDps: 0 }) as unknown as StatTotals
+    ({ primary: {}, health: 0, mana: 0, armor: 0, resistances: {}, other, bonus: {}, bonusParts: {}, unheld: [], weaponDps: 0 }) as unknown as StatTotals
   const line = (id: string) => STAT_GROUPS.flatMap((g) => g.lines).find((l) => l.id === id)!
 
   it('shows melee hit against the boss cap for everyone, and spell hit in its own line', () => {
@@ -66,6 +66,27 @@ describe('rating details', () => {
       capped: true,
     })
     expect(line('defense').detail!(totals({ defenseRating: 30 }), { ratings, caster: false })?.text).toBe('320 / 440')
+  })
+
+  it('names where talent and racial bonuses come from, and racials waiting for a weapon', () => {
+    const t = {
+      ...totals({}),
+      bonus: { hitMelee: 3, expertise: 3 },
+      bonusParts: {
+        hitMelee: [
+          { label: 'Talents', value: 2 },
+          { label: 'Heroic Presence (racial)', value: 1 },
+        ],
+        expertise: [{ label: 'Mace Specialization (racial)', value: 3 }],
+      },
+      unheld: [{ label: 'Sword Specialization (racial)', target: 'expertise', value: 3, weapons: (1 << 7) | (1 << 8), slot: 'mainHand' }],
+    } as unknown as StatTotals
+    expect(line('hit').detail!(t, { ratings, caster: false })?.title).toContain(
+      'by 3.00% (2.00% from talents and 1.00% from the Heroic Presence racial)',
+    )
+    const expertise = line('expertise').detail!(t, { ratings, caster: false })?.title
+    expect(expertise).toContain('\nMace Specialization (racial): +3\n')
+    expect(expertise).toContain('Not counted: Sword Specialization (racial), +3 with a sword in the main hand')
   })
 
   it('turns haste into a percentage with the class scalar', () => {

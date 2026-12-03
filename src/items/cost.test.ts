@@ -47,6 +47,19 @@ describe('rowCostParts', () => {
     expect(price.map(partText)).toEqual(['5g', 'Revered'])
   })
 
+  it("shows what an enchant's quest asks for, and the reputation it needs", () => {
+    const quest: ItemSource = {
+      type: 'quest',
+      id: 8246,
+      name: 'Signets of the Zandalar',
+      maps: [0],
+      cost: { items: [{ id: 12360, count: 15 }], money: 300000 },
+      reputation: { faction: 270, rank: 7 },
+    }
+    expect(rowCostParts('quest', [quest], undefined, file).map(partText)).toEqual(['15× Arcanite Bar', '30g', 'Exalted'])
+    expect(rowCostParts('quest', [{ type: 'quest', id: 1, name: 'Other', maps: [0] }], undefined, file)).toEqual([])
+  })
+
   it('shows nothing for drops', () => {
     expect(rowCostParts('drop', [{ type: 'drop', id: 3, name: 'Boss', maps: [0] }], undefined, file)).toEqual([])
   })

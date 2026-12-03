@@ -13,7 +13,7 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
           </li>
           <li>Characters are saved in this browser. Switch between them from the menu beside the name; the pencil edits one.</li>
           <li>
-            The link button copies a link to the character, with its gear, weights and talents. Whoever opens it can save a copy.
+            The link button copies a link to the character, with its gear, enchants, weights and talents. Whoever opens it can save a copy.
           </li>
         </ul>
       </section>
@@ -27,6 +27,12 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
             the one you want.
           </li>
           <li>The arrow at the end of a row opens the item on coa-core.cc.</li>
+          <li>
+            Hover a slot that can be enchanted and click the enchant button in its corner to pick an enchant. The enchant belongs
+            to the slot, so it stays when you change the item, and counts while the item can take it. Enchants with a * do more
+            than the totals show (a proc, weapon damage).
+          </li>
+          <li>The Enchants page lists every enchant you can get, by slot, with where it comes from.</li>
         </ul>
       </section>
       <section>

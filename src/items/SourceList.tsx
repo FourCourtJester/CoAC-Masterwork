@@ -89,6 +89,7 @@ export function SourceList({
                 Price: <CostParts parts={costParts(s.cost, file.itemRefs)} />
               </div>
             )}
+            {s.reputation && <div className="source-cost">Requires {reputationText(s.reputation, file.factions)}</div>}
             {s.type === 'vendor' && reputation && (
               <div className="source-cost">Requires {reputationText(reputation, file.factions)}</div>
             )}

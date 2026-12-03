@@ -1,6 +1,6 @@
 import { createContext, use, useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import type { Item } from '../data/schema.ts'
+import type { Enchant, Item } from '../data/schema.ts'
 import { ItemTooltip, RefTooltip, type ItemRefInfo } from './ItemTooltip.tsx'
 
 /** Gap between the cursor and the tooltip, in pixels. */
@@ -17,7 +17,7 @@ interface HoverHandlers {
 }
 
 /** What a tooltip shows: a full item, or an item only known by name and icon (a material). */
-type Content = { item: Item } | { ref: ItemRefInfo }
+type Content = { item: Item; enchant?: Enchant } | { ref: ItemRefInfo }
 
 /** Which side of the hovered element a tooltip opens on, instead of following the cursor. */
 export type TooltipSide = 'left' | 'right' | 'above'
@@ -25,9 +25,10 @@ export type TooltipSide = 'left' | 'right' | 'above'
 interface TooltipApi {
   /**
    * Event handlers that show `item`'s tooltip while the pointer is over the element: next to the
-   * cursor, or on `side` of the element (the planner's gear slots open theirs inward).
+   * cursor, or on `side` of the element (the planner's gear slots open theirs inward), with the
+   * enchant on it.
    */
-  bind: (item: Item, side?: TooltipSide) => HoverHandlers
+  bind: (item: Item, side?: TooltipSide, enchant?: Enchant) => HoverHandlers
   /**
    * Handlers for something inside a bound element (a material icon in a row): its own tooltip
    * wins while the pointer is over it, and the row's comes back when it leaves.
@@ -93,11 +94,11 @@ export function HoverTooltipProvider({ children }: { children: ReactNode }) {
 
   const hide = useCallback(() => setState(undefined), [])
   const bind = useCallback(
-    (item: Item, side?: TooltipSide): HoverHandlers => {
+    (item: Item, side?: TooltipSide, enchant?: Enchant): HoverHandlers => {
       const show = (e: React.MouseEvent) => {
         if (!enabled) return
         const anchor = side && { rect: e.currentTarget.getBoundingClientRect(), side }
-        setState({ content: { item }, x: e.clientX, y: e.clientY, ...(anchor && { anchor }) })
+        setState({ content: { item, ...(enchant && { enchant }) }, x: e.clientX, y: e.clientY, ...(anchor && { anchor }) })
       }
       return {
         onMouseEnter: show,
@@ -152,7 +153,7 @@ export function HoverTooltipProvider({ children }: { children: ReactNode }) {
             role="tooltip"
             style={position ? { left: position.left, top: position.top } : { left: 0, top: 0, visibility: 'hidden' }}
           >
-            {'item' in state.content ? <ItemTooltip item={state.content.item} /> : <RefTooltip info={state.content.ref} />}
+            {'item' in state.content ? <ItemTooltip item={state.content.item} enchant={state.content.enchant} /> : <RefTooltip info={state.content.ref} />}
           </div>,
           document.body,
         )}
