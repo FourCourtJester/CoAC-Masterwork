@@ -138,6 +138,12 @@ Preset stat weights per spec are out of scope: weights are the player's own.
   less beside a better drop, don't catch them all. Collect the items that show it, see what their
   extra sources have in common (chance, loot table, creature), and tighten the filter.
 - Item browser filter overhaul (Armor/Weapons toggle, stat groups, DPS, special effects).
+- Exclude a stat in the item filters (`src/browser/ItemFilters.tsx`, `query.ts`), for both the item
+  browser and the slot picker: "no Spirit" for a melee build. An added stat starts as included, as
+  now; clicking its tag flips it to excluded ("− Spirit", red border), and × still removes it. Items
+  must have every included stat and none of the excluded. Links write an excluded stat with a
+  minus (`stats=agi,-spi`), so old links still open. Judge items by their base stats, like the
+  include filter: random rolls ("of the Owl") don't hide an item.
 - Consumables: a fourth center panel beside Stats, Stat weights and Talents (`StatSummary`'s
   views) to pick the character's consumables (flask or elixirs, food, weapon oil or stone,
   scrolls, and the like). They count in the stats and stat tooltips like enchants, are saved with
