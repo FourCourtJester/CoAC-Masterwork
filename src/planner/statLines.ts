@@ -116,18 +116,16 @@ type Format = (n: number) => string
 const p2: Format = (n) => `${n.toFixed(2)}%`
 const sum = (list: Part[]) => list.reduce((n, p) => n + p.value, 0)
 
-/** A row of a tooltip, dimmed when it comes to nothing. */
+/** A row of a tooltip. Rows that come to nothing are left out (see `withTip`). */
 const tipRow = (label: string, value: number, format: Format, note?: string): TipRow => ({
   label,
   value: format(value),
   ...(note && { note }),
-  ...(!value && { zero: true }),
 })
 
 /**
  * A bonus's sources as rows: Talents, then Racials (named in the note), then anything else under
- * its own name. Talents and Racials show even at zero. Conditional buffs get a row of their own
- * above Talents once the planner has them.
+ * its own name. Conditional buffs get a row of their own above Talents once the planner has them.
  */
 function bonusRows(parts: Part[] | undefined, format: Format): TipRow[] {
   const list = parts ?? []
@@ -157,8 +155,17 @@ const unheldRows = (t: StatTotals, targets: BonusKey[], format: Format): TipRow[
 const partRows = (parts: Part[] | undefined, percent = false): TipRow[] =>
   (parts ?? []).map((p) => tipRow(p.label, p.value, percent || p.percent ? p2 : fmtNumber))
 
-/** A detail with its tooltip laid out; the title is the tooltip's plain form. */
-const withTip = (tip: RichTip, rest: Omit<StatDetail, 'title' | 'tip'>): StatDetail => ({ ...rest, title: richTipText(tip), tip })
+/** Whether a row's shown value is nothing: "0.00%", "0". */
+const showsZero = (row: TipRow) => Number(row.value.replace(/[+%]/g, '')) === 0
+
+/**
+ * A detail with its tooltip laid out; the title is the tooltip's plain form. Rows that come to
+ * nothing ("Gear 0.00%") are left out, so the tooltip lists only what adds to the total.
+ */
+const withTip = (full: RichTip, rest: Omit<StatDetail, 'title' | 'tip'>): StatDetail => {
+  const tip = full.rows ? { ...full, rows: full.rows.filter((r) => !showsZero(r)) } : full
+  return { ...rest, title: richTipText(tip), tip }
+}
 
 /** "+2%", or "0%". */
 const plus = (n: number) => (n ? `+${pct(n)}` : pct(0))

@@ -90,8 +90,8 @@ describe('rating details', () => {
       '17.00% chance to hit is required to never miss a raid boss.',
       '4.00% chance to hit is required to never miss a player.',
     ])
-    // Nothing from a source: still listed, at zero.
-    expect(line('spellHit').detail!(totals({}), { ratings, caster: true })!.tip!.rows?.[0]).toEqual({ label: 'Talents', value: '0.00%', zero: true })
+    // Sources that give nothing are left out.
+    expect(line('spellHit').detail!(totals({}), { ratings, caster: true })!.tip!.rows).toEqual([])
   })
 
   it('counts expertise and defense in points toward their caps', () => {
@@ -118,13 +118,10 @@ describe('rating details', () => {
     expect(line('hit').detail!(t, { ratings, caster: false })?.tip?.rows).toEqual([
       { label: 'Talents', value: '2.00%' },
       { label: 'Racials', value: '1.00%', note: 'Heroic Presence' },
-      { label: 'Gear', value: '0.00%', zero: true },
     ])
     expect(line('expertise').detail!(t, { ratings, caster: false })?.tip?.rows).toEqual([
-      { label: 'Talents', value: '0', zero: true },
       { label: 'Racials', value: '3', note: 'Mace Specialization' },
       { label: 'Sword Specialization', value: '3', note: 'not counted: needs a sword', zero: true },
-      { label: 'Gear', value: '0', zero: true },
     ])
   })
 
