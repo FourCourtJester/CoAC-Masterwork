@@ -543,7 +543,7 @@ function GearSlotButton({
           className={`gear-slot-enchant${enchanting ? ' active' : ''}`}
           aria-pressed={enchanting}
           aria-label={enchant ? `${slot.label} enchant: ${enchant.name}. Change it` : `Enchant ${slot.label}`}
-          data-tip={enchant ? `${enchant.name} (${enchant.text})${enchant.description ? `\n\n${enchant.description}` : ''}` : `Enchant ${slot.label}`}
+          {...(enchant ? tooltip.bindEnchant(enchant, TOOLTIP_SIDE[slot.column]) : { 'data-tip': `Enchant ${slot.label}` })}
           onClick={onEnchant}
         >
           <EnchantGlyph icon={enchant?.icon} />

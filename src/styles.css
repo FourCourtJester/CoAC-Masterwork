@@ -2439,6 +2439,10 @@ button.enchant-row:hover {
   margin-top: 8px;
 }
 
+.tooltip-gap {
+  margin-top: 6px;
+}
+
 .tooltip-indent {
   padding-left: 12px;
 }
