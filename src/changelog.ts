@@ -12,6 +12,27 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-04',
+    headline: 'Talent trees, conditionals and consumables',
+    changes: [
+      'The Talents view shows the full talent trees: your class tree beside your spec’s, laid out as in the game. Click a talent to learn a rank, right-click (or shift-click) to give one back. Every talent is there now, not just the ones that change stats, so builds like the Cultist’s are complete.',
+      'The trees follow the server’s rules: 26 class points and 25 spec points at level 60, rows that unlock once enough points are spent in the tree above them (the number beside each row), and talents that need another learned first. Your spec’s signature talent comes with the spec, and talents a spec grants count by themselves.',
+      'Point at a talent for a tooltip as in the game: its rank, what it costs, what each rank does and what’s stopping it, in red. There’s no side panel any more. A saved build that breaks the rules still opens, and the view says what to give back.',
+      'The trees sit over their backgrounds from the game, with roomier spacing between talents.',
+      'A Consumables view beside Talents: pick a flask or a battle and a guardian elixir, a food, and an oil or stone for each weapon, stacking as they do on the server. Each list puts the best for your stat weights first. Stats counts them, with a Consumables line in the stat tooltips; item scores leave them out.',
+      'Oils and stones only go on a weapon they fit: a sharpening stone needs a blade, a weightstone a blunt weapon, and none of them fit an empty hand.',
+      'Buffs your character casts from its talents, like Flourishing Growth, Primal Awakening, the Ancients or a Barbarian’s War Cry, are listed under Conditionals in the Talents view. Switch one on and Stats counts it, with its own Conditional line in the stat tooltips. They’re off by default, and item scores leave them out.',
+      'Buffs that only add health or armor are in too: Golem Form, Protective Roar, Rock Barrier and the like.',
+      'Talents that buff you when they proc, like a Templar’s Parry Dance or a Cultist’s Entropic Retaliation, are conditionals too, counted at their most stacks once switched on. So are bonuses that only work in a form: the list says which is which.',
+      'Talents that name a form but work out of it as well now count all the time, as they do in the game.',
+      'A support track’s tier made only of buffs moved to Conditionals: switching one on picks it.',
+      'Spells that weaken enemies (Witchblight) or guarantee your next few crits, parries or blocks (Annihilation, Counter Stance) aren’t shown as buffs any more.',
+      'Share links carry which buffs are on, and your consumables.',
+      'The Items page’s location list only offers places something comes from: Deeprun Tram is gone.',
+      'Item lists sort by Type too (beside Name): weapons group under headings by hand and kind, one-hand axes, maces and swords before two-hand axes and maces, and armor by slot and armor type.',
+    ],
+  },
+  {
+    date: '2026-12-04',
     headline: 'Now the Masterwork Gear Planner',
     changes: [
       'The planner has its name: Masterwork. The site moved to fourcourtjester.github.io/CoAC-Masterwork; your saved characters came with it, but update any bookmark or link to the old address, which no longer opens.',

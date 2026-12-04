@@ -1,0 +1,117 @@
+import { describe, expect, it } from 'vitest'
+import type { ClassInfo, TalentInfo } from '../data/schema.ts'
+import { TalentTree } from './talentTree.ts'
+import { talentEffects } from './talents.ts'
+
+const rank = (n: number) => Array.from({ length: n }, (_, i) => ({ spell: i + 1, text: '', effects: [] }))
+const talent = (t: Partial<TalentInfo> & { id: number }): TalentInfo => ({ name: `T${t.id}`, ranks: rank(1), ...t }) as TalentInfo
+
+const cls = {
+  id: 12,
+  name: 'Barbarian',
+  talentPoints: { class: 6, spec: 5 },
+  talents: [
+    // Class tree: top row, then a row unlocking after 3 points.
+    talent({ id: 1, cost: 1, ranks: rank(3) }),
+    talent({ id: 2, cost: 2 }),
+    talent({ id: 3, cost: 1, unlock: 3, requires: [1] }),
+    // The spec's signature, in the class tree.
+    talent({ id: 4, cost: 1, signature: [7] }),
+    // Spec tree: its identity passive, a bought talent, and one granted once that is learned.
+    talent({ id: 10, spec: 7, automatic: true, ranks: [{ spell: 10, text: '', effects: [{ target: 'strength', value: 5 }] }] }),
+    talent({ id: 11, spec: 7, cost: 2, ranks: rank(2) }),
+    talent({ id: 12, spec: 7, automatic: true, requires: [11], ranks: [{ spell: 12, text: '', effects: [{ target: 'agility', value: 3 }] }] }),
+    talent({ id: 13, spec: 7, cost: 1, unlock: 4 }),
+    // Another spec's.
+    talent({ id: 20, spec: 8, cost: 1 }),
+  ],
+} as unknown as ClassInfo
+const byId = (id: number) => cls.talents!.find((t) => t.id === id)!
+
+describe('the talent trees', () => {
+  it('learns the signature with the spec, out of the class points, and grants the spec passive', () => {
+    const tree = new TalentTree(cls, 7, {})
+    expect(tree.rank(byId(4))).toBe(1)
+    expect(tree.spent('class')).toBe(1)
+    expect(tree.rank(byId(10))).toBe(1)
+    expect(tree.rank(byId(12))).toBe(0)
+    expect(tree.removeBlock(byId(4))).toEqual({ kind: 'signature' })
+    // Another spec's signature is bought like any talent.
+    expect(new TalentTree(cls, 8, {}).rank(byId(4))).toBe(0)
+  })
+
+  it('grants a talent once what it needs is learned', () => {
+    expect(new TalentTree(cls, 7, { 11: 1 }).rank(byId(12))).toBe(1)
+    expect(talentEffects(cls, 7, {}).map((e) => e.target)).toEqual(['strength'])
+    expect(talentEffects(cls, 7, { 11: 1 }).map((e) => e.target)).toEqual(['strength', 'agility'])
+  })
+
+  it('locks a row until enough points are spent in the tree, on talents above it', () => {
+    const tree = new TalentTree(cls, 7, { 1: 1 })
+    // 1 point in Talent 1 and 1 in the signature: one more to go.
+    expect(tree.addBlock(byId(3))).toEqual({ kind: 'unlock', missing: 1 })
+    expect(new TalentTree(cls, 7, { 1: 2 }).addBlock(byId(3))).toBeUndefined()
+    // Points in the spec tree don't unlock the class tree's rows.
+    expect(new TalentTree(cls, 7, { 11: 2 }).missingToUnlock(byId(3))).toBe(2)
+  })
+
+  it('needs what a talent requires learned first', () => {
+    const tree = new TalentTree(cls, 7, { 2: 1 })
+    expect(tree.addBlock(byId(3))).toEqual({ kind: 'requires', names: ['T1'] })
+  })
+
+  it('stops at the points the tree has and at the top rank', () => {
+    const tree = new TalentTree(cls, 7, { 1: 3, 2: 1 })
+    expect(tree.spent('class')).toBe(6)
+    expect(tree.addBlock(byId(3))).toEqual({ kind: 'points' })
+    expect(tree.addBlock(byId(1))).toEqual({ kind: 'max' })
+    expect(tree.addBlock(byId(10))).toEqual({ kind: 'granted' })
+  })
+
+  it('keeps a talent another needs: to unlock its row or as its requirement', () => {
+    const tree = new TalentTree(cls, 7, { 1: 2, 3: 1 })
+    expect(tree.removeBlock(byId(1))).toEqual({ kind: 'needed', names: ['T3'] })
+    expect(new TalentTree(cls, 7, { 1: 3, 3: 1 }).removeBlock(byId(1))).toBeUndefined()
+    // The spec tree: Talent 13 unlocks after 4 points, Talent 11's.
+    expect(new TalentTree(cls, 7, { 11: 2, 13: 1 }).removeBlock(byId(11))).toEqual({ kind: 'needed', names: ['T13'] })
+  })
+
+  it('says what a saved build breaks without dropping it', () => {
+    const tree = new TalentTree(cls, 7, { 3: 1, 1: 3, 2: 1 })
+    // 3 + 2 + 1 + the signature: 7 of 6 points.
+    expect(tree.problems()).toEqual([{ kind: 'points', tree: 'class', spent: 7, points: 6 }])
+    const broken = new TalentTree(cls, 7, { 3: 1 })
+    expect(broken.problems().map((p) => p.kind)).toEqual(['requires', 'unlock'])
+    // Giving back a rank that breaks nothing new is fine.
+    expect(new TalentTree(cls, 7, { 3: 1, 11: 1 }).removeBlock(byId(11))).toBeUndefined()
+  })
+
+  it('resets a tree, keeping the signature', () => {
+    const tree = new TalentTree(cls, 7, { 1: 2, 11: 1, 5: 1 })
+    expect(tree.reset('class')).toEqual({ 11: 1, 5: 1 })
+    expect(new TalentTree(cls, 7, tree.reset('class')).rank(byId(4))).toBe(1)
+  })
+})
+
+describe('gridLayout', () => {
+  it('places talents where the game does, from the top left, two in one place side by side', async () => {
+    const { gridLayout } = await import('./talentTree.ts')
+    const { cells, rows, columns } = gridLayout([
+      talent({ id: 1, row: 1, column: 2 }),
+      talent({ id: 2, row: 1, column: 2 }),
+      talent({ id: 3, row: 3, column: 1 }),
+    ])
+    expect(cells.map((c) => [c.talent.id, c.row, c.column])).toEqual([
+      [1, 0, 1],
+      [2, 0, 2],
+      [3, 2, 0],
+    ])
+    expect([rows, columns]).toEqual([3, 3])
+  })
+
+  it('lays out data without places four to a row', async () => {
+    const { gridLayout } = await import('./talentTree.ts')
+    const { cells } = gridLayout([1, 2, 3, 4, 5].map((id) => talent({ id })))
+    expect(cells.map((c) => [c.row, c.column])).toEqual([[0, 0], [0, 1], [0, 2], [0, 3], [1, 0]])
+  })
+})

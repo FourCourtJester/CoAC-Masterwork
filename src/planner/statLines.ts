@@ -6,6 +6,7 @@
 import { type CritCurve, type Item, RESISTANCES, type RatingKind, type Resistance, type StatKey } from '../data/schema.ts'
 import { dps } from '../browser/query.ts'
 import { WEAPON_SUBCLASSES } from '../data/labels.ts'
+import { CONDITIONAL, CONSUMABLES } from './talents.ts'
 import { type BonusKey, joinList, type Part, type PartKey, type StatTotals } from './totals.ts'
 import { type RichTip, richTipText } from '../ui/richTip.ts'
 
@@ -98,7 +99,7 @@ const RACIAL = ' (racial)'
 /** "2% from talents and 1% from the Heroic Presence racial". */
 function fromSources(parts: Part[] | undefined, format: (n: number) => string): string {
   const name = (label: string) =>
-    label === 'Talents' ? 'talents' : label.endsWith(' (racial)') ? `the ${label.slice(0, -' (racial)'.length)} racial` : label
+    label === 'Talents' ? 'talents' : label === CONDITIONAL ? 'conditionals' : label === CONSUMABLES ? 'consumables' : label.endsWith(' (racial)') ? `the ${label.slice(0, -' (racial)'.length)} racial` : label
   return joinList((parts ?? []).map((p) => `${format(p.value)} from ${name(p.label)}`))
 }
 
@@ -124,21 +125,32 @@ const tipRow = (label: string, value: number, format: Format, note?: string): Ti
 })
 
 /**
- * A bonus's sources as rows: Talents, then Racials (named in the note), then anything else under
- * its own name. Conditional buffs get a row of their own above Talents once the planner has them.
+ * A bonus's sources as rows: Conditionals switched on, Talents, then Racials (named in the
+ * note), then anything else under its own name.
  */
 function bonusRows(parts: Part[] | undefined, format: Format): TipRow[] {
   const list = parts ?? []
   const racials = list.filter((p) => p.label.endsWith(RACIAL))
+  const own = new Set(['Talents', CONDITIONAL])
   return [
+    tipRow(CONDITIONAL, sum(list.filter((p) => p.label === CONDITIONAL)), format),
     tipRow('Talents', sum(list.filter((p) => p.label === 'Talents')), format),
     tipRow('Racials', sum(racials), format, racials.map((p) => p.label.slice(0, -RACIAL.length)).join(', ')),
-    ...list.filter((p) => p.label !== 'Talents' && !p.label.endsWith(RACIAL)).map((p) => tipRow(p.label, p.value, format)),
+    ...list.filter((p) => !own.has(p.label) && !p.label.endsWith(RACIAL)).map((p) => tipRow(p.label, p.value, format)),
   ]
 }
 
-/** What gear's rating gives, with the rating in the note. */
-const gearRow = (value: number, rating: number, format: Format) => tipRow('Gear', value, format, rating ? `${rating} rating` : undefined)
+/**
+ * What rating from `keys` gives (`value` in all), with the rating in the note: gear's, and
+ * consumables' in a row of their own.
+ */
+function ratingRows(t: StatTotals, keys: StatKey[], value: number, format: Format): TipRow[] {
+  const total = keys.reduce((n, k) => n + (t.other[k] ?? 0), 0)
+  const consumed = keys.reduce((n, k) => n + (t.fromConsumables[k] ?? 0), 0)
+  const note = (r: number) => (r ? `${r} rating` : undefined)
+  const share = total ? (value * consumed) / total : 0
+  return [tipRow('Gear', value - share, format, note(total - consumed)), tipRow(CONSUMABLES, share, format, note(consumed))]
+}
 
 /** Bonuses for `targets` waiting for a weapon, dimmed: they don't count yet. */
 const unheldRows = (t: StatTotals, targets: BonusKey[], format: Format): TipRow[] =>
@@ -180,7 +192,7 @@ function plainPercent(kind: RatingKind, keys: StatKey[], head: string, what?: (v
     const tip: RichTip = {
       head,
       total: { label: 'Total', value: p2(v) },
-      rows: [...(bonus ? bonusRows(t.bonusParts[bonus], p2) : []), gearRow(rating ?? 0, keys.reduce((n, k) => n + (t.other[k] ?? 0), 0), p2)],
+      rows: [...(bonus ? bonusRows(t.bonusParts[bonus], p2) : []), ...ratingRows(t, keys, rating ?? 0, p2)],
       ...(what && { text: [what(p2(v))] }),
     }
     return withTip(tip, { text: plus(v), ...(v === 0 && { zero: true }) })
@@ -206,7 +218,7 @@ function physicalOrSpell(
     const tip: RichTip = {
       head,
       total: { label: 'Total', value: p2(shown) },
-      rows: [...bonusRows(t.bonusParts[form.bonus], p2), gearRow(shownRating ?? 0, form.keys.reduce((n, k) => n + (t.other[k] ?? 0), 0), p2)],
+      rows: [...bonusRows(t.bonusParts[form.bonus], p2), ...ratingRows(t, form.keys, shownRating ?? 0, p2)],
       text: [`Melee and ranged attacks: ${p2(melee)}`, `Spells: ${p2(cast)}`],
     }
     return withTip(tip, { text: plus(shown), ...(shown === 0 && { zero: true }) })
@@ -353,14 +365,13 @@ const SPELL_CRIT_LINE: StatLine = {
     if (!curve && rating === undefined) return undefined
     const fromIntellect = curve ? t.primary.intellect * curve.perPoint : 0
     const total = (curve?.base ?? 0) + fromIntellect + (rating ?? 0) + talents
-    const ratingTotal = (t.other.critRating ?? 0) + (t.other.critSpellRating ?? 0)
     const tip: RichTip = {
       head: 'Spell Crit',
       total: { label: 'Total', value: p2(total) },
       rows: [
         ...(curve ? [tipRow('Base', curve.base, p2), tipRow('Intellect', fromIntellect, p2, curve.perPoint ? `${num(1 / curve.perPoint)} Intellect = 1%` : undefined)] : []),
         ...bonusRows(t.bonusParts.critSpell, p2),
-        gearRow(rating ?? 0, ratingTotal, p2),
+        ...ratingRows(t, ['critRating', 'critSpellRating'], rating ?? 0, p2),
       ],
       ...(!curve && { text: ['Intellect not counted: this data has no crit tables yet.'] }),
     }
@@ -382,11 +393,10 @@ const SPELL_HIT_LINE: StatLine = {
     const rating = ratingPercent(t, ctx, 'hitSpell', ['hitRating', 'hitSpellRating'])
     if (rating === undefined) return undefined
     const total = rating + (t.bonus.hitSpell ?? 0)
-    const ratingTotal = (t.other.hitRating ?? 0) + (t.other.hitSpellRating ?? 0)
     const tip: RichTip = {
       head: 'Spell Hit',
       total: { label: 'Total', value: p2(total) },
-      rows: [...bonusRows(t.bonusParts.hitSpell, p2), gearRow(rating, ratingTotal, p2)],
+      rows: [...bonusRows(t.bonusParts.hitSpell, p2), ...ratingRows(t, ['hitRating', 'hitSpellRating'], rating, p2)],
       // The game's tooltip also names the rating and what it comes to: the rows above say that.
       text: [
         `${p2(CAPS.hitSpell)} chance to hit is required to never miss a raid boss.`,
@@ -441,7 +451,7 @@ export const STAT_GROUPS: StatGroupDef[] = [
         const tip: RichTip = {
           head: 'Expertise',
           total: { label: 'Total', value: num(points) },
-          rows: [...bonusRows(t.bonusParts.expertise, num), ...unheldRows(t, ['expertise'], num), gearRow(fromRating, t.other.expertiseRating ?? 0, num)],
+          rows: [...bonusRows(t.bonusParts.expertise, num), ...unheldRows(t, ['expertise'], num), ...ratingRows(t, ['expertiseRating'], fromRating, num)],
           text: [`Each point takes 0.25% off the chance to be dodged; ${CAPS.expertise} removes a level 63 boss's 6.5%.`],
         }
         return withTip(tip, {
@@ -486,7 +496,7 @@ export const STAT_GROUPS: StatGroupDef[] = [
           rows: [
             ...bonusRows(t.bonusParts.hitMelee, p2),
             ...unheldRows(t, ['hitMelee'], p2),
-            gearRow(meleeRating, (t.other.hitRating ?? 0) + (t.other.hitMeleeRating ?? 0), p2),
+            ...ratingRows(t, ['hitRating', 'hitMeleeRating'], meleeRating, p2),
           ],
           text: [
             ...(ranged !== melee ? [`Ranged attacks: ${p2(ranged)} chance to hit.`, ''] : []),
@@ -526,7 +536,7 @@ export const STAT_GROUPS: StatGroupDef[] = [
             tipRow('Agility', part('Agility'), p2, curve?.perPoint ? `${num(1 / curve.perPoint)} Agility = 1%` : undefined),
             ...bonusRows(melee, p2),
             ...unheldRows(t, ['critMelee', 'critRanged'], p2),
-            gearRow(part('Crit rating'), (t.other.critRating ?? 0) + (t.other.critMeleeRating ?? 0), p2),
+            ...ratingRows(t, ['critRating', 'critMeleeRating'], part('Crit rating'), p2),
           ],
           ...(ranged && {
             text: [`Ranged attacks: ${p2(t.critRanged!)} chance to crit${rangedOnly.length ? ` (${fromSources(rangedOnly, p2)})` : ''}.`],
@@ -606,7 +616,7 @@ export const STAT_GROUPS: StatGroupDef[] = [
           rows: [
             tipRow('Base', CAPS.baseDefense, fmtNumber),
             ...bonusRows(t.bonusParts.defense, fmtNumber),
-            gearRow(fromRating, t.other.defenseRating ?? 0, fmtNumber),
+            ...ratingRows(t, ['defenseRating'], fromRating, fmtNumber),
           ],
           text: [
             `A level 63 boss crits 5.6% at ${CAPS.baseDefense}, 0.04% less for each point above it: ${CAPS.defense} makes you ` +

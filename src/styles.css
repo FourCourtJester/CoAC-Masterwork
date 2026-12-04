@@ -23,6 +23,7 @@
   --tooltip-border: #5a6275;
   --tooltip-green: #1eff00;
   --tooltip-yellow: #ffd100;
+  --tooltip-red: #ff2020;
 
   --header-height: 48px;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -108,10 +109,9 @@ button {
   border-bottom: 1px solid var(--border);
 }
 
+/* Plain inline text: " Gear Planner" is a span only so phones can hide it. */
 .app-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  white-space: nowrap;
   color: var(--accent);
   font-weight: 700;
   text-decoration: none;
@@ -1416,6 +1416,26 @@ button.enchant-row:hover {
   grid-column: 1 / -1;
 }
 
+/* Consumables: an icon, then the slot's name and its pick in line, the game text below. */
+.consumable {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+}
+
+.consumable .talent-icon,
+.consumable .talent-name {
+  cursor: default;
+}
+
+.consumable .talent-head {
+  display: grid;
+  grid-template-columns: 8.5rem minmax(0, 28rem);
+}
+
+.consumable-select {
+  width: 100%;
+}
+
 .talent-track-hint {
   margin-left: 6px;
   color: var(--muted);
@@ -1472,6 +1492,201 @@ button.enchant-row:hover {
 .talent-option .talent-text,
 .talent-option .talent-note {
   display: block;
+}
+
+/* A tree's background from the game, darkened so the icons and their ranks stand out. */
+.talent-grid-tree.has-background {
+  background-color: #0b0b0f;
+  background-image:
+    linear-gradient(rgb(8 8 12 / 0.5), rgb(8 8 12 / 0.72)),
+    var(--tree-background);
+  background-size: cover;
+  background-position: center top;
+}
+
+/* A talent tree: its points in the head, the grid of icons. */
+.talent-grid-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.talent-points {
+  color: var(--muted);
+  letter-spacing: 0;
+  font-weight: 400;
+}
+
+.talent-points.over {
+  color: #ff6b6b;
+}
+
+.talent-grid-head .link-button {
+  margin-left: auto;
+  font-size: 1em;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.talent-grid-scroll {
+  display: flex;
+  gap: 8px;
+  padding: 4px 2px 8px;
+  overflow-x: auto;
+}
+
+/* Centred in the tree while it fits, scrolling from its left edge when it doesn't. */
+.talent-grid-scroll > :first-child {
+  margin-left: auto;
+}
+
+.talent-grid-scroll > :last-child {
+  margin-right: auto;
+}
+
+/* The points each row unlocks after, beside it. */
+.talent-grid-rows {
+  position: relative;
+  flex: none;
+  width: 1.6rem;
+}
+
+.talent-row-lock {
+  position: absolute;
+  right: 0;
+  transform: translateY(-50%);
+  padding: 1px 5px;
+  border: 1px solid color-mix(in srgb, var(--border) 90%, transparent);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 0.7em;
+  font-variant-numeric: tabular-nums;
+  cursor: help;
+}
+
+.talent-row-lock.open {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  color: var(--accent);
+}
+
+.talent-grid {
+  position: relative;
+  flex: none;
+}
+
+.talent-links {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.talent-links line {
+  stroke: color-mix(in srgb, var(--muted) 45%, transparent);
+  stroke-width: 2;
+}
+
+.talent-links line.met {
+  stroke: color-mix(in srgb, var(--accent) 75%, transparent);
+}
+
+/* An icon: green while it can take a rank, gold once learned, dimmed while locked. */
+.talent-node {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  min-height: 0;
+  padding: 0;
+  border: 2px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.talent-node .item-icon {
+  border: 0;
+  border-radius: 3px;
+}
+
+.talent-node.open {
+  border-color: var(--tooltip-green);
+}
+
+.talent-node.learned,
+.talent-node.maxed {
+  border-color: var(--accent);
+}
+
+.talent-node.learned.open {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--tooltip-green) 55%, transparent);
+}
+
+.talent-node.locked {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+
+.talent-node.granted {
+  border-color: color-mix(in srgb, var(--accent) 50%, var(--border));
+  border-style: dashed;
+}
+
+.talent-node:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.talent-node-rank {
+  position: absolute;
+  right: -8px;
+  bottom: -8px;
+  padding: 0 4px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 0.66em;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
+.talent-node.open .talent-node-rank {
+  color: var(--tooltip-green);
+}
+
+.talent-node.learned .talent-node-rank,
+.talent-node.maxed .talent-node-rank {
+  color: var(--accent);
+}
+
+/* A talent's tooltip: beside it, as in the game. */
+.talent-tooltip {
+  max-width: 320px;
+}
+
+.talent-tooltip .tooltip {
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.5);
+}
+
+/* A saved build the trees' rules don't allow: what it breaks, across both trees. */
+.talent-problems {
+  padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, #f0b45e 50%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, #f0b45e 8%, transparent);
+  font-size: 0.85em;
+}
+
+.talent-problems ul {
+  margin: 4px 0 0;
+  padding-left: 1.2em;
+}
+
+/* Racials and debuffs: listed, nothing to tick. */
+.talent-static {
+  grid-template-columns: auto minmax(0, 1fr);
 }
 
 /* Unweighted inputs stay findable: quieter than a weighted one, clearer than a zero stat. */
@@ -2098,6 +2313,37 @@ button.enchant-row:hover {
   justify-content: flex-end;
 }
 
+.sort-pair {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sort-pair-sep {
+  color: var(--muted);
+  font-size: 0.8em;
+}
+
+/* A heading over each type when the list is sorted by type. */
+.item-group-row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 0 16px 6px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  font-weight: 600;
+  font-size: 0.9em;
+}
+
+.item-group-count {
+  color: var(--muted);
+  font-weight: 400;
+}
+
 .sort-arrow {
   font-size: 0.8em;
   color: var(--accent);
@@ -2449,6 +2695,10 @@ button.enchant-row:hover {
 
 .tooltip-green {
   color: var(--tooltip-green);
+}
+
+.tooltip-red {
+  color: var(--tooltip-red);
 }
 
 .tooltip-ilvl,

@@ -15,6 +15,14 @@ describe('roster', () => {
     expect(r.activeId).toBe('c')
   })
 
+  it('keeps only valid consumables', () => {
+    const r = parseRoster(
+      JSON.stringify({ characters: [{ ...char('a'), consumables: { flask: 13512, food: 'x' } }, { ...char('b'), consumables: { food: 0 } }] }),
+    )
+    expect(r.characters[0]?.consumables).toEqual({ flask: 13512 })
+    expect(r.characters[1]).not.toHaveProperty('consumables')
+  })
+
   it('adds, updates and removes characters, keeping track of the active one', () => {
     let r = upsertCharacter({ characters: [] }, char('a'))
     r = upsertCharacter(r, char('b'))
