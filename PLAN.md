@@ -126,6 +126,19 @@ In order:
    short codes in `WEIGHT_CODES` (also frozen). About 250 characters for a full character, down
    from ~570; old links still open. Import and Export buttons (paste or copy the bare code, like
    BISBeard) only if the link turns out not to be enough.
+   Old-format links open only through the release that brings the short links (the PR after
+   #15). In the release after that, drop them:
+   - `parseBuild`: the branch without `g` (a parameter per slot key) and `e` (`parseEnchants`,
+     then unused: remove it and its test).
+   - `parseWeights`: the `k:v,` branch. `parseTalents`: the `:` and `,` separators.
+   - `x` (rolls by name): new links write it only for a roll without an ID, which ends once the
+     refreshed data has IDs for every roll. Check that none is left (every `RandomEnchantOption`
+     has `id`), then drop `x` from both sides, make `id` required in the schema, and remove
+     `serializeRolls`/`parseRolls` if nothing else uses them (saved characters keep rolls by
+     suffix in local storage, not through these).
+   - The tests that read old links (`build.test.ts`, `statLines.test.ts`, `talents.test.ts`,
+     `enchants.test.ts`), and the "before 2026-12-04" notes in the doc comments.
+   The changelog entry for that release says links shared before 2026-12-04 no longer open.
 
 ## Next up
 
