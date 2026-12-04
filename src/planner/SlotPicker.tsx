@@ -151,7 +151,7 @@ export function SlotPicker({
         rollsOf(i).map(({ roll, score: value }) => ({
           key: roll.suffix,
           label: roll.suffix,
-          detail: statRangeShort(roll.stats, roll.low),
+          detail: statRangeShort(roll.stats, roll.low, roll.resistances, roll.lowResistances),
           chance: roll.chance,
           item: withRoll(i, roll),
           ...(scoring && { score: toScore(value) }),

@@ -32,6 +32,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       'The Items page starts with an All / Armor / Weapons toggle. Armor (jewelry and cloaks included) offers armor slots and armor type; Weapons (shields included) offers weapon slots, weapon type, DPS and speed.',
       'A Special effects filter, on the Items page and in the planner’s item pickers: items with Use, Equip or Chance on hit effects, any of them, or none.',
       'Heroic and Mythic dungeon items drop where they belong: Heroic Avenger’s Armor drops in Razorfen Kraul, not from the Stockade, Uldaman and Stratholme bosses whose Heroic versions roll a random item from Dungeon Spoils. About 250 Heroic and Mythic items move back to their own dungeon this way.',
+      'Gear whose random rolls only give a resistance, like Heroic Dragoneye Coif “of Frost Resistance”, lists its rolls in the slot picker, and the rolled resistance counts in your totals. 25 items had an empty roll list before.',
     ],
   },
   {

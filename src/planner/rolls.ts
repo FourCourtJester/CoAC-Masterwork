@@ -5,7 +5,10 @@
  * updates.
  */
 import { rollStats } from '../data/randomEnchant.ts'
-import type { Item, ItemDataFile, StatKey } from '../data/schema.ts'
+import type { Item, ItemDataFile, Resistance, StatKey } from '../data/schema.ts'
+
+type Stats = Partial<Record<StatKey, number>>
+type Resistances = Partial<Record<Resistance, number>>
 
 export interface Roll {
   /** The suffix ("of the Tiger"): the roll's key in saved characters and links. */
@@ -14,6 +17,10 @@ export interface Roll {
   stats: Partial<Record<StatKey, number>>
   /** When the suffix comes in several versions: each stat at its lowest, for the range shown. */
   low?: Partial<Record<StatKey, number>>
+  /** Its resistances ("of Frost Resistance"), each at its highest like `stats`. */
+  resistances?: Resistances
+  /** Each resistance at its lowest, when the versions differ. */
+  lowResistances?: Resistances
   /** Chance to roll it, in percent: the sum over every version. */
   chance: number
 }
@@ -27,36 +34,73 @@ export function itemRolls(item: Item, file: Pick<ItemDataFile, 'enchantments' | 
   // Strength and of Stamina, four versions. They are one roll here: its chance is their sum, it
   // shows each stat's range, and it counts at the top of it.
   const factor = random.kind === 'suffix' ? random.factor : undefined
-  const bySuffix = new Map<string, { chance: number; versions: Partial<Record<StatKey, number>>[] }>()
+  const bySuffix = new Map<string, { chance: number; versions: { stats: Stats; resistances: Resistances }[] }>()
   for (const o of options) {
     const entry = bySuffix.get(o.suffix) ?? { chance: 0, versions: [] }
     entry.chance += o.chance
-    entry.versions.push(rollStats(o, file.enchantments ?? {}, factor))
+    entry.versions.push({ stats: rollStats(o, file.enchantments ?? {}, factor), resistances: rollResistances(o.enchantments, file) })
     bySuffix.set(o.suffix, entry)
   }
   return [...bySuffix].flatMap(([suffix, { chance, versions }]) => {
-    const keys = [...new Set(versions.flatMap((v) => Object.keys(v) as StatKey[]))]
-    if (!keys.length) return []
-    const stats: Partial<Record<StatKey, number>> = {}
-    const low: Partial<Record<StatKey, number>> = {}
-    for (const k of keys) {
-      const values = versions.map((v) => v[k] ?? 0)
-      stats[k] = Math.max(...values)
-      low[k] = Math.min(...values)
-    }
-    const varies = keys.some((k) => low[k] !== stats[k])
-    return [{ suffix, stats, chance, ...(varies && { low }) }]
+    const [stats, low] = range(versions.map((v) => v.stats))
+    const [resistances, lowResistances] = range(versions.map((v) => v.resistances))
+    // Resistance-only rolls ("of Frost Resistance", Dragoneye Coif) are rolls too.
+    if (!stats && !resistances) return []
+    return [
+      {
+        suffix,
+        stats: stats ?? {},
+        chance,
+        ...(low && { low }),
+        ...(resistances && { resistances }),
+        ...(lowResistances && { lowResistances }),
+      },
+    ]
   })
 }
 
+/** Resistances from a roll's enchantments: random properties only, suffixes carry none. */
+function rollResistances(ids: number[], file: Pick<ItemDataFile, 'enchantments'>): Resistances {
+  const out: Resistances = {}
+  for (const id of ids) {
+    for (const [k, v] of Object.entries(file.enchantments?.[id]?.resistances ?? {}) as [Resistance, number][]) {
+      out[k] = (out[k] ?? 0) + v
+    }
+  }
+  return out
+}
+
+/**
+ * Each value at its highest over the versions, and at its lowest when any differs; undefined
+ * when the versions have no values.
+ */
+function range<K extends string>(versions: Partial<Record<K, number>>[]): [Partial<Record<K, number>>?, Partial<Record<K, number>>?] {
+  const keys = [...new Set(versions.flatMap((v) => Object.keys(v) as K[]))]
+  if (!keys.length) return []
+  const high: Partial<Record<K, number>> = {}
+  const low: Partial<Record<K, number>> = {}
+  for (const k of keys) {
+    const values = versions.map((v) => v[k] ?? 0)
+    high[k] = Math.max(...values)
+    low[k] = Math.min(...values)
+  }
+  return [high, keys.some((k) => low[k] !== high[k]) ? low : undefined]
+}
+
 /** The item as rolled: the suffix on its name and the roll's stats added to its own. */
-export function withRoll(item: Item, roll: Pick<Roll, 'suffix' | 'stats'> | undefined): Item {
+export function withRoll(item: Item, roll: Pick<Roll, 'suffix' | 'stats' | 'resistances'> | undefined): Item {
   if (!roll) return item
   const stats = { ...item.stats }
   for (const [k, v] of Object.entries(roll.stats) as [StatKey, number][]) stats[k] = (stats[k] ?? 0) + v
   // The roll is settled: its tooltip shouldn't promise a "<Random enchantment>".
   const { randomEnchant: _settled, ...rest } = item
-  return { ...rest, name: `${item.name} ${roll.suffix}`, stats }
+  const rolled: Item = { ...rest, name: `${item.name} ${roll.suffix}`, stats }
+  if (roll.resistances) {
+    const resistances = { ...item.resistances }
+    for (const [k, v] of Object.entries(roll.resistances) as [Resistance, number][]) resistances[k] = (resistances[k] ?? 0) + v
+    rolled.resistances = resistances
+  }
+  return rolled
 }
 
 /** Rolls in a share link: `shoulder~of the Tiger;head~of the Bear`. */
