@@ -72,6 +72,25 @@ describe('rating details', () => {
     expect(line('spellHit').detail!(t, { ratings, caster: false })?.title).toContain('4.00% chance to hit is required to never miss a player')
   })
 
+  it('breaks spell hit down by source in its tooltip, then gives the game text', () => {
+    const t = {
+      ...totals({ hitRating: 8, hitSpellRating: 8 }),
+      bonus: { hitSpell: 4 },
+      bonusParts: { hitSpell: [{ label: 'Talents', value: 3 }, { label: 'Heroic Presence (racial)', value: 1 }] },
+    } as unknown as StatTotals
+    const tip = line('spellHit').detail!(t, { ratings, caster: true, level: 60 })!.tip!
+    expect(tip.head).toBe('Spell Hit')
+    expect(tip.total).toEqual({ label: 'Total', value: '6.00%' })
+    expect(tip.rows).toEqual([
+      { label: 'Talents', value: '3.00%' },
+      { label: 'Racials', value: '1.00%', note: 'Heroic Presence' },
+      { label: 'Gear', value: '2.00%', note: '16 rating' },
+    ])
+    expect(tip.text?.[1]).toBe('Increases your spell chance to hit a target of level 60 by 6.00%.')
+    // Nothing from a source: still listed, at zero.
+    expect(line('spellHit').detail!(totals({}), { ratings, caster: true })!.tip!.rows?.[0]).toEqual({ label: 'Talents', value: '0.00%', zero: true })
+  })
+
   it('counts expertise and defense in points toward their caps', () => {
     expect(line('expertise').detail!(totals({ expertiseRating: 65 }), { ratings, caster: false })).toMatchObject({
       text: '26 / 26',

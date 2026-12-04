@@ -2467,6 +2467,53 @@ button.enchant-row:hover {
   font-weight: 600;
 }
 
+.tip-rich {
+  min-width: 220px;
+}
+
+.tip-title {
+  margin-bottom: 4px;
+  color: var(--accent);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.tip-total,
+.tip-source {
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+}
+
+.tip-total {
+  font-weight: 600;
+}
+
+.tip-source {
+  padding-left: 10px;
+  color: var(--muted);
+}
+
+.tip-source-zero .tip-num {
+  color: var(--muted);
+}
+
+.tip-note {
+  font-size: 11.5px;
+  opacity: 0.8;
+}
+
+.tip-num {
+  color: var(--tooltip-green);
+  font-variant-numeric: tabular-nums;
+}
+
+.tip-rule {
+  margin: 6px 0;
+  border: 0;
+  border-top: 1px solid #3a404d;
+}
+
 @keyframes tip-in {
   from {
     opacity: 0;

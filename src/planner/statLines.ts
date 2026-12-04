@@ -7,6 +7,7 @@ import { type CritCurve, type Item, RESISTANCES, type RatingKind, type Resistanc
 import { dps } from '../browser/query.ts'
 import { WEAPON_SUBCLASSES } from '../data/labels.ts'
 import { type BonusKey, joinList, type Part, type PartKey, type StatTotals } from './totals.ts'
+import { type RichTip, richTipText } from '../ui/richTip.ts'
 
 export interface StatLine {
   id: string
@@ -54,6 +55,8 @@ export interface StatDetail {
   zero?: boolean
   /** The title already names the rating, so the tooltip doesn't add a line for it. */
   namesRating?: boolean
+  /** The tooltip laid out: heading, total and sources, then the game's text. The title is its plain form. */
+  tip?: RichTip
 }
 
 /**
@@ -88,6 +91,9 @@ function ratingPercent(t: StatTotals, ctx: RatingContext, kind: RatingKind, keys
   if (!per) return undefined
   return keys.reduce((n, k) => n + (t.other[k] ?? 0), 0) / per
 }
+
+/** How a racial's source is labelled. */
+const RACIAL = ' (racial)'
 
 /** A bonus's sources, a line each: "Talents: +2%", "Heroic Presence (racial): +1%". */
 const sourceLines = (parts: Part[] | undefined, unit = '%') =>
@@ -336,21 +342,36 @@ const SPELL_HIT_LINE: StatLine = {
   detail: (t, ctx) => {
     const rating = ratingPercent(t, ctx, 'hitSpell', ['hitRating', 'hitSpellRating'])
     if (rating === undefined) return undefined
-    const talents = t.bonus.hitSpell ?? 0
-    const total = rating + talents
+    const parts = t.bonusParts.hitSpell ?? []
+    const total = rating + (t.bonus.hitSpell ?? 0)
     const ratingTotal = (t.other.hitRating ?? 0) + (t.other.hitSpellRating ?? 0)
     const p2 = (n: number) => `${n.toFixed(2)}%`
-    const lines = [
-      `Spell Hit Rating ${ratingTotal}`,
-      `Increases your spell chance to hit a target of level ${ctx.level ?? 60} by ${p2(total)}` +
-        (talents ? ` (${fromSources(t.bonusParts.hitSpell, p2)})` : ''),
-      '',
-      `${p2(CAPS.hitSpell)} chance to hit is required to never miss a raid boss.`,
-      `${p2(CAPS.hitSpellPlayer)} chance to hit is required to never miss a player.`,
-    ]
+    const racials = parts.filter((p) => p.label.endsWith(RACIAL))
+    const sum = (list: Part[]) => list.reduce((n, p) => n + p.value, 0)
+    const row = (label: string, value: number, note?: string) => ({ label, value: p2(value), ...(note && { note }), ...(!value && { zero: true }) })
+    const tip: RichTip = {
+      head: 'Spell Hit',
+      total: { label: 'Total', value: p2(total) },
+      // Conditional buffs get a row of their own here once the planner has them.
+      rows: [
+        row('Talents', sum(parts.filter((p) => p.label === 'Talents'))),
+        row('Racials', sum(racials), racials.map((p) => p.label.slice(0, -RACIAL.length)).join(', ')),
+        // Anything else that gives spell hit, under its own name.
+        ...parts.filter((p) => p.label !== 'Talents' && !p.label.endsWith(RACIAL)).map((p) => row(p.label, p.value)),
+        row('Gear', rating, ratingTotal ? `${ratingTotal} rating` : undefined),
+      ],
+      text: [
+        `Spell Hit Rating ${ratingTotal}`,
+        `Increases your spell chance to hit a target of level ${ctx.level ?? 60} by ${p2(total)}.`,
+        '',
+        `${p2(CAPS.hitSpell)} chance to hit is required to never miss a raid boss.`,
+        `${p2(CAPS.hitSpellPlayer)} chance to hit is required to never miss a player.`,
+      ],
+    }
     return {
       text: `${num(total)} / ${CAPS.hitSpell}%`,
-      title: lines.join('\n'),
+      title: richTipText(tip),
+      tip,
       capped: total >= CAPS.hitSpell,
       ...(total === 0 && { zero: true }),
     }

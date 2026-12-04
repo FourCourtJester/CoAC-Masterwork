@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { placeBeside } from '../items/HoverTooltip.tsx'
+import { type RichTip, readRichTip } from './richTip.ts'
 
 /** How long the pointer rests on something before its tip shows, in milliseconds. */
 const DELAY = 250
@@ -9,10 +10,11 @@ const DELAY = 250
  * The site's own tooltips, in place of the browser's: any element with a `data-tip` shows it while
  * the pointer is over it or it has keyboard focus, above it (below when there's no room). Moving
  * from one to the next while a tip is up shows the next at once. A tip with several lines (`\n`)
- * shows its first line as a heading.
+ * shows its first line as a heading. An element with a `data-tip-rich` as well shows that
+ * instead: a heading, a total with its sources, then the game's text (see RichTip).
  */
 export function TipLayer() {
-  const [tip, setTip] = useState<{ text: string; rect: DOMRect }>()
+  const [tip, setTip] = useState<{ text: string; rich?: RichTip; rect: DOMRect }>()
   const box = useRef<HTMLDivElement>(null)
   const [position, setPosition] = useState<{ left: number; top: number }>()
 
@@ -31,7 +33,7 @@ export function TipLayer() {
       }
       timer = window.setTimeout(() => {
         showing = true
-        setTip({ text, rect: el.getBoundingClientRect() })
+        setTip({ text, rich: readRichTip(el.getAttribute('data-tip-rich')), rect: el.getBoundingClientRect() })
       }, delay)
     }
     const find = (target: EventTarget | null) => (target instanceof Element ? target.closest('[data-tip]') : null)
@@ -77,11 +79,13 @@ export function TipLayer() {
   return createPortal(
     <div
       ref={box}
-      className="tip"
+      className={tip.rich ? 'tip tip-rich' : 'tip'}
       role="tooltip"
       style={position ? { left: position.left, top: position.top } : { left: 0, top: 0, visibility: 'hidden' }}
     >
-      {rest.length ? (
+      {tip.rich ? (
+        <RichTipBody tip={tip.rich} />
+      ) : rest.length ? (
         <>
           <div className="tip-head">{head}</div>
           {rest.map((line, i) => (line ? <div key={i}>{line}</div> : <div key={i} className="tip-gap" />))}
@@ -92,4 +96,38 @@ export function TipLayer() {
     </div>,
     document.body,
   )
+}
+
+function RichTipBody({ tip }: { tip: RichTip }) {
+  return (
+    <>
+      <div className="tip-title">{tip.head}</div>
+      {tip.total && (
+        <div className="tip-total">
+          <span>{tip.total.label}</span>
+          <span className="tip-num">{tip.total.value}</span>
+        </div>
+      )}
+      {tip.rows?.map((r) => (
+        <div key={r.label} className={r.zero ? 'tip-source tip-source-zero' : 'tip-source'}>
+          <span>
+            {r.label}
+            {r.note && <span className="tip-note"> {r.note}</span>}
+          </span>
+          <span className="tip-num">{r.value}</span>
+        </div>
+      ))}
+      {!!tip.text?.length && (
+        <>
+          <hr className="tip-rule" />
+          {tip.text.map((line, i) => (line ? <div key={i}>{greenNumbers(line)}</div> : <div key={i} className="tip-gap" />))}
+        </>
+      )}
+    </>
+  )
+}
+
+/** The line with its numbers ("17.00%", "60") picked out. */
+function greenNumbers(line: string) {
+  return line.split(/(\d+(?:\.\d+)?%?)/).map((part, i) => (i % 2 ? <span key={i} className="tip-num">{part}</span> : part))
 }
