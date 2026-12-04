@@ -12,8 +12,11 @@ import { hasWeights, itemScore, type Weights } from './statLines.ts'
 import { itemRolls, type Roll, withRoll } from './rolls.ts'
 import { statRangeShort } from '../items/statText.ts'
 import { HANDS } from '../data/labels.ts'
+import { loadPickerFilters, savePickerFilters } from './pickerFilters.ts'
 
 interface Props {
+  /** The character the picker is for: each character's slots remember their own filters. */
+  characterId: string
   slot: GearSlot
   items: Item[]
   classId?: number
@@ -38,6 +41,7 @@ interface Props {
  * stats.
  */
 export function SlotPicker({
+  characterId,
   slot,
   items,
   classId,
@@ -55,11 +59,19 @@ export function SlotPicker({
   const scoring = hasWeights(weights)
   // By score when there are weights; else quality first, then item level: at the cap an epic of a
   // lower item level beats a blue.
-  const [query, setQuery] = useState<ItemQuery>({ ...DEFAULT_QUERY, sort: scoring ? 'score' : 'tier' })
+  // The filters last used in this slot come back: pick an item, reopen the slot, same search.
+  const [saved] = useState(() => loadPickerFilters(characterId, slot.key))
+  const [query, setQuery] = useState<ItemQuery>(() => {
+    const fresh: ItemQuery = { ...DEFAULT_QUERY, sort: scoring ? 'score' : 'tier' }
+    if (!saved) return fresh
+    // Sorted by score when saved, but the weights are gone since.
+    return saved.query.sort === 'score' && !scoring ? { ...saved.query, sort: fresh.sort, descending: true } : saved.query
+  })
   const { sort, descending } = query
   const weapons = slot.column === 'weapons'
   // The hand filter: one-handers, two-handers, shields or held items, in the main and off hand.
-  const [hand, setHand] = useState('')
+  const [hand, setHand] = useState(saved?.hand ?? '')
+  useEffect(() => savePickerFilters(characterId, slot.key, { query, hand }), [characterId, slot.key, query, hand])
 
   // The same wield from one render to the next, so the list isn't filtered again for nothing.
   const wieldKey = JSON.stringify(wield ?? {})

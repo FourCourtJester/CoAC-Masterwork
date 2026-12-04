@@ -33,6 +33,7 @@ import {
   upsertCharacter,
 } from './characters.ts'
 import { SlotPicker } from './SlotPicker.tsx'
+import { deletePickerFilters } from './pickerFilters.ts'
 import { PanelVideo } from './PanelVideo.tsx'
 import { type StatView, StatSummary } from './StatSummary.tsx'
 import { SideBoxes } from './SideBoxes.tsx'
@@ -257,6 +258,7 @@ export function Planner() {
               onClick={() => {
                 if (window.confirm(`Delete ${active.name}? This can't be undone.`)) {
                   setRoster(removeCharacter(roster, active.id))
+                  deletePickerFilters(active.id)
                   setPicking(undefined)
                 }
               }}
@@ -308,7 +310,8 @@ export function Planner() {
                 />
               ) : picking ? (
                 <SlotPicker
-                  key={picking.key}
+                  key={`${active.id}:${picking.key}`}
+                  characterId={active.id}
                   slot={picking}
                   items={items}
                   classId={active.classId}
