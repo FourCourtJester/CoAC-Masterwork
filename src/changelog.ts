@@ -12,13 +12,15 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-04',
-    headline: 'Conditional buffs',
+    headline: 'Conditional buffs and consumables',
     changes: [
+      'A Consumables view beside Talents: pick a flask or a battle and a guardian elixir, a food, and an oil or stone for each weapon, stacking as they do on the server. Each list puts the best for your stat weights first. Stats counts them, with a Consumables line in the stat tooltips; item scores leave them out.',
+      'Oils and stones only go on a weapon they fit: a sharpening stone needs a blade, a weightstone a blunt weapon, and none of them fit an empty hand.',
       'Buffs your character casts from its talents, like Flourishing Growth, Primal Awakening, the Ancients or a Barbarian’s War Cry, are listed under Conditional buffs in the Talents view. Switch one on and Stats counts it, with its own Conditional line in the stat tooltips. They’re off by default, and item scores leave them out.',
       'Buffs that only add health or armor are in too: Golem Form, Protective Roar, Rock Barrier and the like.',
       'A support track’s tier made only of buffs moved to Conditional buffs: switching one on picks it.',
       'Spells that weaken enemies (Witchblight) or guarantee your next few crits, parries or blocks (Annihilation, Counter Stance) aren’t shown as buffs any more.',
-      'Share links carry which buffs are on.',
+      'Share links carry which buffs are on, and your consumables.',
     ],
   },
   {

@@ -38,6 +38,7 @@ import { PanelVideo } from './PanelVideo.tsx'
 import { type StatView, StatSummary } from './StatSummary.tsx'
 import { SideBoxes } from './SideBoxes.tsx'
 import { conditionalBuffs, talentEffects, talentWield, visibleTalents } from './talents.ts'
+import { activeConsumables, chooseConsumable, type ConsumableChoices, consumableStatEffects } from './consumables.ts'
 import { itemRolls, rollIds, withRoll } from './rolls.ts'
 import { appliedEnchants, enchantFits, enchantItem, enchantShort } from './enchants.ts'
 import { EnchantPicker } from './EnchantPicker.tsx'
@@ -54,7 +55,7 @@ const TOOLTIP_SIDE: Record<GearSlot['column'], TooltipSide> = { left: 'right', r
  * sheet. The first visit asks for a character before anything else; later visits open the last one.
  */
 export function Planner() {
-  const { items, itemsById, file, mapsById, enchantsById } = useItemData()
+  const { items, itemsById, file, mapsById, enchantsById, consumablesById } = useItemData()
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
   const { classes, races, level } = file.characters ?? { level: 60, classes: [], races: [] }
@@ -136,7 +137,10 @@ export function Planner() {
   )
   // What the talents let the character wield: two-handers in both hands, or with a shield.
   const wield = talentWield(cls, active?.specId, active?.talents)
-  const totals = statTotals(cls, race, gearItems, talentEffects(cls, active?.specId, active?.talents), level, {
+  // Consumables count like talents: buffs on top of the gear.
+  const consumed = activeConsumables(active?.consumables, consumablesById, active?.classId, equipped)
+  const buffs = [...talentEffects(cls, active?.specId, active?.talents), ...consumableStatEffects(consumed)]
+  const totals = statTotals(cls, race, gearItems, buffs, level, {
     mainHand: equipped.get('mainHand'),
     ranged: equipped.get('ranged'),
   })
@@ -163,12 +167,19 @@ export function Planner() {
           ...(sharedBuild?.talents && { talents: sharedBuild.talents }),
           ...(sharedBuild?.rolls && { rolls: sharedBuild.rolls }),
           ...(sharedBuild?.enchants && { enchants: sharedBuild.enchants }),
+          ...(sharedBuild?.consumables && { consumables: sharedBuild.consumables }),
         }),
       )
       if (creator.mode === 'shared') clearShared()
     }
     setDialog(undefined)
     setPicking(undefined)
+  }
+
+  const setConsumables = (consumables: ConsumableChoices) => {
+    if (!active) return
+    const { consumables: _old, ...rest } = active
+    setRoster(upsertCharacter(roster, Object.keys(consumables).length ? { ...rest, consumables } : rest))
   }
 
   const equipItem = (slot: GearSlot, item: Item | undefined, roll?: string) => {
@@ -359,6 +370,14 @@ export function Planner() {
                   onTalentChoices={(talents) => {
                     const { talents: _old, ...rest } = active
                     setRoster(upsertCharacter(roster, Object.keys(talents).length ? { ...rest, talents } : rest))
+                  }}
+                  consumables={{
+                    list: [...consumablesById.values()],
+                    choices: active.consumables ?? {},
+                    onChoose: (slot, id) => setConsumables(chooseConsumable(active.consumables ?? {}, slot, id)),
+                    onClear: () => setConsumables({}),
+                    classId: active.classId,
+                    equipped,
                   }}
                 />
               )}

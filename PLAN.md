@@ -187,11 +187,14 @@ Preset stat weights per spec are out of scope: weights are the player's own.
   address (`fourcourtjester.github.io`), so they survived the move.
 - Hourglass, the CoA Hourglass Raid Sim, here or in its own repository: the top bar has a
   disabled "Hourglass · Soon" entry for it (`src/App.tsx`); make it a link when the sim exists.
-- Consumables: a fourth center panel beside Stats, Stat weights and Talents (`StatSummary`'s
-  views) to pick the character's consumables (flask or elixirs, food, weapon oil or stone,
-  scrolls, and the like). They count in the stats and stat tooltips like enchants, are saved with
-  the character and carried in share links, and are gated by phase. Needs the consumables
-  extracted with their buff's stats; not started.
+- Consumables (done 2026-12-04): the fourth center view, `ConsumableList` in `StatSummary`. Flasks
+  and elixirs, food, and weapon oils and stones (`scripts/extract/consumables.ts`), stacking by the
+  server's `spell_group` (1 battle, 2 guardian, a flask in both, 1001 Well Fed); one oil or stone per
+  weapon, fitting its type. Their stats count in Stats under a Consumables part (rating tooltips
+  split Gear and Consumables); item scores leave them out. Saved with the character and carried in
+  share links (`k=`, item IDs in slot order). Not gated by phase: every one is old-world. Scrolls,
+  Juju and the like aren't in; add them as a slot of their own if players ask. `spell_group` joined
+  the extracted tables, so the first data update after this rebuilds the database.
 - Hit caps, server against client (Issue 5 with the CoAC team). The client's `Constants.lua` has
   `HIT_CAP_MELEE`/`RANGED` 8, `HIT_CAP_SPELLS` 17, `HIT_CAP_AUTO_ATTACK` 27, `_PVP` 23, melee and
   ranged PvP 5, spells PvP 4, and `HIT_CAP_TITANS_GRIP_REDUCTION` 6; behind

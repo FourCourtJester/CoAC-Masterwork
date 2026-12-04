@@ -1,17 +1,24 @@
 import { useState } from 'react'
-import type { RaceTrait, TalentInfo } from '../data/schema.ts'
+import type { Consumable, Item, RaceTrait, TalentInfo } from '../data/schema.ts'
 import type { StatTotals } from './build.ts'
 import { MANA_LINE, type RatingContext, STAT_GROUPS, type StatLine, type Weights, hasWeights } from './statLines.ts'
 import { TalentList } from './TalentList.tsx'
+import { ConsumableList } from './ConsumableList.tsx'
+import type { ConsumableChoices, ConsumableSlot } from './consumables.ts'
 import type { TalentChoices, TrackTier } from './talents.ts'
 
 const POWER_NAMES: Record<number, string> = { 0: 'Mana', 1: 'Rage', 2: 'Focus', 3: 'Energy', 6: 'Runic Power' }
 
 const fmt = (n: number, decimals = 0) => n.toLocaleString(undefined, { maximumFractionDigits: decimals, minimumFractionDigits: decimals && n ? decimals : 0 })
 
-export type StatView = 'stats' | 'weights' | 'talents'
+export type StatView = 'stats' | 'weights' | 'talents' | 'consumables'
 
-const VIEW_LABELS: Record<StatView, string> = { stats: 'Stats', weights: 'Stat weights', talents: 'Talents' }
+const VIEW_LABELS: Record<StatView, string> = {
+  stats: 'Stats',
+  weights: 'Stat weights',
+  talents: 'Talents',
+  consumables: 'Consumables',
+}
 
 interface Props {
   totals: StatTotals
@@ -37,6 +44,14 @@ interface Props {
   }
   talentChoices: TalentChoices
   onTalentChoices: (choices: TalentChoices) => void
+  consumables: {
+    list: Consumable[]
+    choices: ConsumableChoices
+    onChoose: (slot: ConsumableSlot, id: number | undefined) => void
+    onClear: () => void
+    classId?: number
+    equipped: Map<string, Item>
+  }
 }
 
 /**
@@ -56,13 +71,14 @@ export function StatSummary({
   talents,
   talentChoices,
   onTalentChoices,
+  consumables,
 }: Props) {
   const weighting = view === 'weights'
   return (
     <section className={`stat-summary${weighting ? ' weighting' : ''}`} aria-label="Character stats">
       <div className="stat-summary-bar">
         <div className="segmented" role="group" aria-label="Show">
-          {(['stats', 'weights', 'talents'] as const).map((v) => (
+          {(['stats', 'weights', 'talents', 'consumables'] as const).map((v) => (
             <button key={v} type="button" aria-pressed={view === v} onClick={() => onView(v)}>
               {VIEW_LABELS[v]}
             </button>
@@ -98,8 +114,32 @@ export function StatSummary({
             )}
           </>
         )}
+        {view === 'consumables' && (
+          <>
+            <span
+              className="stat-summary-hint"
+              data-tip="Flasks, elixirs, food and weapon oils, as the server stacks them. The Stats view counts them; item scores leave them out."
+            >
+              Counted in Stats, not in item scores.
+            </span>
+            {Object.keys(consumables.choices).length > 0 && (
+              <button type="button" className="link-button" onClick={consumables.onClear}>
+                Clear consumables
+              </button>
+            )}
+          </>
+        )}
       </div>
-      {view === 'talents' ? (
+      {view === 'consumables' ? (
+        <ConsumableList
+          consumables={consumables.list}
+          choices={consumables.choices}
+          onChoose={consumables.onChoose}
+          classId={consumables.classId}
+          equipped={consumables.equipped}
+          weights={weights}
+        />
+      ) : view === 'talents' ? (
         <TalentList {...talents} choices={talentChoices} onChoices={onTalentChoices} />
       ) : (
       /* Three rows of three, each row's panels the same height. */

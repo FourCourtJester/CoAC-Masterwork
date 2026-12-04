@@ -23,6 +23,9 @@ export type SourcedEffect = TalentEffect & { source?: string }
 /** Where a conditional buff's stats show in the stat breakdowns. */
 export const CONDITIONAL = 'Conditional'
 
+/** Where consumables' stats show in the stat breakdowns. */
+export const CONSUMABLES = 'Consumables'
+
 /** Whether a talent is a buff the character casts (it lasts a while): counted while switched on. */
 export function isBuff(t: TalentInfo): boolean {
   return t.ranks.some((r) => r.effects.some((e) => e.notCounted === 'active'))

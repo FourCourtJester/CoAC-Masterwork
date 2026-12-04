@@ -7,6 +7,7 @@ import { parseWeights, serializeWeights, type Weights } from './statLines.ts'
 import { parseTalents, serializeTalents, type TalentChoices } from './talents.ts'
 import { parseRolls, type RollIds, serializeRolls } from './rolls.ts'
 import { parseEnchants } from './enchants.ts'
+import { parseConsumables, serializeConsumables, type ConsumableChoices } from './consumables.ts'
 
 export interface GearSlot {
   key: string
@@ -89,6 +90,8 @@ export interface Build {
   rolls?: Record<string, string>
   /** The enchant (its spell ID) in each slot, by slot key: it stays when the slot's item changes. */
   enchants?: Record<string, number>
+  /** Flask or elixirs, food and weapon oils, by consumable slot. */
+  consumables?: ConsumableChoices
 }
 
 export const EMPTY_BUILD: Build = { gear: {} }
@@ -98,7 +101,7 @@ export const NAME_MAX = 24
 
 /**
  * Reads a build from a share link's parameters: n (name), c (class), r (race), s (spec), g (gear), w
- * (weights), t (talents), and x for rolls the data has no ID for. `g` lists the slots in
+ * (weights), t (talents), k (consumables), and x for rolls the data has no ID for. `g` lists the slots in
  * `GEAR_SLOTS` order, split by dots, each as `item-roll+enchant` with the roll and enchant left out
  * when there are none: `g=19372.19377..19436-1095+2621`. Rolls go by the game's ID, which `rollIds`
  * turns back into a suffix; without it they're dropped.
@@ -149,12 +152,14 @@ export function parseBuild(params: URLSearchParams, rollIds?: RollIds): Build {
   const specId = id(params.get('s'))
   const weights = parseWeights(params.get('w'))
   const talents = parseTalents(params.get('t'))
+  const consumables = parseConsumables(params.get('k'))
   return {
     ...(name && { name }),
     ...(rolls && { rolls }),
     ...(enchants && { enchants }),
     ...(weights && { weights }),
     ...(talents && { talents }),
+    ...(consumables && { consumables }),
     ...(classId !== undefined && { classId }),
     ...(raceId !== undefined && { raceId }),
     ...(specId !== undefined && { specId }),
@@ -192,6 +197,7 @@ export function serializeBuild(build: Build, rollIds?: RollIds): string {
   if (slots.length) parts.push(`g=${slots.join('.')}`)
   if (build.weights && Object.keys(build.weights).length) parts.push(`w=${serializeWeights(build.weights)}`)
   if (build.talents && Object.keys(build.talents).length) parts.push(`t=${serializeTalents(build.talents)}`)
+  if (build.consumables && Object.keys(build.consumables).length) parts.push(`k=${serializeConsumables(build.consumables)}`)
   if (Object.keys(named).length) parts.push(`x=${encodeURIComponent(serializeRolls(named))}`)
   return parts.join('&')
 }

@@ -1415,6 +1415,26 @@ button.enchant-row:hover {
   grid-column: 1 / -1;
 }
 
+/* Consumables: an icon, then the slot's name and its pick in line, the game text below. */
+.consumable {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+}
+
+.consumable .talent-icon,
+.consumable .talent-name {
+  cursor: default;
+}
+
+.consumable .talent-head {
+  display: grid;
+  grid-template-columns: 8.5rem minmax(0, 28rem);
+}
+
+.consumable-select {
+  width: 100%;
+}
+
 .talent-track-hint {
   margin-left: 6px;
   color: var(--muted);

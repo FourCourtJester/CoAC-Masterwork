@@ -1,0 +1,112 @@
+import type { Consumable, Item, TalentEffect } from '../data/schema.ts'
+import { GameText } from '../items/GameText.tsx'
+import { ItemIcon } from '../items/ItemIcon.tsx'
+import { itemStatsShort } from '../items/statText.ts'
+import {
+  CONSUMABLE_SLOTS,
+  type ConsumableChoices,
+  type ConsumableSlot,
+  consumableFits,
+  consumableScore,
+  consumableStats,
+} from './consumables.ts'
+import type { Weights } from './statLines.ts'
+
+const NOT_COUNTED: Partial<Record<NonNullable<TalentEffect['notCounted']>, string>> = {
+  school: 'only for one school of magic',
+  weapon: 'only with some weapons',
+  healing: 'only for healing',
+  unmodelled: "a bonus the planner doesn't work out",
+}
+
+const HAND_NAMES: Partial<Record<ConsumableSlot, string>> = { mainHand: 'main hand', offHand: 'off hand' }
+
+interface Props {
+  consumables: Consumable[]
+  choices: ConsumableChoices
+  onChoose: (slot: ConsumableSlot, id: number | undefined) => void
+  classId?: number
+  /** The equipped gear by slot key: an oil or stone needs a weapon in its hand. */
+  equipped: Map<string, Item>
+  weights: Weights
+}
+
+/**
+ * A pick per consumable slot, as the server stacks them: a flask, or a battle and a guardian
+ * elixir; one food; an oil or stone on each weapon. The lists sort by the stat weights, best first.
+ */
+export function ConsumableList({ consumables, choices, onChoose, classId, equipped, weights }: Props) {
+  const byId = new Map(consumables.map((c) => [c.id, c]))
+  return (
+    <div className="talent-trees">
+      <section className="talent-tree talent-wide consumable-list">
+        <h3>
+          Consumables <span className="talent-track-hint">a flask or two elixirs, one food, and an oil or stone on each weapon</span>
+        </h3>
+        <ul>
+          {CONSUMABLE_SLOTS.map(({ key, label }) => {
+            const options = consumables
+              .filter((c) => consumableFits(c, key, classId, equipped))
+              .map((c) => ({ c, score: consumableScore(c, weights) }))
+              .sort((a, b) => b.score - a.score || a.c.name.localeCompare(b.c.name))
+            const id = choices[key]
+            const chosen = id !== undefined ? byId.get(id) : undefined
+            const fits = !!chosen && options.some((o) => o.c === chosen)
+            // A stored flask beside elixirs (an old link): the flask counts.
+            const flasked = (key === 'battle' || key === 'guardian') && choices.flask !== undefined && byId.has(choices.flask)
+            const hand = HAND_NAMES[key]
+            const noWeapon = hand !== undefined && equipped.get(key)?.class !== 2
+            const reasons = chosen
+              ? [...new Set(chosen.effects.flatMap((e) => (e.notCounted && NOT_COUNTED[e.notCounted] ? [NOT_COUNTED[e.notCounted]!] : [])))]
+              : []
+            const selectId = `consumable-${key}`
+            return (
+              <li key={key} className={`talent consumable${chosen && fits && !flasked ? ' on' : ''}`}>
+                <span className="talent-icon">
+                  <ItemIcon icon={chosen?.icon} size="small" />
+                </span>
+                <div className="talent-body">
+                  <div className="talent-head">
+                    <label htmlFor={selectId} className="talent-name">
+                      {label}
+                    </label>
+                    <select
+                      id={selectId}
+                      className="consumable-select"
+                      value={id ?? ''}
+                      disabled={!options.length && !chosen}
+                      onChange={(e) => onChoose(key, e.target.value ? Number(e.target.value) : undefined)}
+                    >
+                      <option value="">{options.length ? 'None' : noWeapon ? `No weapon in the ${hand}` : 'None available'}</option>
+                      {chosen && !fits && <option value={chosen.id}>{chosen.name}</option>}
+                      {options.map(({ c }) => {
+                        const stats = itemStatsShort(consumableStats(c))
+                        return (
+                          <option key={c.id} value={c.id}>
+                            {stats ? `${c.name} (${stats})` : c.name}
+                          </option>
+                        )
+                      })}
+                    </select>
+                  </div>
+                  {chosen && (
+                    <p className="talent-text">
+                      <span className={`q${chosen.quality}`}>{chosen.name}</span>: <GameText text={chosen.text} />
+                    </p>
+                  )}
+                  {chosen && !fits && (
+                    <p className="talent-note">
+                      Not counted: {noWeapon ? `no weapon in the ${hand}` : hand ? `doesn't go on the ${hand} weapon` : "your class can't use it"}
+                    </p>
+                  )}
+                  {chosen && fits && flasked && <p className="talent-note">Not counted: the flask takes the place of both elixirs</p>}
+                  {chosen && fits && !flasked && reasons.length > 0 && <p className="talent-note">Not counted: {reasons.join(', ')}</p>}
+                </div>
+              </li>
+            )
+          })}
+        </ul>
+      </section>
+    </div>
+  )
+}
