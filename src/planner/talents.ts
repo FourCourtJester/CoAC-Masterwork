@@ -15,7 +15,7 @@ export type TalentChoices = Record<string, number>
 /** The choice key saying a talent's debuff is kept up on the target. */
 export const debuffKey = (id: number): string => `${id}d`
 
-/** The choice key saying a conditional buff (one the character casts) is up. */
+/** The choice key saying a conditional (a buff the character casts, a proc's buff, a form) is up. */
 export const buffKey = (id: number): string => `${id}b`
 
 /** An effect with where it comes from in the stat breakdowns: "Talents" unless it says otherwise. */
@@ -30,6 +30,20 @@ export const CONSUMABLES = 'Consumables'
 /** Whether a talent is a buff the character casts (it lasts a while): counted while switched on. */
 export function isBuff(t: TalentInfo): boolean {
   return t.ranks.some((r) => r.effects.some((e) => e.notCounted === 'active'))
+}
+
+/** Why an effect isn't always on, where the player can switch it on: cast, from a proc, in a form. */
+const CONDITIONAL_KINDS = new Set<TalentEffect['notCounted']>(['active', 'proc', 'form'])
+
+/** Whether an effect is a conditional: counted while the player switches its talent on. */
+export const isConditionalEffect = (e: TalentEffect): boolean => CONDITIONAL_KINDS.has(e.notCounted)
+
+/**
+ * Whether a talent does something only some of the time, which the player can switch on: a buff
+ * it casts, the buff a proc gives (at its most stacks), or a bonus in a form.
+ */
+export function isConditional(t: TalentInfo): boolean {
+  return t.ranks.some((r) => r.effects.some(isConditionalEffect))
 }
 
 /** Whether a talent puts a debuff on enemies that helps the character (more hit or crit on them). */
@@ -93,12 +107,12 @@ function activeTalents(cls: ClassInfo | undefined, specId: number | undefined, c
 }
 
 /**
- * The conditional buffs the character has (buffs it casts, which last a while), with the rank of
- * each: listed to be switched on. A track's buff alone in its tier counts as had: switching it on
- * picks it.
+ * The conditionals the character's talents give (buffs it casts, procs' buffs, bonuses in a form),
+ * with the rank of each: listed to be switched on. A track's buff alone in its tier counts as had:
+ * switching it on picks it.
  */
 export function conditionalBuffs(cls: ClassInfo | undefined, specId: number | undefined, choices: TalentChoices = {}): [TalentInfo, number][] {
-  const had = activeTalents(cls, specId, choices).filter(([t]) => isBuff(t))
+  const had = activeTalents(cls, specId, choices).filter(([t]) => isConditional(t))
   const { trackBuffs } = trackTalents(cls, specId)
   const extra = trackBuffs.filter((t) => !had.some(([h]) => h.id === t.id)).map((t): [TalentInfo, number] => [t, t.ranks.length])
   return [...had, ...extra]
@@ -106,14 +120,15 @@ export function conditionalBuffs(cls: ClassInfo | undefined, specId: number | un
 
 /**
  * The effects the character's talents give: a debuff on the target only while it's kept up, a
- * conditional buff's only while it's switched on (under Conditional in the stat breakdowns).
+ * conditional's (a cast buff, a proc's buff, a form's bonus) only while it's switched on (under
+ * Conditional in the stat breakdowns).
  */
 export function talentEffects(cls: ClassInfo | undefined, specId: number | undefined, choices: TalentChoices = {}): SourcedEffect[] {
   return activeTalents(cls, specId, choices).flatMap(([t, rank]) =>
     (t.ranks[rank - 1]?.effects ?? []).flatMap((e): SourcedEffect[] => {
       if (e.debuff && !choices[debuffKey(t.id)]) return []
-      if (e.notCounted !== 'active' || !choices[buffKey(t.id)]) return [e]
-      const { notCounted: _, ...counted } = e
+      if (!isConditionalEffect(e) || !choices[buffKey(t.id)]) return [e]
+      const { notCounted: _, stacks: __, ...counted } = e
       return [{ ...counted, source: CONDITIONAL }]
     }),
   )

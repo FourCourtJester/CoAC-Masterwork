@@ -128,8 +128,7 @@ In order:
    the server checks them (AscensionCoATalentState.cpp): a talent unlocks once the points spent
    in its tree on talents that unlock sooner reach its own; the signature is rank 1 with the
    spec, out of class points; granted talents count once their `requires` are learned. A saved
-   build that breaks a rule still counts; the view lists what it breaks. Next: form, stance and
-   weapon conditionals, built on the tree.
+   build that breaks a rule still counts; the view lists what it breaks.
    Order (2026-12-04): each tree lists its talents by row, then column, as the game places them,
    then by the points spent in the tree to unlock them, level and name. The row and column are
    two floats that start two bytes into CharacterAdvancement field 99 (column first): the fields
@@ -154,6 +153,17 @@ In order:
    enemies (Witchblight's -100% hit) and guaranteed crits, parries or blocks for the next few
    attacks (Annihilation, Counter Stance). Group and world buffs are out of scope. Debuffs on the
    enemy that help the character (Earthmother's Precision) keep their own toggle, on by default.
+   Conditionals (2026-12-04): the list, now "Conditionals", holds every learned talent that isn't
+   always on, on the same `<id>b` key: cast buffs (`notCounted: 'active'`), buffs a proc gives the
+   character (`'proc'`: an aura 42 or 231 trigger spell landing on the caster or its party/raid,
+   counted at its most stacks, SpellStackAmount, kept in `stacks`), and bonuses in a form
+   (`'form'`). A spell naming forms but carrying SPELL_ATTR2_ALLOW_WHILE_NOT_SHAPESHIFTED (field 6,
+   0x80000) works unshifted too, as the server's `IsNeedCastPassiveSpellAtLearn` has it, so it's
+   always on. A track tier of procs stays a choice; only cast buffs leave the track. Procs the
+   server casts from a script (`Cast(player, player, X)` in src/server/coa) without a trigger
+   spell aren't found; their tooltips still say what they do. Gear-gated passives (a shield's
+   `'weapon'`) are still listed only: the server applies them with a fitting item equipped, so
+   counting them from the equipped gear is a later step.
 4. ~~Short share links~~ (done 2026-12-04): `n=name&c=..&r=..&s=..&g=item-roll+enchant.…&w=str2_hit1.5&t=1001-2`,
    gear in `GEAR_SLOTS` order (frozen: links depend on it), rolls by the game's ID, weights by the
    short codes in `WEIGHT_CODES` (also frozen). About 250 characters for a full character, down

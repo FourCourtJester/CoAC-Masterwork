@@ -113,6 +113,13 @@ describe('a conditional buff', () => {
       { id: 42, name: 'Flourishing Growth', spec: 7, choiceGroup: 5, level: 10, ranks: [{ spell: 42, text: '', effects: [{ target: 'spirit', value: 20, notCounted: 'active' }] }] },
       { id: 43, name: 'Battle Prowess', spec: 7, choiceGroup: 6, level: 20, ranks: [{ spell: 43, text: '', effects: [{ target: 'strength', value: 5 }] }] },
       { id: 44, name: 'Horn of War', spec: 7, choiceGroup: 6, level: 20, ranks: [{ spell: 44, text: '', effects: [{ target: 'agility', value: 5, notCounted: 'active' }] }] },
+      // Parry Dance: a proc's buff, at five stacks. Feral Instinct: +2% crit always, +5% more in a form.
+      { id: 45, name: 'Parry Dance', ranks: [{ spell: 45, text: '', effects: [{ target: 'parry', value: 15, notCounted: 'proc', stacks: 5 }] }] },
+      {
+        id: 46,
+        name: 'Feral Instinct',
+        ranks: [{ spell: 46, text: '', effects: [{ target: 'critMelee', value: 2 }, { target: 'critMelee', value: 5, notCounted: 'form' }] }],
+      },
     ],
   } as unknown as ClassInfo
 
@@ -125,6 +132,21 @@ describe('a conditional buff', () => {
     expect(statTotals(buffing, undefined, [], talentEffects(buffing, 7, { 40: 1, '40b': 1 })).parts.health).toContainEqual(
       expect.objectContaining({ label: 'Conditional' }),
     )
+  })
+
+  it("lists a proc's buff and a form's bonus as conditionals, counted while switched on", () => {
+    expect(conditionalBuffs(buffing, 7, { 45: 1, 46: 1 }).map(([t]) => t.id)).toEqual([45, 46, 42])
+    expect(talentEffects(buffing, 7, { 45: 1 })).toEqual([{ target: 'parry', value: 15, notCounted: 'proc', stacks: 5 }])
+    expect(talentEffects(buffing, 7, { 45: 1, '45b': 1 })).toEqual([{ target: 'parry', value: 15, source: 'Conditional' }])
+    // The always-on part counts either way; the form's only once switched on.
+    expect(talentEffects(buffing, 7, { 46: 1 })).toEqual([
+      { target: 'critMelee', value: 2 },
+      { target: 'critMelee', value: 5, notCounted: 'form' },
+    ])
+    expect(talentEffects(buffing, 7, { 46: 1, '46b': 1 })).toEqual([
+      { target: 'critMelee', value: 2 },
+      { target: 'critMelee', value: 5, source: 'Conditional' },
+    ])
   })
 
   it("lists a track's tier of buffs with the conditional buffs, and a mixed tier in the track", () => {

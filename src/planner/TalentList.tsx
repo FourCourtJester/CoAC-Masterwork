@@ -6,13 +6,14 @@ import { placeBeside } from '../items/HoverTooltip.tsx'
 import { ItemIcon } from '../items/ItemIcon.tsx'
 import { gridLayout, isBought, isSignature, TalentTree, type TalentBlock, type TalentProblem } from './talentTree.ts'
 import { useTreeBackgrounds } from './treeBackgrounds.ts'
-import { buffKey, debuffKey, hasDebuff, type TalentChoices, type TrackTier } from './talents.ts'
+import { buffKey, debuffKey, hasDebuff, isConditionalEffect, type TalentChoices, type TrackTier } from './talents.ts'
 
 const NOT_COUNTED: Record<NonNullable<TalentEffect['notCounted']>, string> = {
-  form: 'only in a form',
+  form: 'only in a form: switch it on under Conditionals',
   weapon: 'only with some weapons',
   school: 'only for one school of magic',
-  active: 'a buff you cast: switch it on under Conditional buffs',
+  active: 'a buff you cast: switch it on under Conditionals',
+  proc: 'a buff when it procs: switch it on under Conditionals',
   healing: 'only for healing',
   unmodelled: "a bonus the planner doesn't work out",
 }
@@ -27,7 +28,7 @@ interface Props {
   specId?: number
   /** Free choices (a support's buffs), one option per tier. */
   track: TrackTier[]
-  /** The track's options that are buffs alone in their tier: switched on with the conditional buffs. */
+  /** The track's options that are buffs alone in their tier: switched on with the conditionals. */
   trackBuffs: TalentInfo[]
   /** The buffs the character casts, with the rank of each: off until switched on. */
   conditional: [TalentInfo, number][]
@@ -598,9 +599,22 @@ function TalentTrack({
   )
 }
 
+/** What makes a conditional's effects count: cast, a proc (at its most stacks) or a form. */
+function conditionTag(effects: TalentEffect[]): string | undefined {
+  const kinds = new Set(effects.filter(isConditionalEffect).map((e) => e.notCounted))
+  const stacks = Math.max(0, ...effects.map((e) => e.stacks ?? 0))
+  const tags = [
+    ...(kinds.has('active') ? ['Cast'] : []),
+    ...(kinds.has('proc') ? [stacks > 1 ? `Proc, ${stacks} stacks` : 'Proc'] : []),
+    ...(kinds.has('form') ? ['In a form'] : []),
+  ]
+  return tags.length ? tags.join(' · ') : undefined
+}
+
 /**
- * The buffs the character casts (Protective Roar, Golem Form): each off until switched on, then
- * counted in the Stats view under Conditional. Item scores leave them out.
+ * The talents that aren't always on: buffs the character casts (Protective Roar, Golem Form), the
+ * buffs procs give (Parry Dance, counted at its most stacks) and bonuses in a form. Each is off
+ * until switched on, then counted in the Stats view under Conditional. Item scores leave them out.
  */
 function ConditionalBuffs({
   buffs,
@@ -614,15 +628,16 @@ function ConditionalBuffs({
   return (
     <section className="talent-tree talent-wide">
       <h3>
-        Conditional buffs <span className="talent-track-hint">switch on what&apos;s up; counted in Stats, not in item scores</span>
+        Conditionals <span className="talent-track-hint">switch on what&apos;s up; counted in Stats, not in item scores</span>
       </h3>
       <ul>
         {buffs.map(([t, rank]) => {
           const up = !!choices[buffKey(t.id)]
           const shown = t.ranks[rank - 1]!
           const reasons = [
-            ...new Set(shown.effects.flatMap((e) => (e.notCounted && e.notCounted !== 'active' ? [NOT_COUNTED[e.notCounted]] : []))),
+            ...new Set(shown.effects.flatMap((e) => (e.notCounted && !isConditionalEffect(e) ? [NOT_COUNTED[e.notCounted]] : []))),
           ]
+          const tag = conditionTag(shown.effects)
           const id = `talent-${t.id}-buff`
           return (
             <li key={t.id} className={`talent${up ? ' on' : ''}`}>
@@ -636,6 +651,7 @@ function ConditionalBuffs({
                     {t.name}
                   </label>
                   {t.ranks.length > 1 && <span className="talent-tag">Rank {rank}</span>}
+                  {tag && <span className="talent-tag">{tag}</span>}
                 </div>
                 <p className="talent-text">
                   <GameText text={shown.text} />

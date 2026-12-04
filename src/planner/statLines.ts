@@ -99,7 +99,7 @@ const RACIAL = ' (racial)'
 /** "2% from talents and 1% from the Heroic Presence racial". */
 function fromSources(parts: Part[] | undefined, format: (n: number) => string): string {
   const name = (label: string) =>
-    label === 'Talents' ? 'talents' : label === CONDITIONAL ? 'conditional buffs' : label === CONSUMABLES ? 'consumables' : label.endsWith(' (racial)') ? `the ${label.slice(0, -' (racial)'.length)} racial` : label
+    label === 'Talents' ? 'talents' : label === CONDITIONAL ? 'conditionals' : label === CONSUMABLES ? 'consumables' : label.endsWith(' (racial)') ? `the ${label.slice(0, -' (racial)'.length)} racial` : label
   return joinList((parts ?? []).map((p) => `${format(p.value)} from ${name(p.label)}`))
 }
 
@@ -125,7 +125,7 @@ const tipRow = (label: string, value: number, format: Format, note?: string): Ti
 })
 
 /**
- * A bonus's sources as rows: Conditional buffs switched on, Talents, then Racials (named in the
+ * A bonus's sources as rows: Conditionals switched on, Talents, then Racials (named in the
  * note), then anything else under its own name.
  */
 function bonusRows(parts: Part[] | undefined, format: Format): TipRow[] {
