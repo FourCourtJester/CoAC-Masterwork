@@ -1,4 +1,4 @@
-import { createContext, use, useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createContext, use, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { Enchant, Item } from '../data/schema.ts'
 import { EnchantTooltip } from './EnchantTooltip.tsx'
@@ -131,6 +131,26 @@ export function HoverTooltipProvider({ children }: { children: ReactNode }) {
     },
     [enabled, hide],
   )
+
+  // A click, a key or a scroll puts the tooltip away. Clicking a row often closes the list it's in,
+  // and a row that goes away never gets its mouse leave. One at the cursor comes back on the next move.
+  const open = !!state
+  useEffect(() => {
+    if (!open) return
+    const out = (e: MouseEvent) => {
+      if (!e.relatedTarget) hide() // left the window
+    }
+    document.addEventListener('pointerdown', hide, true)
+    document.addEventListener('keydown', hide, true)
+    document.addEventListener('mouseout', out)
+    window.addEventListener('scroll', hide, true)
+    return () => {
+      document.removeEventListener('pointerdown', hide, true)
+      document.removeEventListener('keydown', hide, true)
+      document.removeEventListener('mouseout', out)
+      window.removeEventListener('scroll', hide, true)
+    }
+  }, [open, hide])
 
   // Measure the rendered tooltip, then place it so it stays on screen.
   useLayoutEffect(() => {
