@@ -16,6 +16,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     changes: [
       'Share links are about half as long: the gear goes in one list in character-sheet order, each item with its roll and enchant, and stat weights use short names (“str2_hit1.5”). They carry the character’s name too, so saving a shared character starts with it filled in. Links shared before still open.',
       'About 80 more enchants are in, among them Crusader, Icy Chill, Fiery Weapon, Lifestealing, Greater Stats, Major Health, Major Intellect and Spirit, the Superior bracer and shield enchants and the cloak enchants: their formulas were missed before.',
+      'The cloak enchants Draconic Might and Blazing showed each other’s stat in the enchant list: Draconic Might gives +5 Strength and Blazing +6 Agility, as their recipes say. (The game’s own data swaps their names; the planner now goes by what the enchant does.)',
       'An enchant that raises every stat shows as “+4 Stats” on the gear slot rather than listing all five.',
       'Stat filters can leave a stat out: click a stat’s tag to flip it to “− Spirit” (red) and only items without Spirit stay; click again to need it, × to drop it. Links keep it.',
       'The “Add a stat…” list is grouped under the character sheet’s headings: Attributes, Physical, Spell, Ratings, Defense and the rest, and takes resistances too (Fire Resistance and the like).',
