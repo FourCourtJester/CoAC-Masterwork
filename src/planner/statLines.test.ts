@@ -115,12 +115,17 @@ describe('rating details', () => {
       },
       unheld: [{ label: 'Sword Specialization (racial)', target: 'expertise', value: 3, weapons: (1 << 7) | (1 << 8), slot: 'mainHand' }],
     } as unknown as StatTotals
-    expect(line('hit').detail!(t, { ratings, caster: false })?.title).toContain(
-      'by 3.00% (2.00% from talents and 1.00% from the Heroic Presence racial)',
-    )
-    const expertise = line('expertise').detail!(t, { ratings, caster: false })?.title
-    expect(expertise).toContain('\nMace Specialization (racial): +3\n')
-    expect(expertise).toContain('Not counted: Sword Specialization (racial), +3 with a sword in the main hand')
+    expect(line('hit').detail!(t, { ratings, caster: false })?.tip?.rows).toEqual([
+      { label: 'Talents', value: '2.00%' },
+      { label: 'Racials', value: '1.00%', note: 'Heroic Presence' },
+      { label: 'Gear', value: '0.00%', zero: true },
+    ])
+    expect(line('expertise').detail!(t, { ratings, caster: false })?.tip?.rows).toEqual([
+      { label: 'Talents', value: '0', zero: true },
+      { label: 'Racials', value: '3', note: 'Mace Specialization' },
+      { label: 'Sword Specialization', value: '3', note: 'not counted: needs a sword', zero: true },
+      { label: 'Gear', value: '0', zero: true },
+    ])
   })
 
   it('turns haste into a percentage with the class scalar', () => {

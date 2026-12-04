@@ -221,12 +221,15 @@ Preset stat weights per spec are out of scope: weights are the player's own.
      waiting for a weapon) each in their own colour, readable in both themes.
   The breakdowns already in some tooltips (hit, spell crit, caps) move into this layout. Keep the
   short tooltips (buttons, links) as they are.
-  Spell Hit is the first in this layout: a `StatDetail` gives a `tip` (`RichTip` in
+  Every stat tooltip now uses this layout: a `StatDetail` gives a `tip` (`RichTip` in
   `src/ui/richTip.ts`: head, total, source rows with an optional note, the game's text), the stat
   row passes it as JSON in `data-tip-rich`, and `TipLayer` draws it: header in the accent colour,
-  every number in tooltip green, sources at zero dimmed. The rows are Talents, Racials (named in
-  the note) and Gear (its rating in the note); Conditional buffs get a row above Talents once that
-  section exists. Next: Hit, Spell Crit and the other derived stats, then the rest.
+  every number in tooltip green, sources at zero dimmed. Ratings (hit, crit, haste, expertise,
+  defense...) list Talents, Racials (named in the note), any other source, and Gear (its rating in
+  the note), via `bonusRows` and `gearRow` in `statLines.ts`; racials waiting for a weapon are
+  dimmed rows. Totals worked out from parts (attributes, attack power, health, armor, avoidance,
+  mana regen) list their parts as they're worked out. Conditional buffs get a row above Talents
+  once that section exists. Waiting on the user's review pass.
 
 ## Parked
 

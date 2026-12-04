@@ -26,7 +26,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       'Gear whose random rolls only give a resistance, like Heroic Dragoneye Coif “of Frost Resistance”, lists its rolls in the slot picker, and the rolled resistance counts in your totals. 25 items had an empty roll list before.',
       'Each gear slot remembers its search: the filters, stats and sort you used to pick an item are still there when you open that slot again, even after a reload. Every character keeps its own, and Clear filters starts fresh.',
       'Talents that put a debuff on the enemy which helps you count, with a “Debuff kept up on the target” switch under them: Grovekeeper’s Earthmother’s Precision gives +3% spell hit while it’s up, so you need 3% less from gear. Untick the switch if you don’t keep it up. Others work the same way, like Improved Scorch, Winter’s Chill and Misery.',
-      'The Spell Hit tooltip is laid out to tally at a glance: your total, then what talents, racials and gear each add, then the game’s own text, with every number in green. The other stats follow.',
+      'Stat tooltips are laid out to tally at a glance: your total, then where it comes from (talents, racials, gear and its rating, or Base, Strength and the like), then what the stat does, with every number in green.',
       'Talents are listed in the order of their tree, row by row and left to right, instead of by name. Racials span the full width, like the support track.',
       'Talent text reads cleanly: leftover game markup (“$?s…”, “@s:…@”) and colour codes in capitals are gone.',
       'Buffs you cast that only add health or armor for a short while (Protective Roar, Rock Barrier, Golem Form) are no longer listed.',
