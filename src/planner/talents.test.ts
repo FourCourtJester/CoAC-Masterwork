@@ -76,6 +76,33 @@ describe('talent effects', () => {
   })
 })
 
+describe('a debuff on the target', () => {
+  // Earthmother's Precision: +3% chance for spells to hit the enemy, and its own +1% crit.
+  const debuffing = {
+    ...cls,
+    talents: [
+      {
+        id: 30,
+        name: "Earthmother's Precision",
+        ranks: [{ spell: 30, text: '', effects: [{ target: 'hitSpell', value: 3, debuff: true }, { target: 'critSpell', value: 1 }] }],
+      },
+    ],
+  } as unknown as ClassInfo
+
+  it('counts only while it is kept up', () => {
+    expect(talentEffects(debuffing, 7, { 30: 1 })).toEqual([{ target: 'critSpell', value: 1 }])
+    expect(talentEffects(debuffing, 7, { 30: 1, '30d': 1 })).toHaveLength(2)
+    // Kept up without the talent: nothing.
+    expect(talentEffects(debuffing, 7, { '30d': 1 })).toEqual([])
+  })
+
+  it('goes through a share link', () => {
+    expect(serializeTalents({ 30: 1, '30d': 1 })).toBe('30-1_30d-1')
+    expect(parseTalents('30-1_30d-1')).toEqual({ 30: 1, '30d': 1 })
+    expect(parseTalents('30-1_30d-2_xd-1')).toEqual({ 30: 1 })
+  })
+})
+
 describe('random rolls', () => {
   it('equips a roll with its item and clears it with the slot', async () => {
     const { equip, parseBuild, serializeBuild } = await import('./build.ts')

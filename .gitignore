@@ -9,6 +9,8 @@ data/*.sql
 data/baseline.json
 # Your machine's settings for npm run update (client path)
 data/local.json
+# Output of npm run data:probe-layout: read from the game client
+data/talent-layout-probe.txt
 data/cache/
 data/server/
 

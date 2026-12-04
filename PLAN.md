@@ -121,7 +121,22 @@ In order:
 
 1. General clean-up.
 2. Talent trees: the full trees, not just talents that change stats.
-3. ~~Short share links~~ (done 2026-12-04): `n=name&c=..&r=..&s=..&g=item-roll+enchant.…&w=str2_hit1.5&t=1001-2`,
+   Order (2026-12-04): each tree lists its talents top to bottom by the points spent in the tree
+   to unlock them (CharacterAdvancement fields 38 and 39), then by level, then by name. The
+   column (left to right) isn't known yet: `npm run data:probe-layout` reads the client's
+   `CoATalentNodeData.lua` (Ascension_Collections) and CharacterAdvancement.dbc for one class
+   and writes `data/talent-layout-probe.txt`; find the row and column fields there and sort
+   `readTalents` (`scripts/extract/talents.ts`) by them. The full trees need the same layout.
+3. Conditional buffs: abilities and talents that give stats for a while (a cooldown, a proc, a
+   form) get toggles in a "Conditional" section of the Talents view, off by default, counted
+   while on. Today a buff you cast is listed but not counted ("a buff you cast, not always on"),
+   and one that only adds health or armor isn't listed at all. Candidates, from Grovekeeper
+   (Primalist): Flourishing Growth, Primal Awakening, Golem Form (armor), the Ancients, and
+   Protective Roar and Rock Barrier (temporary health and armor) if players want them. Class
+   feedback from players will add more. Debuffs on the enemy that help the character (more
+   hit or crit against it, like Earthmother's Precision) already have their own toggle, on by
+   default: the planner assumes they're kept up.
+4. ~~Short share links~~ (done 2026-12-04): `n=name&c=..&r=..&s=..&g=item-roll+enchant.…&w=str2_hit1.5&t=1001-2`,
    gear in `GEAR_SLOTS` order (frozen: links depend on it), rolls by the game's ID, weights by the
    short codes in `WEIGHT_CODES` (also frozen). About 250 characters for a full character, down
    from ~570; old links still open. Import and Export buttons (paste or copy the bare code, like

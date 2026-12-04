@@ -1341,6 +1341,24 @@ button.enchant-row:hover {
   color: #f0b45e;
 }
 
+/* Whether a talent's debuff on enemies is kept up on the target. */
+.talent-debuff {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 0;
+  font-size: 0.82em;
+}
+
+.talent-debuff input {
+  margin: 0;
+}
+
+.talent-tier > .talent-debuff {
+  grid-column: 2;
+  margin: 0;
+}
+
 /* A support's track: under both trees, a row per tier, its options side by side. */
 .talent-track {
   grid-column: 1 / -1;
