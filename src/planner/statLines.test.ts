@@ -86,7 +86,10 @@ describe('rating details', () => {
       { label: 'Racials', value: '1.00%', note: 'Heroic Presence' },
       { label: 'Gear', value: '2.00%', note: '16 rating' },
     ])
-    expect(tip.text?.[1]).toBe('Increases your spell chance to hit a target of level 60 by 6.00%.')
+    expect(tip.text).toEqual([
+      '17.00% chance to hit is required to never miss a raid boss.',
+      '4.00% chance to hit is required to never miss a player.',
+    ])
     // Nothing from a source: still listed, at zero.
     expect(line('spellHit').detail!(totals({}), { ratings, caster: true })!.tip!.rows?.[0]).toEqual({ label: 'Talents', value: '0.00%', zero: true })
   })

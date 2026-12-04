@@ -360,10 +360,8 @@ const SPELL_HIT_LINE: StatLine = {
         ...parts.filter((p) => p.label !== 'Talents' && !p.label.endsWith(RACIAL)).map((p) => row(p.label, p.value)),
         row('Gear', rating, ratingTotal ? `${ratingTotal} rating` : undefined),
       ],
+      // The game's tooltip also names the rating and what it comes to: the rows above say that.
       text: [
-        `Spell Hit Rating ${ratingTotal}`,
-        `Increases your spell chance to hit a target of level ${ctx.level ?? 60} by ${p2(total)}.`,
-        '',
         `${p2(CAPS.hitSpell)} chance to hit is required to never miss a raid boss.`,
         `${p2(CAPS.hitSpellPlayer)} chance to hit is required to never miss a player.`,
       ],
