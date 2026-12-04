@@ -18,6 +18,7 @@
     "data:dbc": "node --import tsx scripts/extract-dbc.ts",
     "data:icons": "node --import tsx scripts/extract-icons.ts",
     "data:check-dbc": "node --import tsx scripts/check-dbc.ts",
+    "data:talent-report": "node --import tsx scripts/talent-report.ts",
     "data:probe-layout": "node --import tsx scripts/probe-talent-layout.ts",
     "data": "npm run data:fetch && npm run data:build-db && npm run data:extract"
   },
