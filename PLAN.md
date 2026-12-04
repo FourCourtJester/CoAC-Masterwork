@@ -137,6 +137,12 @@ Preset stat weights per spec are out of scope: weights are the player's own.
   `pruneNoiseDrops` (`scripts/extract/sources.ts`) filters out, where it drops sources at 1% or
   less beside a better drop, don't catch them all. Collect the items that show it, see what their
   extra sources have in common (chance, loot table, creature), and tighten the filter.
+  Done (2026-12-04): random pools. Loot tables of 500 or more items (CoAC's Dungeon Spoils
+  (Heroic) and (Mythic), about 1,000 dungeon items each, which the Heroic and Mythic copies of
+  the Stockade bosses, Obsidian Sentinel and Malor the Zealous roll per kill) no longer count as
+  those creatures' drops, so each Heroic or Mythic item takes its own dungeon's drops instead.
+  Heroic Gahz'rilla Fang and Scale Armor drop out: Gahz'rilla has no Heroic copy, so a pool roll
+  was their only drop. Next: the other stray drops still showing, if Q&A turns any up.
 - Enchants still missing on purpose or for want of a source (checked 2026-12-04): formulas from
   ZG, MC, BWL and AQ and CoAC's own phased formulas (they come with their phase); TBC and Wrath
   enchants sold only as scrolls; ring enchants (over 300 Enchanting); and, with no source on the
