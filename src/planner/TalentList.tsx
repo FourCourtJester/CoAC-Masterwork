@@ -1,8 +1,11 @@
-import { useState, type MouseEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
+import { createPortal } from 'react-dom'
 import type { ClassInfo, RaceTrait, TalentEffect, TalentInfo } from '../data/schema.ts'
 import { GameText } from '../items/GameText.tsx'
+import { placeBeside } from '../items/HoverTooltip.tsx'
 import { ItemIcon } from '../items/ItemIcon.tsx'
 import { gridLayout, isBought, isSignature, TalentTree, type TalentBlock, type TalentProblem } from './talentTree.ts'
+import { useTreeBackgrounds } from './treeBackgrounds.ts'
 import { buffKey, debuffKey, hasDebuff, type TalentChoices, type TrackTier } from './talents.ts'
 
 const NOT_COUNTED: Record<NonNullable<TalentEffect['notCounted']>, string> = {
@@ -16,7 +19,7 @@ const NOT_COUNTED: Record<NonNullable<TalentEffect['notCounted']>, string> = {
 
 /** A talent's place in the grid: icons this wide, this far apart (px). */
 const NODE = 40
-const GAP = 14
+const GAP = 22
 const CELL = NODE + GAP
 
 interface Props {
@@ -46,6 +49,7 @@ interface Props {
  * Stats view counts what's learned.
  */
 export function TalentList({ cls, specId, track, trackBuffs, conditional, racials, className, specName, raceName, available, choices, onChoices }: Props) {
+  const background = useTreeBackgrounds()
   if (!available) {
     return (
       <p className="talent-empty">
@@ -94,6 +98,7 @@ export function TalentList({ cls, specId, track, trackBuffs, conditional, racial
       <TreeGrid
         title={className ?? 'Class'}
         which="class"
+        background={cls && background(`class-${cls.id}`)}
         talents={tree.classTree}
         tree={tree}
         specId={specId}
@@ -104,6 +109,7 @@ export function TalentList({ cls, specId, track, trackBuffs, conditional, racial
         <TreeGrid
           title={specName}
           which="spec"
+          background={specId !== undefined ? background(`spec-${specId}`) : undefined}
           talents={tree.specTree}
           tree={tree}
           specId={specId}
@@ -215,6 +221,7 @@ function blockText(block: TalentBlock): string {
 function TreeGrid({
   title,
   which,
+  background,
   talents,
   tree,
   specId,
@@ -223,14 +230,16 @@ function TreeGrid({
 }: {
   title: string
   which: 'class' | 'spec'
+  /** The tree's background from the game, if the data has it. */
+  background?: string | undefined
   talents: TalentInfo[]
   tree: TalentTree
   specId: number | undefined
   onRank: (talent: TalentInfo, rank: number) => void
   onReset: () => void
 }) {
-  const [selected, setSelected] = useState<number>()
-  const [hovered, setHovered] = useState<number>()
+  // The talent whose tooltip is up, and where it is on screen.
+  const [tip, setTip] = useState<{ id: number; rect: DOMRect }>()
   const { cells, rows, columns } = gridLayout(talents)
   const spent = tree.spent(which)
   const points = tree.points[which]
@@ -243,20 +252,36 @@ function TreeGrid({
     if (!least || c.talent.unlock < least.unlock!) rowUnlock.set(c.row, c.talent)
   }
   const center = (c: { row: number; column: number }) => ({ x: c.column * CELL + NODE / 2, y: c.row * CELL + NODE / 2 })
-  const shownId = hovered ?? selected
-  const shown = shownId === undefined ? undefined : byId.get(shownId)?.talent
+  const shown = tip && byId.get(tip.id)?.talent
   const bought = talents.some((t) => isBought(t) && tree.rank(t) > 0 && !(isSignature(t, specId) && tree.rank(t) === 1))
   const add = (t: TalentInfo) => {
-    setSelected(t.id)
     if (!tree.addBlock(t)) onRank(t, tree.rank(t) + 1)
   }
   const remove = (t: TalentInfo, e?: MouseEvent) => {
     e?.preventDefault()
-    setSelected(t.id)
     if (!tree.removeBlock(t)) onRank(t, tree.rank(t) - 1)
   }
+  const showTip = (t: TalentInfo, el: Element) => setTip({ id: t.id, rect: el.getBoundingClientRect() })
+  // A scroll moves the talent from under its tooltip; a tap elsewhere (on a touch screen) puts it away.
+  const open = !!tip
+  useEffect(() => {
+    if (!open) return
+    const hide = () => setTip(undefined)
+    const away = (e: PointerEvent) => {
+      if (!(e.target instanceof Element && e.target.closest('.talent-node'))) hide()
+    }
+    window.addEventListener('scroll', hide, true)
+    document.addEventListener('pointerdown', away, true)
+    return () => {
+      window.removeEventListener('scroll', hide, true)
+      document.removeEventListener('pointerdown', away, true)
+    }
+  }, [open])
   return (
-    <section className="talent-tree talent-grid-tree">
+    <section
+      className={`talent-tree talent-grid-tree${background ? ' has-background' : ''}`}
+      style={background ? ({ '--tree-background': `url("${background}")` } as CSSProperties) : undefined}
+    >
       <h3 className="talent-grid-head">
         <span>{title}</span>
         <span className={`talent-points${spent > points ? ' over' : ''}`}>
@@ -288,7 +313,7 @@ function TreeGrid({
             <div
               className="talent-grid"
               style={{ width: columns * CELL - GAP, height: rows * CELL - GAP }}
-              onMouseLeave={() => setHovered(undefined)}
+              onMouseLeave={() => setTip(undefined)}
             >
               <svg className="talent-links" width={columns * CELL - GAP} height={rows * CELL - GAP} aria-hidden="true">
                 {cells.flatMap((c) =>
@@ -329,13 +354,17 @@ function TreeGrid({
                   <button
                     key={t.id}
                     type="button"
-                    className={`talent-node ${state}${selected === t.id ? ' selected' : ''}`}
+                    className={`talent-node ${state}`}
                     style={{ left: column * CELL, top: row * CELL }}
                     aria-label={`${t.name}, rank ${rank} of ${t.ranks.length}`}
+                    aria-describedby={tip?.id === t.id ? `talent-tip-${t.id}` : undefined}
                     onClick={(e) => (e.shiftKey ? remove(t, e) : add(t))}
                     onContextMenu={(e) => remove(t, e)}
-                    onMouseEnter={() => setHovered(t.id)}
-                    onFocus={() => setSelected(t.id)}
+                    onMouseEnter={(e) => showTip(t, e.currentTarget)}
+                    onFocus={(e) => {
+                      if (e.currentTarget.matches(':focus-visible')) showTip(t, e.currentTarget)
+                    }}
+                    onBlur={() => setTip((cur) => (cur?.id === t.id ? undefined : cur))}
                   >
                     <ItemIcon icon={t.icon} size="medium" />
                     {isBought(t) && (
@@ -348,92 +377,112 @@ function TreeGrid({
               })}
             </div>
           </div>
-          <TalentDetails
-            talent={shown}
-            tree={tree}
-            specId={specId}
-            onAdd={(t) => add(t)}
-            onRemove={(t) => remove(t)}
-          />
+          {shown && tip && <TalentTooltip talent={shown} title={title} rect={tip.rect} tree={tree} specId={specId} />}
         </>
       )}
     </section>
   )
 }
 
-/** The talent pointed at, or last clicked: what each rank does, what it costs and what's stopping it. */
-function TalentDetails({
+/**
+ * A talent's tooltip, as in the game: its name and rank, what it needs (in red until met), what
+ * the rank does and the next, and what a click does. It stays up while the talent is clicked, so
+ * the rank in it changes as it's learned.
+ */
+function TalentTooltip({
   talent: t,
+  title,
+  rect,
   tree,
   specId,
-  onAdd,
-  onRemove,
 }: {
-  talent: TalentInfo | undefined
+  talent: TalentInfo
+  /** The tree's name: "Requires 5 points in Barbarian talents". */
+  title: string
+  rect: DOMRect
   tree: TalentTree
   specId: number | undefined
-  onAdd: (t: TalentInfo) => void
-  onRemove: (t: TalentInfo) => void
 }) {
-  if (!t) {
-    return (
-      <p className="talent-details talent-empty">
-        Point at a talent to see it. Click to learn a rank; right-click (or shift-click) to give one back.
-      </p>
-    )
-  }
+  const box = useRef<HTMLDivElement>(null)
+  const [position, setPosition] = useState<{ left: number; top: number }>()
   const rank = tree.rank(t)
   const shown = t.ranks[Math.max(rank, 1) - 1]!
   const next = rank > 0 && rank < t.ranks.length ? t.ranks[rank] : undefined
   const reasons = [...new Set(shown.effects.flatMap((e) => (e.notCounted ? [NOT_COUNTED[e.notCounted]] : [])))]
   const counted = shown.effects.some((e) => !e.notCounted)
-  const addBlock = tree.addBlock(t)
-  const removeBlock = tree.removeBlock(t)
+  const bought = isBought(t)
+  const addBlock = bought ? tree.addBlock(t) : undefined
+  const removeBlock = bought && rank > 0 ? tree.removeBlock(t) : undefined
   const required = tree.missingRequired(t)
-  const cost = !isBought(t)
-    ? required.length
-      ? `Granted once ${required.join(' and ')} ${required.length === 1 ? 'is' : 'are'} learned`
-      : 'Granted'
-    : `${plural(t.cost ?? 0, 'point')} per rank` + (isSignature(t, specId) ? '; rank 1 comes with the spec' : '')
-  return (
-    <div className="talent-details">
-      <div className="talent-details-head">
-        <ItemIcon icon={t.icon} size="small" />
-        <strong className="talent-name">{t.name}</strong>
-        <span className="talent-tag">
+  const missing = tree.missingToUnlock(t)
+
+  useLayoutEffect(() => {
+    if (!box.current) return
+    const r = box.current.getBoundingClientRect()
+    setPosition(placeBeside(rect, 'right', { width: r.width, height: r.height }, { width: window.innerWidth, height: window.innerHeight }))
+  }, [rect, rank])
+
+  return createPortal(
+    <div
+      ref={box}
+      className="hover-tooltip talent-tooltip"
+      role="tooltip"
+      id={`talent-tip-${t.id}`}
+      style={position ? { left: position.left, top: position.top } : { left: 0, top: 0, visibility: 'hidden' }}
+    >
+      <div className="tooltip">
+        <div className="tooltip-name">{t.name}</div>
+        <div>
           Rank {rank}/{t.ranks.length}
-        </span>
-        {isBought(t) && (
-          <span className="talent-details-buttons">
-            <button type="button" disabled={!!removeBlock} onClick={() => onRemove(t)} aria-label={`Give back a rank of ${t.name}`}>
-              −
-            </button>
-            <button type="button" disabled={!!addBlock} onClick={() => onAdd(t)} aria-label={`Learn a rank of ${t.name}`}>
-              +
-            </button>
-          </span>
+        </div>
+        {bought && missing > 0 && (
+          <div className="tooltip-red">
+            Requires {plural(t.unlock!, 'point')} in {title} talents
+          </div>
+        )}
+        {required.length > 0 && <div className="tooltip-red">Requires {required.join(' and ')}</div>}
+        {!bought ? (
+          <div className="tooltip-muted">{rank > 0 ? 'Granted' : 'Granted once what it needs is learned'}</div>
+        ) : (
+          <div className="tooltip-muted">
+            {plural(t.cost ?? 0, 'point')} per rank{isSignature(t, specId) ? '; rank 1 comes with the spec' : ''}
+          </div>
+        )}
+        <div className="tooltip-desc tooltip-gap">
+          <GameText text={shown.text} />
+        </div>
+        {next && (
+          <>
+            <div className="tooltip-gap">Next rank:</div>
+            <div className="tooltip-desc">
+              <GameText text={next.text} />
+            </div>
+          </>
+        )}
+        {reasons.length > 0 && (
+          <div className="tooltip-muted tooltip-gap">
+            {counted ? 'Partly counted: ' : 'Not counted: '}
+            {reasons.join(', ')}
+          </div>
+        )}
+        {bought && (
+          <div className="tooltip-gap">
+            {!addBlock ? (
+              <div className="tooltip-green">Click to learn</div>
+            ) : (
+              addBlock.kind === 'points' && <div className="tooltip-red">{blockText(addBlock)}</div>
+            )}
+            {rank > 0 &&
+              (removeBlock ? (
+                <div className="tooltip-muted">Can&apos;t unlearn: {blockText(removeBlock).toLowerCase()}</div>
+              ) : (
+                <div className="tooltip-green">Right-click to unlearn</div>
+              ))}
+          </div>
         )}
       </div>
-      <p className="talent-note">{cost}</p>
-      <p className="talent-text">
-        <GameText text={shown.text} />
-      </p>
-      {next && (
-        <p className="talent-text talent-next">
-          Next rank: <GameText text={next.text} />
-        </p>
-      )}
-      {reasons.length > 0 && (
-        <p className="talent-note">
-          {counted ? 'Partly counted: ' : 'Not counted: '}
-          {reasons.join(', ')}
-        </p>
-      )}
-      {isBought(t) && addBlock && addBlock.kind !== 'max' && <p className="talent-note talent-blocked">{blockText(addBlock)}</p>}
-      {isBought(t) && rank > 0 && removeBlock && removeBlock.kind !== 'max' && (
-        <p className="talent-note">Can&apos;t give back a rank: {blockText(removeBlock).toLowerCase()}</p>
-      )}
-    </div>
+    </div>,
+    document.body,
   )
 }
 

@@ -23,6 +23,7 @@
   --tooltip-border: #5a6275;
   --tooltip-green: #1eff00;
   --tooltip-yellow: #ffd100;
+  --tooltip-red: #ff2020;
 
   --header-height: 48px;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -1493,7 +1494,17 @@ button.enchant-row:hover {
   display: block;
 }
 
-/* A talent tree: its points in the head, the grid of icons, then the talent pointed at. */
+/* A tree's background from the game, darkened so the icons and their ranks stand out. */
+.talent-grid-tree.has-background {
+  background-color: #0b0b0f;
+  background-image:
+    linear-gradient(rgb(8 8 12 / 0.5), rgb(8 8 12 / 0.72)),
+    var(--tree-background);
+  background-size: cover;
+  background-position: center top;
+}
+
+/* A talent tree: its points in the head, the grid of icons. */
 .talent-grid-head {
   display: flex;
   align-items: baseline;
@@ -1522,6 +1533,15 @@ button.enchant-row:hover {
   gap: 8px;
   padding: 4px 2px 8px;
   overflow-x: auto;
+}
+
+/* Centred in the tree while it fits, scrolling from its left edge when it doesn't. */
+.talent-grid-scroll > :first-child {
+  margin-left: auto;
+}
+
+.talent-grid-scroll > :last-child {
+  margin-right: auto;
 }
 
 /* The points each row unlocks after, beside it. */
@@ -1613,7 +1633,6 @@ button.enchant-row:hover {
   border-style: dashed;
 }
 
-.talent-node.selected,
 .talent-node:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
@@ -1642,51 +1661,13 @@ button.enchant-row:hover {
   color: var(--accent);
 }
 
-/* Kept in view at the panel's bottom while a tall tree scrolls. */
-.talent-details {
-  position: sticky;
-  bottom: -12px;
-  z-index: 1;
-  min-height: 5.5em;
-  margin: 6px -12px -12px;
-  padding: 8px 12px 10px;
-  border-top: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
-  border-radius: 0 0 8px 8px;
-  background: var(--surface-2);
+/* A talent's tooltip: beside it, as in the game. */
+.talent-tooltip {
+  max-width: 320px;
 }
 
-.talent-details-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.talent-details-head .talent-name {
-  cursor: default;
-}
-
-.talent-details-head .talent-tag {
-  margin-left: auto;
-}
-
-.talent-details-buttons {
-  display: inline-flex;
-  gap: 4px;
-}
-
-.talent-details-buttons button {
-  min-width: 1.9em;
-  min-height: 0;
-  padding: 1px 6px;
-}
-
-.talent-next {
-  opacity: 0.8;
-}
-
-.talent-blocked {
-  color: var(--muted);
-  font-style: italic;
+.talent-tooltip .tooltip {
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.5);
 }
 
 /* A saved build the trees' rules don't allow: what it breaks, across both trees. */
@@ -2714,6 +2695,10 @@ button.enchant-row:hover {
 
 .tooltip-green {
   color: var(--tooltip-green);
+}
+
+.tooltip-red {
+  color: var(--tooltip-red);
 }
 
 .tooltip-ilvl,

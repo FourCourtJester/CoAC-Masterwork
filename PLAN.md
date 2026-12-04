@@ -137,6 +137,12 @@ In order:
    of Ursoc: column 2, row 9). Checked in game for Grovekeeper's class and spec trees
    (2026-12-04); if another class looks off, `npm run data:probe-layout -- --class <id>` lists
    each tab in that order (`data/talent-layout-probe.txt`). The full trees need the same layout.
+   Tooltips and backgrounds (2026-12-04): a talent's details are a WoW-style tooltip beside its
+   icon (no side panel). Each tree has the game's background, found by name in the client's
+   textures by `scripts/icons/treeBackgrounds.ts` during the icon step (no DBC names them):
+   `public/talent-backgrounds/<class-id|spec-id>.jpg`, picks in `reports/talent-backgrounds.md`,
+   corrections in `config/talent-backgrounds.json`. Spec tokens (ChrSpecs field 2) are kept for
+   the match. Unverified until a client run.
 3. ~~Conditional buffs~~ (done 2026-12-04): every buff the character casts from its own talents
    (Flourishing Growth, Primal Awakening, the Ancients, Golem Form, Protective Roar, Rock Barrier)
    is listed under "Conditional buffs" in the Talents view, off by default. Switched on, it counts
