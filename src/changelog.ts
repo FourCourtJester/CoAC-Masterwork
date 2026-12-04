@@ -21,6 +21,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       'A support track’s tier made only of buffs moved to Conditional buffs: switching one on picks it.',
       'Spells that weaken enemies (Witchblight) or guarantee your next few crits, parries or blocks (Annihilation, Counter Stance) aren’t shown as buffs any more.',
       'Share links carry which buffs are on, and your consumables.',
+      'The Items page’s location list only offers places something comes from: Deeprun Tram is gone.',
     ],
   },
   {
