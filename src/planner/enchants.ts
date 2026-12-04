@@ -79,6 +79,16 @@ export function enchantSlots(enchant: Enchant): string[] {
   return ['Armor']
 }
 
+/** The skill its recipe needs (300 for an Enchanting 300 recipe); 0 for enchants nobody crafts. */
+export function enchantRank(enchant: Enchant): number {
+  return Math.max(0, ...enchant.sources.map((s) => s.skillRank ?? 0), enchant.requiredSkill?.rank ?? 0)
+}
+
+/** The order enchants list in when nothing else sorts them: highest recipe skill first, then by name. */
+export function byEnchantRank(a: Enchant, b: Enchant): number {
+  return enchantRank(b) - enchantRank(a) || a.name.localeCompare(b.name)
+}
+
 /**
  * The enchant as an item with only its stats, for the totals and item scores. Its class and slot
  * are none, so it never counts as a weapon.

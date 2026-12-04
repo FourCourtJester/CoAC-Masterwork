@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Enchant, Item } from '../data/schema.ts'
 import {
   appliedEnchants,
+  byEnchantRank,
   cleanEnchants,
   enchantFits,
   enchantItem,
@@ -92,6 +93,16 @@ describe('enchants in the totals', () => {
     const all = [bracer, chest, armorKit, twoHand, weapon]
     expect(enchantsFor(greatsword, all, { strength: 1, agility: 1 }).map((e) => e.id)).toEqual([5, 6])
     expect(enchantsFor(greatsword, all, { strength: 1 }).map((e) => e.id)).toEqual([6, 5])
+  })
+
+  it('lists the highest recipe skill first when nothing else sorts them', () => {
+    const crafted = (id: number, name: string, skillRank: number) =>
+      enchant(id, { name, sources: [{ type: 'crafted', maps: [], profession: 'Enchanting', skillRank }] })
+    const list = [crafted(1, 'B', 250), enchant(2, { name: 'Quest' }), crafted(3, 'A', 300), crafted(4, 'C', 300), enchant(5, { name: 'Ring', requiredSkill: { profession: 'Enchanting', rank: 360 } })]
+    expect([...list].sort(byEnchantRank).map((e) => e.id)).toEqual([5, 3, 4, 1, 2])
+    // Without weights, the picker lists them the same way.
+    const ranked = (e: Enchant, skillRank: number): Enchant => ({ ...e, sources: [{ type: 'crafted', maps: [], skillRank }] })
+    expect(enchantsFor(greatsword, [ranked(twoHand, 100), ranked(weapon, 300)]).map((e) => e.id)).toEqual([6, 5])
   })
 })
 
