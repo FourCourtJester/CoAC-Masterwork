@@ -120,7 +120,16 @@ Parsing `item_template` took under a minute in a quick test, so the pipeline is 
 In order:
 
 1. General clean-up.
-2. Talent trees: the full trees, not just talents that change stats.
+2. ~~Talent trees~~ (done 2026-12-04): the full trees, not just talents that change stats.
+   Extraction keeps every talent with its cost, the points to unlock it (`unlock`), what it
+   `requires`, and the specs whose signature it is; each class gets `talentPoints` from
+   CharacterAdvancementEssence.dbc (the highest row at or below the level cap; 26/25 at 60), and
+   the planner falls back to 26/25 without it. The rules live in `src/planner/talentTree.ts`, as
+   the server checks them (AscensionCoATalentState.cpp): a talent unlocks once the points spent
+   in its tree on talents that unlock sooner reach its own; the signature is rank 1 with the
+   spec, out of class points; granted talents count once their `requires` are learned. A saved
+   build that breaks a rule still counts; the view lists what it breaks. Next: form, stance and
+   weapon conditionals, built on the tree.
    Order (2026-12-04): each tree lists its talents by row, then column, as the game places them,
    then by the points spent in the tree to unlock them, level and name. The row and column are
    two floats that start two bytes into CharacterAdvancement field 99 (column first): the fields

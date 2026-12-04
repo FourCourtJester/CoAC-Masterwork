@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ClassInfo } from '../data/schema.ts'
 import { statTotals } from './build.ts'
-import { cleanTalents, conditionalBuffs, parseTalents, serializeTalents, talentEffects, talentWield, visibleTalents } from './talents.ts'
+import { cleanTalents, conditionalBuffs, parseTalents, serializeTalents, talentEffects, talentWield, trackTalents } from './talents.ts'
 
 const cls = {
   id: 12,
@@ -28,9 +28,9 @@ describe('a support track', () => {
   } as unknown as ClassInfo
 
   it('lists the track apart from the trees, a tier per choice in level order', async () => {
-    const { visibleTalents } = await import('./talents.ts')
-    const { specTree, track } = visibleTalents(support, 7)
-    expect(specTree).toEqual([])
+    const { trees } = await import('./talentTree.ts')
+    expect(trees(support, 7).specTree).toEqual([])
+    const { track } = trackTalents(support, 7)
     expect(track.map((t) => [t.level, t.options.map((o) => o.id)])).toEqual([
       [10, [12]],
       [20, [10, 11]],
@@ -128,7 +128,7 @@ describe('a conditional buff', () => {
   })
 
   it("lists a track's tier of buffs with the conditional buffs, and a mixed tier in the track", () => {
-    const { track, trackBuffs } = visibleTalents(buffing, 7)
+    const { track, trackBuffs } = trackTalents(buffing, 7)
     expect(track.map((t) => t.options.map((o) => o.id))).toEqual([[43, 44]])
     expect(trackBuffs.map((t) => t.id)).toEqual([42])
     // Offered whether or not picked; a mixed tier's buff once it's picked.

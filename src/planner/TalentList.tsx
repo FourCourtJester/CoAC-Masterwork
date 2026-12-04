@@ -1,6 +1,8 @@
-import type { RaceTrait, TalentEffect, TalentInfo } from '../data/schema.ts'
+import { useState, type MouseEvent } from 'react'
+import type { ClassInfo, RaceTrait, TalentEffect, TalentInfo } from '../data/schema.ts'
 import { GameText } from '../items/GameText.tsx'
 import { ItemIcon } from '../items/ItemIcon.tsx'
+import { gridLayout, isBought, isSignature, TalentTree, type TalentBlock, type TalentProblem } from './talentTree.ts'
 import { buffKey, debuffKey, hasDebuff, type TalentChoices, type TrackTier } from './talents.ts'
 
 const NOT_COUNTED: Record<NonNullable<TalentEffect['notCounted']>, string> = {
@@ -12,9 +14,14 @@ const NOT_COUNTED: Record<NonNullable<TalentEffect['notCounted']>, string> = {
   unmodelled: "a bonus the planner doesn't work out",
 }
 
+/** A talent's place in the grid: icons this wide, this far apart (px). */
+const NODE = 40
+const GAP = 14
+const CELL = NODE + GAP
+
 interface Props {
-  classTree: TalentInfo[]
-  specTree: TalentInfo[]
+  cls?: ClassInfo
+  specId?: number
   /** Free choices (a support's buffs), one option per tier. */
   track: TrackTier[]
   /** The track's options that are buffs alone in their tier: switched on with the conditional buffs. */
@@ -34,11 +41,11 @@ interface Props {
 }
 
 /**
- * The class's talents that change stats, the class tree beside the spec's: tick the ones the
- * character has, and pick the rank of those with several. Spec passives granted without points
- * are always on. The Stats view counts what's ticked.
+ * The class tree beside the spec's, as in the game: click a talent to learn a rank, right-click to
+ * give one back, within each tree's points, its rows' locks and what each talent needs first. The
+ * Stats view counts what's learned.
  */
-export function TalentList({ classTree, specTree, track, trackBuffs, conditional, racials, className, specName, raceName, available, choices, onChoices }: Props) {
+export function TalentList({ cls, specId, track, trackBuffs, conditional, racials, className, specName, raceName, available, choices, onChoices }: Props) {
   if (!available) {
     return (
       <p className="talent-empty">
@@ -47,18 +54,16 @@ export function TalentList({ classTree, specTree, track, trackBuffs, conditional
       </p>
     )
   }
-  const set = (id: number, rank: number) => {
-    const next = { ...choices }
-    if (rank > 0) next[id] = rank
-    else delete next[id]
+  const tree = new TalentTree(cls, specId, choices)
+  const setRank = (talent: TalentInfo, rank: number) => {
+    const next = tree.withRank(talent, rank)
     // A debuff the talent puts on the target starts out kept up, and goes with the talent.
-    const talent = [...classTree, ...specTree].find((t) => t.id === id)
-    if (talent && hasDebuff(talent) && !talent.automatic) {
-      if (rank > 0 && !choices[id]) next[debuffKey(id)] = 1
-      if (rank === 0) delete next[debuffKey(id)]
+    if (hasDebuff(talent)) {
+      if (rank > 0 && !tree.rank(talent)) next[debuffKey(talent.id)] = 1
+      if (rank === 0) delete next[debuffKey(talent.id)]
     }
     // A buff goes with its talent.
-    if (rank === 0) delete next[buffKey(id)]
+    if (rank === 0) delete next[buffKey(talent.id)]
     onChoices(next)
   }
   const setBuff = (talent: TalentInfo, up: boolean) => {
@@ -81,11 +86,30 @@ export function TalentList({ classTree, specTree, track, trackBuffs, conditional
     else delete next[debuffKey(id)]
     onChoices(next)
   }
+  const problems = tree.problems()
+  const debuffs = [...tree.classTree, ...tree.specTree].filter((t) => tree.rank(t) > 0 && hasDebuff(t))
   return (
     <div className="talent-trees">
-      <TalentTree title="Class" talents={classTree} choices={choices} onSet={set} onDebuff={setDebuff} />
+      {problems.length > 0 && <TalentProblems problems={problems} />}
+      <TreeGrid
+        title={className ?? 'Class'}
+        which="class"
+        talents={tree.classTree}
+        tree={tree}
+        specId={specId}
+        onRank={setRank}
+        onReset={() => onChoices(tree.reset('class'))}
+      />
       {specName ? (
-        <TalentTree title={specName} talents={specTree} choices={choices} onSet={set} onDebuff={setDebuff} />
+        <TreeGrid
+          title={specName}
+          which="spec"
+          talents={tree.specTree}
+          tree={tree}
+          specId={specId}
+          onRank={setRank}
+          onReset={() => onChoices(tree.reset('spec'))}
+        />
       ) : (
         <p className="talent-empty">Choose a spec for the character (the pencil above) to see its talents.</p>
       )}
@@ -113,24 +137,340 @@ export function TalentList({ classTree, specTree, track, trackBuffs, conditional
         />
       )}
       {conditional.length > 0 && <ConditionalBuffs buffs={conditional} choices={choices} onBuff={setBuff} />}
-      {racials.length > 0 && (
-        <TalentTree
-          title={raceName ? `${raceName} racials` : 'Racials'}
-          wide
-          // A racial is one always-on rank: the talent rows show it as such.
-          talents={racials.map((r) => ({
-            id: -r.spell,
-            name: r.name,
-            ...(r.icon && { icon: r.icon }),
-            automatic: true,
-            ranks: [{ spell: r.spell, text: r.text, effects: r.effects }],
-          }))}
-          choices={choices}
-          onSet={set}
-          onDebuff={setDebuff}
-        />
+      {debuffs.length > 0 && (
+        <section className="talent-tree talent-wide">
+          <h3>
+            Debuffs on the target <span className="talent-track-hint">counted while kept up</span>
+          </h3>
+          <ul>
+            {debuffs.map((t) => (
+              <li key={t.id} className="talent on talent-static">
+                <span className="talent-icon">
+                  <ItemIcon icon={t.icon} size="small" />
+                </span>
+                <div className="talent-body">
+                  <div className="talent-head">
+                    <span className="talent-name">{t.name}</span>
+                  </div>
+                  <DebuffToggle talent={t} up={!!choices[debuffKey(t.id)]} onChange={(up) => setDebuff(t.id, up)} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {racials.length > 0 && <Racials title={raceName ? `${raceName} racials` : 'Racials'} racials={racials} />}
+    </div>
+  )
+}
+
+/** What a saved build breaks: kept as saved, and counted, until it's fixed. */
+function TalentProblems({ problems }: { problems: TalentProblem[] }) {
+  const line = (p: TalentProblem) =>
+    p.kind === 'points'
+      ? `${p.spent} of ${p.points} points spent in the ${p.tree} tree`
+      : p.kind === 'unlock'
+        ? `${p.talent.name}: its row needs ${plural(p.missing, 'more point')} in the tree`
+        : `${p.talent.name} needs ${p.names.join(' and ')} first`
+  return (
+    <div className="talent-problems talent-wide" role="status">
+      <strong>This build breaks the game&apos;s rules</strong> (saved before the full trees, or with other data). It still counts as
+      saved; give back ranks to fix it:
+      <ul>
+        {problems.map((p, i) => (
+          <li key={i}>{line(p)}</li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
+
+/** Why a talent can't take a rank, or give one back, in words. */
+function blockText(block: TalentBlock): string {
+  switch (block.kind) {
+    case 'max':
+      return 'At its top rank'
+    case 'points':
+      return 'No points left in this tree'
+    case 'unlock':
+      return `Spend ${plural(block.missing, 'more point')} in this tree to unlock its row`
+    case 'requires':
+      return `Learn ${block.names.join(' and ')} first`
+    case 'granted':
+      return 'Granted, not bought'
+    case 'signature':
+      return 'Comes with the spec'
+    case 'needed':
+      return `${block.names.join(' and ')} ${block.names.length === 1 ? 'needs' : 'need'} it`
+  }
+}
+
+/**
+ * One tree as a grid of icons where the game places them, each with its rank: learned in gold,
+ * one that can take a rank in green, locked ones dimmed. Lines run from a talent to what needs it.
+ * Rows that unlock after points spent show how many on the left.
+ */
+function TreeGrid({
+  title,
+  which,
+  talents,
+  tree,
+  specId,
+  onRank,
+  onReset,
+}: {
+  title: string
+  which: 'class' | 'spec'
+  talents: TalentInfo[]
+  tree: TalentTree
+  specId: number | undefined
+  onRank: (talent: TalentInfo, rank: number) => void
+  onReset: () => void
+}) {
+  const [selected, setSelected] = useState<number>()
+  const [hovered, setHovered] = useState<number>()
+  const { cells, rows, columns } = gridLayout(talents)
+  const spent = tree.spent(which)
+  const points = tree.points[which]
+  const byId = new Map(cells.map((c) => [c.talent.id, c]))
+  // The points each row unlocks after: the least of its bought talents'.
+  const rowUnlock = new Map<number, TalentInfo>()
+  for (const c of cells) {
+    if (!c.talent.unlock || !isBought(c.talent)) continue
+    const least = rowUnlock.get(c.row)
+    if (!least || c.talent.unlock < least.unlock!) rowUnlock.set(c.row, c.talent)
+  }
+  const center = (c: { row: number; column: number }) => ({ x: c.column * CELL + NODE / 2, y: c.row * CELL + NODE / 2 })
+  const shownId = hovered ?? selected
+  const shown = shownId === undefined ? undefined : byId.get(shownId)?.talent
+  const bought = talents.some((t) => isBought(t) && tree.rank(t) > 0 && !(isSignature(t, specId) && tree.rank(t) === 1))
+  const add = (t: TalentInfo) => {
+    setSelected(t.id)
+    if (!tree.addBlock(t)) onRank(t, tree.rank(t) + 1)
+  }
+  const remove = (t: TalentInfo, e?: MouseEvent) => {
+    e?.preventDefault()
+    setSelected(t.id)
+    if (!tree.removeBlock(t)) onRank(t, tree.rank(t) - 1)
+  }
+  return (
+    <section className="talent-tree talent-grid-tree">
+      <h3 className="talent-grid-head">
+        <span>{title}</span>
+        <span className={`talent-points${spent > points ? ' over' : ''}`}>
+          {spent} / {points} points
+        </span>
+        {bought && (
+          <button type="button" className="link-button" onClick={onReset}>
+            Reset
+          </button>
+        )}
+      </h3>
+      {talents.length === 0 ? (
+        <p className="talent-empty">No talents in this tree at this level.</p>
+      ) : (
+        <>
+          <div className="talent-grid-scroll">
+            <div className="talent-grid-rows" style={{ height: rows * CELL - GAP }}>
+              {[...rowUnlock].map(([row, least]) => (
+                <span
+                  key={row}
+                  className={`talent-row-lock${tree.missingToUnlock(least) ? '' : ' open'}`}
+                  style={{ top: row * CELL + NODE / 2 }}
+                  data-tip={`This row unlocks after ${plural(least.unlock!, 'point')} spent in the tree on the rows above.`}
+                >
+                  {least.unlock}
+                </span>
+              ))}
+            </div>
+            <div
+              className="talent-grid"
+              style={{ width: columns * CELL - GAP, height: rows * CELL - GAP }}
+              onMouseLeave={() => setHovered(undefined)}
+            >
+              <svg className="talent-links" width={columns * CELL - GAP} height={rows * CELL - GAP} aria-hidden="true">
+                {cells.flatMap((c) =>
+                  (c.talent.requires ?? []).flatMap((id) => {
+                    const from = byId.get(id)
+                    if (!from) return []
+                    const a = center(from)
+                    const b = center(c)
+                    return [
+                      <line
+                        key={`${id}-${c.talent.id}`}
+                        x1={a.x}
+                        y1={a.y}
+                        x2={b.x}
+                        y2={b.y}
+                        className={tree.rank(from.talent) > 0 ? 'met' : undefined}
+                      />,
+                    ]
+                  }),
+                )}
+              </svg>
+              {cells.map(({ talent: t, row, column }) => {
+                const rank = tree.rank(t)
+                const state = !isBought(t)
+                  ? rank > 0
+                    ? 'granted'
+                    : 'locked'
+                  : rank >= t.ranks.length
+                    ? 'maxed'
+                    : rank > 0
+                      ? tree.addBlock(t)?.kind === 'points'
+                        ? 'learned'
+                        : 'learned open'
+                      : tree.addBlock(t)
+                        ? 'locked'
+                        : 'open'
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    className={`talent-node ${state}${selected === t.id ? ' selected' : ''}`}
+                    style={{ left: column * CELL, top: row * CELL }}
+                    aria-label={`${t.name}, rank ${rank} of ${t.ranks.length}`}
+                    onClick={(e) => (e.shiftKey ? remove(t, e) : add(t))}
+                    onContextMenu={(e) => remove(t, e)}
+                    onMouseEnter={() => setHovered(t.id)}
+                    onFocus={() => setSelected(t.id)}
+                  >
+                    <ItemIcon icon={t.icon} size="medium" />
+                    {isBought(t) && (
+                      <span className="talent-node-rank">
+                        {rank}/{t.ranks.length}
+                      </span>
+                    )}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+          <TalentDetails
+            talent={shown}
+            tree={tree}
+            specId={specId}
+            onAdd={(t) => add(t)}
+            onRemove={(t) => remove(t)}
+          />
+        </>
+      )}
+    </section>
+  )
+}
+
+/** The talent pointed at, or last clicked: what each rank does, what it costs and what's stopping it. */
+function TalentDetails({
+  talent: t,
+  tree,
+  specId,
+  onAdd,
+  onRemove,
+}: {
+  talent: TalentInfo | undefined
+  tree: TalentTree
+  specId: number | undefined
+  onAdd: (t: TalentInfo) => void
+  onRemove: (t: TalentInfo) => void
+}) {
+  if (!t) {
+    return (
+      <p className="talent-details talent-empty">
+        Point at a talent to see it. Click to learn a rank; right-click (or shift-click) to give one back.
+      </p>
+    )
+  }
+  const rank = tree.rank(t)
+  const shown = t.ranks[Math.max(rank, 1) - 1]!
+  const next = rank > 0 && rank < t.ranks.length ? t.ranks[rank] : undefined
+  const reasons = [...new Set(shown.effects.flatMap((e) => (e.notCounted ? [NOT_COUNTED[e.notCounted]] : [])))]
+  const counted = shown.effects.some((e) => !e.notCounted)
+  const addBlock = tree.addBlock(t)
+  const removeBlock = tree.removeBlock(t)
+  const required = tree.missingRequired(t)
+  const cost = !isBought(t)
+    ? required.length
+      ? `Granted once ${required.join(' and ')} ${required.length === 1 ? 'is' : 'are'} learned`
+      : 'Granted'
+    : `${plural(t.cost ?? 0, 'point')} per rank` + (isSignature(t, specId) ? '; rank 1 comes with the spec' : '')
+  return (
+    <div className="talent-details">
+      <div className="talent-details-head">
+        <ItemIcon icon={t.icon} size="small" />
+        <strong className="talent-name">{t.name}</strong>
+        <span className="talent-tag">
+          Rank {rank}/{t.ranks.length}
+        </span>
+        {isBought(t) && (
+          <span className="talent-details-buttons">
+            <button type="button" disabled={!!removeBlock} onClick={() => onRemove(t)} aria-label={`Give back a rank of ${t.name}`}>
+              −
+            </button>
+            <button type="button" disabled={!!addBlock} onClick={() => onAdd(t)} aria-label={`Learn a rank of ${t.name}`}>
+              +
+            </button>
+          </span>
+        )}
+      </div>
+      <p className="talent-note">{cost}</p>
+      <p className="talent-text">
+        <GameText text={shown.text} />
+      </p>
+      {next && (
+        <p className="talent-text talent-next">
+          Next rank: <GameText text={next.text} />
+        </p>
+      )}
+      {reasons.length > 0 && (
+        <p className="talent-note">
+          {counted ? 'Partly counted: ' : 'Not counted: '}
+          {reasons.join(', ')}
+        </p>
+      )}
+      {isBought(t) && addBlock && addBlock.kind !== 'max' && <p className="talent-note talent-blocked">{blockText(addBlock)}</p>}
+      {isBought(t) && rank > 0 && removeBlock && removeBlock.kind !== 'max' && (
+        <p className="talent-note">Can&apos;t give back a rank: {blockText(removeBlock).toLowerCase()}</p>
       )}
     </div>
+  )
+}
+
+/** The race's passives, always on. */
+function Racials({ title, racials }: { title: string; racials: RaceTrait[] }) {
+  return (
+    <section className="talent-tree talent-wide">
+      <h3>{title}</h3>
+      <ul>
+        {racials.map((r) => {
+          const reasons = [...new Set(r.effects.flatMap((e) => (e.notCounted ? [NOT_COUNTED[e.notCounted]] : [])))]
+          const counted = r.effects.some((e) => !e.notCounted)
+          return (
+            <li key={r.spell} className="talent on talent-static">
+              <span className="talent-icon">
+                <ItemIcon icon={r.icon} size="small" />
+              </span>
+              <div className="talent-body">
+                <div className="talent-head">
+                  <span className="talent-name">{r.name}</span>
+                  <span className="talent-tag">Always on</span>
+                </div>
+                <p className="talent-text">
+                  <GameText text={r.text} />
+                </p>
+                {reasons.length > 0 && (
+                  <p className="talent-note">
+                    {counted ? 'Partly counted: ' : 'Not counted: '}
+                    {reasons.join(', ')}
+                  </p>
+                )}
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
   )
 }
 
@@ -206,113 +546,6 @@ function TalentTrack({
         })}
       </ol>
     </section>
-  )
-}
-
-function TalentTree({
-  title,
-  talents,
-  choices,
-  onSet,
-  onDebuff,
-  wide,
-}: {
-  title: string
-  talents: TalentInfo[]
-  choices: TalentChoices
-  onSet: (id: number, rank: number) => void
-  onDebuff: (id: number, up: boolean) => void
-  /** Spans both columns, like the support track. */
-  wide?: boolean
-}) {
-  return (
-    <section className={wide ? 'talent-tree talent-wide' : 'talent-tree'}>
-      <h3>{title}</h3>
-      {talents.length === 0 ? (
-        <p className="talent-empty">No talents here change stats.</p>
-      ) : (
-        <ul>
-          {talents.map((t) => (
-            <TalentRow
-              key={t.id}
-              talent={t}
-              rank={choices[t.id] ?? 0}
-              debuffUp={!!choices[debuffKey(t.id)]}
-              onSet={(rank) => onSet(t.id, rank)}
-              onDebuff={(up) => onDebuff(t.id, up)}
-            />
-          ))}
-        </ul>
-      )}
-    </section>
-  )
-}
-
-function TalentRow({
-  talent,
-  rank,
-  debuffUp,
-  onSet,
-  onDebuff,
-}: {
-  talent: TalentInfo
-  rank: number
-  debuffUp: boolean
-  onSet: (rank: number) => void
-  onDebuff: (up: boolean) => void
-}) {
-  const on = talent.automatic || rank > 0
-  const shown = talent.ranks[Math.min(Math.max(talent.automatic ? talent.ranks.length : rank, 1), talent.ranks.length) - 1]!
-  const reasons = [...new Set(shown.effects.flatMap((e) => (e.notCounted ? [NOT_COUNTED[e.notCounted]] : [])))]
-  const counted = shown.effects.some((e) => !e.notCounted)
-  const id = `talent-${talent.id}`
-  return (
-    <li className={`talent${on ? ' on' : ''}`}>
-      <input
-        id={id}
-        type="checkbox"
-        checked={on}
-        disabled={talent.automatic}
-        onChange={(e) => onSet(e.target.checked ? Math.max(rank, talent.ranks.length) : 0)}
-      />
-      <label htmlFor={id} className="talent-icon">
-        <ItemIcon icon={talent.icon} size="small" />
-      </label>
-      <div className="talent-body">
-        <div className="talent-head">
-          <label htmlFor={id} className="talent-name">
-            {talent.name}
-          </label>
-          {talent.automatic ? (
-            <span className="talent-tag">Always on</span>
-          ) : (
-            talent.ranks.length > 1 && (
-              // Picking a rank also ticks the talent.
-              <span className="talent-rank">
-                Rank
-                <span className="segmented" role="group" aria-label={`${talent.name} rank`}>
-                  {talent.ranks.map((_, i) => (
-                    <button key={i} type="button" aria-pressed={on && rank === i + 1} onClick={() => onSet(i + 1)}>
-                      {i + 1}
-                    </button>
-                  ))}
-                </span>
-              </span>
-            )
-          )}
-        </div>
-        <p className="talent-text">
-          <GameText text={shown.text} />
-        </p>
-        {reasons.length > 0 && (
-          <p className="talent-note">
-            {counted ? 'Partly counted: ' : 'Not counted: '}
-            {reasons.join(', ')}
-          </p>
-        )}
-        {on && hasDebuff(talent) && <DebuffToggle talent={talent} up={debuffUp} onChange={onDebuff} />}
-      </div>
-    </li>
   )
 }
 

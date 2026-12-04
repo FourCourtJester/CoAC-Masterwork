@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { Consumable, Item, RaceTrait, TalentInfo } from '../data/schema.ts'
+import type { ClassInfo, Consumable, Item, RaceTrait, TalentInfo } from '../data/schema.ts'
 import type { StatTotals } from './build.ts'
 import { MANA_LINE, type RatingContext, STAT_GROUPS, type StatLine, type Weights, hasWeights } from './statLines.ts'
 import { TalentList } from './TalentList.tsx'
@@ -29,10 +29,10 @@ interface Props {
   onView: (view: StatView) => void
   weights: Weights
   onWeights: (weights: Weights) => void
-  /** Talents that change stats: the class tree and the chosen spec's. */
+  /** The class's talent trees, the chosen spec's among them. */
   talents: {
-    classTree: TalentInfo[]
-    specTree: TalentInfo[]
+    cls?: ClassInfo
+    specId?: number
     track: TrackTier[]
     trackBuffs: TalentInfo[]
     conditional: [TalentInfo, number][]
@@ -103,9 +103,9 @@ export function StatSummary({
           <>
             <span
               className="stat-summary-hint"
-              data-tip="Your class's talents that affect stats. Tick the ones your character has; the Stats view counts them."
+              data-tip="Your class tree and your spec's, as in the game: click a talent to learn a rank, right-click to give one back. The Stats view counts what's learned."
             >
-              Your class&apos;s talents that affect stats. Tick the ones you have.
+              Click to learn a rank, right-click to give one back.
             </span>
             {Object.keys(talentChoices).length > 0 && (
               <button type="button" className="link-button" onClick={() => onTalentChoices({})}>

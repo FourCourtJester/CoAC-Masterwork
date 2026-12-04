@@ -37,7 +37,7 @@ import { deletePickerFilters } from './pickerFilters.ts'
 import { PanelVideo } from './PanelVideo.tsx'
 import { type StatView, StatSummary } from './StatSummary.tsx'
 import { SideBoxes } from './SideBoxes.tsx'
-import { conditionalBuffs, talentEffects, talentWield, visibleTalents } from './talents.ts'
+import { conditionalBuffs, talentEffects, talentWield, trackTalents } from './talents.ts'
 import { activeConsumables, chooseConsumable, type ConsumableChoices, consumableStatEffects } from './consumables.ts'
 import { itemRolls, rollIds, withRoll } from './rolls.ts'
 import { appliedEnchants, enchantFits, enchantItem, enchantShort } from './enchants.ts'
@@ -358,7 +358,9 @@ export function Planner() {
                     setRoster(upsertCharacter(roster, Object.keys(weights).length ? { ...rest, weights } : rest))
                   }}
                   talents={{
-                    ...visibleTalents(cls, active.specId),
+                    ...(cls && { cls }),
+                    ...(active.specId !== undefined && { specId: active.specId }),
+                    ...trackTalents(cls, active.specId),
                     conditional: conditionalBuffs(cls, active.specId, active.talents),
                     racials: raceTraits(cls, race),
                     ...(spec && { specName: spec.name }),

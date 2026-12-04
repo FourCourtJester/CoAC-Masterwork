@@ -1,9 +1,10 @@
 /**
  * The talents a character has chosen, by talent ID, and what they add to its stats and the weapons
- * it can wield. Only talents that change either are offered; spec passives granted without points
- * count by themselves.
+ * it can wield. Talents granted without points count by themselves once what they need is learned;
+ * the spec's signature talent counts at rank 1 at least.
  */
 import type { ClassInfo, TalentEffect, TalentInfo, Wield } from '../data/schema.ts'
+import { learnedRanks, trees } from './talentTree.ts'
 
 /**
  * The rank chosen for each talent, by talent ID (1 for the first rank), and `<id>d` set to 1 when
@@ -59,39 +60,36 @@ function trackTiers(all: TalentInfo[]): TrackTier[] {
 const buffTier = (tier: TrackTier) => tier.options.every(isBuff)
 
 /**
- * The talents shown for a class and spec: the class tree, the spec's tree, the track of free
- * choices (a support's buffs: one option per tier), tiers in level order, and the track's options
- * that are conditional buffs alone in their tier (Flourishing Growth): those are listed with the
- * conditional buffs, switched on to count, instead of picked in the track.
+ * The free choices for a class and spec, apart from the trees: the track (a support's buffs: one
+ * option per tier), tiers in level order, and the track's options that are conditional buffs alone
+ * in their tier (Flourishing Growth): those are listed with the conditional buffs, switched on to
+ * count, instead of picked in the track.
  */
-export function visibleTalents(
-  cls: ClassInfo | undefined,
-  specId: number | undefined,
-): { classTree: TalentInfo[]; specTree: TalentInfo[]; track: TrackTier[]; trackBuffs: TalentInfo[] } {
+export function trackTalents(cls: ClassInfo | undefined, specId: number | undefined): { track: TrackTier[]; trackBuffs: TalentInfo[] } {
   const all = (cls?.talents ?? []).filter((t) => t.spec === undefined || t.spec === specId)
   const tiers = trackTiers(all)
   return {
-    classTree: all.filter((t) => t.spec === undefined && !t.choiceGroup),
-    specTree: specId === undefined ? [] : all.filter((t) => t.spec === specId && !t.choiceGroup),
     track: tiers.filter((tier) => !buffTier(tier)),
     trackBuffs: tiers.filter(buffTier).flatMap((tier) => tier.options),
   }
 }
 
 /**
- * The character's talents and the rank of each: the chosen rank of each chosen talent of the class
- * tree and the spec's, the option picked in each tier of the track, and the top rank of the
- * passives granted without points.
+ * The character's talents and the rank of each: the ranks learned in the class tree and the
+ * spec's (bought, the signature, and those granted), and the option picked in each tier of the
+ * track. A saved build breaking the trees' rules still counts as saved; the Talents view says what
+ * it breaks.
  */
 function activeTalents(cls: ClassInfo | undefined, specId: number | undefined, choices: TalentChoices): [TalentInfo, number][] {
-  const { classTree, specTree } = visibleTalents(cls, specId)
+  const { classTree, specTree } = trees(cls, specId)
+  const ranks = learnedRanks(cls, specId, choices)
   const track = trackTiers((cls?.talents ?? []).filter((t) => t.spec === undefined || t.spec === specId))
   // One option per tier of the track: the first chosen counts.
   const picked = track.flatMap((tier) => tier.options.filter((t) => choices[t.id]).slice(0, 1))
-  return [...classTree, ...specTree, ...picked].flatMap((t): [TalentInfo, number][] => {
-    const rank = Math.min(t.automatic ? t.ranks.length : (choices[t.id] ?? 0), t.ranks.length)
-    return rank > 0 ? [[t, rank]] : []
-  })
+  return [
+    ...[...classTree, ...specTree].flatMap((t): [TalentInfo, number][] => (ranks.has(t.id) ? [[t, ranks.get(t.id)!]] : [])),
+    ...picked.map((t): [TalentInfo, number] => [t, Math.min(choices[t.id]!, t.ranks.length)]),
+  ]
 }
 
 /**
@@ -101,7 +99,7 @@ function activeTalents(cls: ClassInfo | undefined, specId: number | undefined, c
  */
 export function conditionalBuffs(cls: ClassInfo | undefined, specId: number | undefined, choices: TalentChoices = {}): [TalentInfo, number][] {
   const had = activeTalents(cls, specId, choices).filter(([t]) => isBuff(t))
-  const { trackBuffs } = visibleTalents(cls, specId)
+  const { trackBuffs } = trackTalents(cls, specId)
   const extra = trackBuffs.filter((t) => !had.some(([h]) => h.id === t.id)).map((t): [TalentInfo, number] => [t, t.ranks.length])
   return [...had, ...extra]
 }

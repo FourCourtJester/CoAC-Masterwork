@@ -77,8 +77,11 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
             stat times its weight, added up), sorts by it, and shows how each compares with what you have on.
           </li>
           <li>
-            <strong>Talents</strong> lists your class&rsquo;s talents that affect stats. Tick the ones you have and pick their rank;
-            supports pick one buff per tier of their track. Buffs you cast are listed under Conditional buffs, off until you
+            <strong>Talents</strong> shows your class tree beside your spec&rsquo;s, as in the game. Click a talent to learn a
+            rank, right-click (or shift-click) to give one back. Each tree has its own points (26 and 25 at level 60), and a row
+            unlocks once enough points are spent in the tree above it; the number beside a row says how many. Your spec&rsquo;s
+            signature talent comes with the spec, and talents a spec grants count by themselves. Supports pick one buff per
+            tier of their track. Buffs you cast are listed under Conditional buffs, off until you
             switch them on; Stats then counts them (item scores don&rsquo;t). Bonuses that need a form or a weapon type are
             listed but not counted.
           </li>
