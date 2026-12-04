@@ -27,13 +27,21 @@ export interface FilterOptions {
   maps?: MapInfo[]
 }
 
-/** The sources, armor types, stats and effects `items` have. */
-export function filterOptions(items: Item[], categoryOf: (item: Item) => SourceCategory): FilterOptions {
+/** The sources, armor types, stats (their random rolls' too) and effects `items` have. */
+export function filterOptions(
+  items: Item[],
+  categoryOf: (item: Item) => SourceCategory,
+  variants?: (item: Item) => Pick<Item, 'stats' | 'resistances'>[],
+): FilterOptions {
   const stats = new Set<FilterStat>()
   const effects = new Set<number>()
+  const addStats = (form: Pick<Item, 'stats' | 'resistances'>) => {
+    for (const k of Object.keys(form.stats) as StatKey[]) stats.add(k)
+    for (const r of Object.keys(form.resistances ?? {})) stats.add(`${r}Resistance` as FilterStat)
+  }
   for (const i of items) {
-    for (const k of Object.keys(i.stats) as StatKey[]) stats.add(k)
-    for (const r of Object.keys(i.resistances ?? {})) stats.add(`${r}Resistance` as FilterStat)
+    addStats(i)
+    for (const form of variants?.(i) ?? []) addStats(form)
     for (const sp of i.spells ?? []) effects.add(sp.trigger)
   }
   const present = new Set(items.map(categoryOf))

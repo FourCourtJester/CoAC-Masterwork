@@ -26,8 +26,8 @@ const EFFECT_TRIGGERS: Partial<Record<EffectFilter, number>> = { use: 0, equip: 
 export type FilterStat = StatKey | `${Resistance}Resistance`
 export const RESISTANCE_STATS = RESISTANCES.map((r) => `${r}Resistance` as const)
 
-/** How much of a filter stat an item has (base stats only). */
-export function filterStatValue(item: Item, key: FilterStat): number {
+/** How much of a filter stat an item (or one of its rolls) has. */
+export function filterStatValue(item: Pick<Item, 'stats' | 'resistances'>, key: FilterStat): number {
   if (key.endsWith('Resistance')) return item.resistances?.[key.slice(0, -'Resistance'.length) as Resistance] ?? 0
   return item.stats[key as StatKey] ?? 0
 }
@@ -249,7 +249,17 @@ function sortValue(item: Item, key: SortKey, sourceLabel: (item: Item) => string
   }
 }
 
+/** Whether stats pass the stat filters: every included stat there, no excluded one. */
+export function matchesStatFilters(item: Pick<Item, 'stats' | 'resistances'>, filters: StatFilter[]): boolean {
+  return filters.every((f) => !filterStatValue(item, f.key) === !!f.exclude)
+}
+
 export interface FilterContext {
+  /**
+   * The forms an item comes in, for the stat filters: an item with random rolls with each roll's
+   * stats added. Empty or unset for an item that only comes as it is.
+   */
+  variants?: (item: Item) => Pick<Item, 'stats' | 'resistances'>[]
   /** The text the "source" sort orders by (the list's source column). */
   sourceLabel?: (item: Item) => string
   /** What kind of place a map is, for location groups ("All dungeons"). */
@@ -309,8 +319,12 @@ export function filterItems(items: Item[], query: ItemQuery, ctx: FilterContext 
     if (query.minSpeed !== undefined || query.maxSpeed !== undefined) {
       if (!item.delay || !inRange(item.delay / 1000, query.minSpeed, query.maxSpeed)) return false
     }
-    // Base stats only: a random roll ("of the Owl") neither adds a stat nor hides the item.
-    for (const f of query.stats) if (!filterStatValue(item, f.key) !== !!f.exclude) return false
+    // An item with random rolls passes when one of its rolls does: crafted boots that can roll
+    // Haste show under Haste, and under "no Spirit" while a roll leaves Spirit out.
+    if (query.stats.length) {
+      const forms = ctx.variants?.(item)
+      if (!(forms?.length ? forms : [item]).some((form) => matchesStatFilters(form, query.stats))) return false
+    }
     if (query.effect) {
       const spells = item.spells ?? []
       const has = trigger === undefined ? spells.length > 0 : spells.some((s) => s.trigger === trigger)

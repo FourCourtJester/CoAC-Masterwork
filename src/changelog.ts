@@ -24,6 +24,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       'The Enchants page has a Relic slot, and scopes list under Ranged.',
       'An enchant that raises every stat shows as “+4 Stats” on the gear slot rather than listing all five.',
       'Stat filters can leave a stat out: click a stat’s tag to flip it to “− Spirit” (red) and only items without Spirit stay; click again to need it, × to drop it. Links keep it.',
+      'Stat filters count random rolls: adding Haste Rating finds crafted gear that only gets Haste from a roll (Belt of the Archmage, Chromatic Cloak and about 3,000 more), and in the slot picker the item lists just its Haste rolls, scored at the best of them. Leaving a stat out keeps an item while one of its rolls goes without it.',
       'The “Add a stat…” list is grouped under the character sheet’s headings: Attributes, Physical, Spell, Ratings, Defense and the rest, and takes resistances too (Fire Resistance and the like).',
       'The Items page starts with an All / Armor / Weapons toggle. Armor (jewelry and cloaks included) offers armor slots and armor type; Weapons (shields included) offers weapon slots, weapon type, DPS and speed.',
       'A Special effects filter, on the Items page and in the planner’s item pickers: items with Use, Equip or Chance on hit effects, any of them, or none.',

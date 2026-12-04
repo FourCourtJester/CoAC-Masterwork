@@ -8,6 +8,7 @@ import { type SourceCategory, sourceCategory } from '../items/sourceCategory.ts'
 import { sourceSummary, type SourceSummary } from '../items/sourceSummary.ts'
 import { SLOTS, WEAPON_TYPES } from '../data/labels.ts'
 import type { Item } from '../data/schema.ts'
+import { itemRolls, withRoll } from '../planner/rolls.ts'
 import {
   clearFilters,
   defaultDescending,
@@ -50,14 +51,24 @@ export function ItemBrowser() {
       return c
     }
   }, [mapsById])
+  // Items with random rolls as each roll makes them, so a stat filter finds a stat only a roll gives.
+  const rolledForms = useMemo(() => {
+    const cache = new Map<Item, Item[]>()
+    return (i: Item) => {
+      let forms = cache.get(i)
+      if (!forms) cache.set(i, (forms = itemRolls(i, file).map((roll) => withRoll(i, roll))))
+      return forms
+    }
+  }, [file])
   const results = useMemo(
     () =>
       filterItems(items, query, {
         sourceLabel: (i) => sourceOf(i).label,
         mapType: (m) => mapsById.get(m)?.type,
         category: categoryOf,
+        variants: rolledForms,
       }),
-    [items, query, sourceOf, mapsById, categoryOf],
+    [items, query, sourceOf, mapsById, categoryOf, rolledForms],
   )
   // Offer only the choices the chosen slot's (or Armor's, or Weapons') items have, as the slot picker does.
   const options = useMemo(() => {
@@ -69,8 +80,8 @@ export function ItemBrowser() {
         (t) => t.key,
       ),
     )
-    return { ...filterOptions(inSlot, categoryOf), weaponTypes, maps: file.maps }
-  }, [items, query.slot, query.kind, categoryOf, file.maps])
+    return { ...filterOptions(inSlot, categoryOf, rolledForms), weaponTypes, maps: file.maps }
+  }, [items, query.slot, query.kind, categoryOf, file.maps, rolledForms])
 
   /** `item` defaults to the open item; null closes it. */
   const update = (next: ItemQuery, item: number | null | undefined = selectedId) => {

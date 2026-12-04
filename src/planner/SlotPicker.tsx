@@ -3,7 +3,15 @@ import { useItemData } from '../data/ItemDataContext.tsx'
 import type { Item, Proficiency, Wield } from '../data/schema.ts'
 import { type ItemScore, ItemList, type ItemVariant } from '../browser/ItemList.tsx'
 import { filterOptions, ItemFilters } from '../browser/ItemFilters.tsx'
-import { clearFilters, DEFAULT_QUERY, defaultDescending, filterItems, hasFilters, type ItemQuery } from '../browser/query.ts'
+import {
+  clearFilters,
+  DEFAULT_QUERY,
+  defaultDescending,
+  filterItems,
+  hasFilters,
+  type ItemQuery,
+  matchesStatFilters,
+} from '../browser/query.ts'
 import { type SourceCategory, sourceCategory } from '../items/sourceCategory.ts'
 import type { SourceSummary } from '../items/sourceSummary.ts'
 import { Icon } from '../ui/icons.tsx'
@@ -107,22 +115,39 @@ export function SlotPicker({
     [fitting, handTypes],
   )
 
-  // Offer only the choices this slot's items have; stats most common first.
-  const options = useMemo(() => filterOptions(inHand, categoryOf), [inHand, categoryOf])
-
-  // Each item's random rolls, scored and best first (by name without weights).
-  const rollsOf = useMemo(() => {
-    const cache = new Map<Item, { roll: Roll; score: number }[]>()
+  // Each item's random rolls (the item as rolled), scored and best first (by name without weights).
+  const allRollsOf = useMemo(() => {
+    const cache = new Map<Item, { roll: Roll; item: Item; score: number }[]>()
     return (i: Item) => {
       let list = cache.get(i)
       if (!list) {
-        list = itemRolls(i, file).map((roll) => ({ roll, score: weights ? itemScore(withRoll(i, roll), weights) : 0 }))
+        list = itemRolls(i, file).map((roll) => {
+          const rolled = withRoll(i, roll)
+          return { roll, item: rolled, score: weights ? itemScore(rolled, weights) : 0 }
+        })
         list.sort((a, b) => b.score - a.score || a.roll.suffix.localeCompare(b.roll.suffix))
         cache.set(i, list)
       }
       return list
     }
   }, [file, weights])
+  const rolledForms = useMemo(() => (i: Item) => allRollsOf(i).map((r) => r.item), [allRollsOf])
+  // With stat filters on, an item offers only the rolls that pass them: filtering Haste lists its
+  // Haste rolls.
+  const statFilters = query.stats
+  const rollsOf = useMemo(() => {
+    if (!statFilters.length) return allRollsOf
+    const cache = new Map<Item, { roll: Roll; item: Item; score: number }[]>()
+    return (i: Item) => {
+      let list = cache.get(i)
+      if (!list) cache.set(i, (list = allRollsOf(i).filter((r) => matchesStatFilters(r.item, statFilters))))
+      return list
+    }
+  }, [allRollsOf, statFilters])
+
+  // Offer only the choices this slot's items (and their rolls) have; stats most common first.
+  const options = useMemo(() => filterOptions(inHand, categoryOf, rolledForms), [inHand, categoryOf, rolledForms])
+
   // An item scores at its best roll: that's the one worth crafting.
   const scoreOf = useMemo(() => {
     const cache = new Map<Item, number>()
@@ -138,19 +163,19 @@ export function SlotPicker({
       inHand,
       // Score sorts below, from the tier order (so equal scores keep it).
       { ...query, ...(sort === 'score' && { sort: 'tier' as const, descending: true }) },
-      { sourceLabel: (i) => sourceOf(i).label, category: categoryOf },
+      { sourceLabel: (i) => sourceOf(i).label, category: categoryOf, variants: rolledForms },
     )
     if (sort === 'score') base.sort((a, b) => (descending ? scoreOf(b) - scoreOf(a) : scoreOf(a) - scoreOf(b)))
     return base
-  }, [inHand, query, sort, descending, sourceOf, categoryOf, scoreOf])
+  }, [inHand, query, sort, descending, sourceOf, categoryOf, scoreOf, rolledForms])
 
   const equipped = equippedId !== undefined ? itemsById.get(equippedId) : undefined
   // What's equipped scores as rolled.
   const equippedScore = useMemo(() => {
     if (!scoring || !equipped || !weights) return undefined
-    const roll = equippedRoll ? rollsOf(equipped).find((r) => r.roll.suffix === equippedRoll) : undefined
+    const roll = equippedRoll ? allRollsOf(equipped).find((r) => r.roll.suffix === equippedRoll) : undefined
     return roll ? roll.score : itemScore(equipped, weights)
-  }, [scoring, equipped, equippedRoll, weights, rollsOf])
+  }, [scoring, equipped, equippedRoll, weights, allRollsOf])
   const toScore = (value: number): ItemScore => ({ value, ...(equippedScore !== undefined && { delta: value - equippedScore }) })
   const score = useMemo(
     () => (scoring ? (i: Item): ItemScore => toScore(scoreOf(i)) : undefined),
@@ -160,12 +185,12 @@ export function SlotPicker({
   const variants = useMemo(
     () =>
       (i: Item): ItemVariant[] =>
-        rollsOf(i).map(({ roll, score: value }) => ({
+        rollsOf(i).map(({ roll, item, score: value }) => ({
           key: roll.suffix,
           label: roll.suffix,
           detail: statRangeShort(roll.stats, roll.low, roll.resistances, roll.lowResistances),
           chance: roll.chance,
-          item: withRoll(i, roll),
+          item,
           ...(scoring && { score: toScore(value) }),
         })),
     // eslint-disable-next-line react-hooks/exhaustive-deps

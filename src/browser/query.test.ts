@@ -87,6 +87,22 @@ describe('filterItems', () => {
     expect(ids(filterItems(all, q({ stats: [{ key: 'intellect' }, { key: 'spellPower', exclude: true }] })))).toEqual([4])
   })
 
+  it('matches stats an item gets from its random rolls, any roll will do', () => {
+    // The ring can roll Haste (of Speed) or Spirit (of the Owl).
+    const rolls = (i: Item) =>
+      i === ring
+        ? [{ stats: { ...ring.stats, hasteRating: 10 } }, { stats: { ...ring.stats, spirit: 8 } }]
+        : []
+    const filter = (stats: ItemQuery['stats']) => ids(filterItems(all, q({ stats }), { variants: rolls }))
+    expect(filter([{ key: 'hasteRating' }])).toEqual([4])
+    expect(filter([{ key: 'spirit', exclude: true }])).toEqual([10012, 3, 2, 4])
+    // One roll has to pass them all: none gives both.
+    expect(filter([{ key: 'hasteRating' }, { key: 'spirit' }])).toEqual([])
+    expect(filter([{ key: 'hasteRating' }, { key: 'spirit', exclude: true }])).toEqual([4])
+    // Every roll keeps the ring's Intellect.
+    expect(filter([{ key: 'intellect', exclude: true }])).toEqual([3, 2])
+  })
+
   it('filters by map', () => {
     expect(ids(filterItems(all, q({ map: 645 })))).toEqual([3])
   })
