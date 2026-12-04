@@ -2655,3 +2655,15 @@ button.enchant-row:hover {
   padding: 3px 12px;
   font-size: 0.85em;
 }
+
+/* The item browser's Armor/Weapons toggle spans the filter panel. */
+.segmented.item-kind {
+  display: flex;
+  margin-bottom: 0;
+}
+
+.segmented.item-kind button {
+  flex: 1;
+  padding: 5px 0;
+  font-size: 0.85em;
+}

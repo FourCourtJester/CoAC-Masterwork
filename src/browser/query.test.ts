@@ -109,10 +109,38 @@ describe('filterItems', () => {
   })
 })
 
+describe('Armor/Weapons, special effects and resistances', () => {
+  const trinket = item({ id: 5, name: 'Trinket', inventoryType: 12, class: 4, subclass: 0, spells: [{ id: 1, trigger: 0 }] })
+  const cloak = item({ id: 6, name: 'Cloak', inventoryType: 16, resistances: { fire: 10 }, spells: [{ id: 2, trigger: 1 }] })
+  const shield = item({ id: 7, name: 'Shield', inventoryType: 14, class: 4, subclass: 6 })
+  const items = [...all, trinket, cloak, shield]
+  const ids = (query: Partial<ItemQuery>) => filterItems(items, q(query)).map((i) => i.id).sort((a, b) => a - b)
+
+  it('splits armour (jewellery and cloaks too) from weapons (shields too)', () => {
+    expect(ids({ kind: 'armor' })).toEqual([2, 4, 5, 6, 10012])
+    expect(ids({ kind: 'weapon' })).toEqual([3, 7])
+  })
+
+  it('filters by special effect, by kind or none at all', () => {
+    expect(ids({ effect: 'any' })).toEqual([5, 6])
+    expect(ids({ effect: 'use' })).toEqual([5])
+    expect(ids({ effect: 'equip' })).toEqual([6])
+    expect(ids({ effect: 'hit' })).toEqual([])
+    expect(ids({ effect: 'none' })).toEqual([2, 3, 4, 7, 10012])
+  })
+
+  it('filters by resistance like a stat', () => {
+    expect(ids({ stats: [{ key: 'fireResistance' }] })).toEqual([6])
+    expect(ids({ kind: 'armor', stats: [{ key: 'fireResistance', exclude: true }] })).toEqual([2, 4, 5, 10012])
+  })
+})
+
 describe('hasFilters and clearFilters', () => {
   it('tells a filtered query from a sorted one, and clears the filters but not the sort', () => {
     expect(hasFilters(q({ sort: 'name' }))).toBe(false)
     expect(hasFilters(q({ minDps: 10 }))).toBe(true)
+    expect(hasFilters(q({ kind: 'weapon' }))).toBe(true)
+    expect(hasFilters(q({ effect: 'none' }))).toBe(true)
     expect(clearFilters(q({ search: 'x', category: 'raid', minSpeed: 2, sort: 'name', descending: false }))).toEqual(
       q({ sort: 'name', descending: false }),
     )
@@ -130,11 +158,26 @@ describe('query URL round trip', () => {
   it('omits defaults and restores every field', () => {
     expect(serializeQuery(DEFAULT_QUERY).toString()).toBe('')
     const query = q({
-      search: 'helm', slot: 'head', armorType: 'plate', weaponType: 'shield', category: 'dungeon', map: 645,
-      minItemLevel: 50, maxItemLevel: 70, minDps: 20, maxDps: 40.5, minSpeed: 1.5, maxSpeed: 3.8,
-      stats: [{ key: 'strength' }, { key: 'spirit', exclude: true }, { key: 'stamina' }], sort: 'strength', descending: false,
+      search: 'helm', kind: 'armor', slot: 'head', armorType: 'plate', category: 'dungeon', map: 645,
+      minItemLevel: 50, maxItemLevel: 70, effect: 'use',
+      stats: [{ key: 'strength' }, { key: 'spirit', exclude: true }, { key: 'fireResistance' }], sort: 'strength', descending: false,
     })
     expect(parseQuery(serializeQuery(query))).toEqual(query)
+    const weapons = q({ kind: 'weapon', slot: 'off-hand', weaponType: 'shield', minDps: 20, maxDps: 40.5, minSpeed: 1.5, maxSpeed: 3.8 })
+    expect(parseQuery(serializeQuery(weapons))).toEqual(weapons)
+  })
+
+  it('puts the slot and type filters under the Armor/Weapons toggle', () => {
+    // Links from before the toggle imply it.
+    expect(parseQuery(new URLSearchParams('slot=two-hand')).kind).toBe('weapon')
+    expect(parseQuery(new URLSearchParams('weapon=sword')).kind).toBe('weapon')
+    expect(parseQuery(new URLSearchParams('armor=plate')).kind).toBe('armor')
+    // A filter that doesn't belong under the toggle is dropped.
+    expect(parseQuery(new URLSearchParams('kind=armor&slot=two-hand&weapon=sword&dps_min=10'))).toMatchObject({
+      kind: 'armor', slot: '', weaponType: '', minDps: undefined,
+    })
+    expect(parseQuery(new URLSearchParams('kind=weapon&armor=plate')).armorType).toBe('')
+    expect(parseQuery(new URLSearchParams('dps_min=10')).minDps).toBeUndefined()
   })
 
   it('round-trips location groups', () => {

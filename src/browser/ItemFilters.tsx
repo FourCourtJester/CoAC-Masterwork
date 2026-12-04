@@ -3,27 +3,44 @@ import { ARMOR_TYPES, ITEM_CLASS_ARMOR, SLOTS, WEAPON_TYPES } from '../data/labe
 import { STAT_LABELS, type Item, type MapInfo, type StatKey } from '../data/schema.ts'
 import { SOURCE_CATEGORIES, SOURCE_CATEGORY_LABELS, type SourceCategory } from '../items/sourceCategory.ts'
 import { groupStatKeys } from '../planner/statLines.ts'
-import { LOCATION_GROUPS, type ItemQuery, type LocationGroup, type StatFilter } from './query.ts'
+import {
+  LOCATION_GROUPS,
+  RESISTANCE_STATS,
+  type EffectFilter,
+  type FilterStat,
+  type ItemKind,
+  type ItemQuery,
+  type LocationGroup,
+  type StatFilter,
+} from './query.ts'
 
 /** The choices the items on offer have, so empty ones aren't offered. */
 export interface FilterOptions {
   categories: SourceCategory[]
   armorTypes: typeof ARMOR_TYPES
-  /** The stats the items have. */
-  stats: StatKey[]
+  /** The stats the items have, resistances included. */
+  stats: FilterStat[]
+  /** The kinds of special effect the items have, by trigger (0 on use, 1 on equip, 2 chance on hit). */
+  effects: Set<number>
   /** The item browser's extras: the slot picker's slot is fixed. */
   weaponTypes?: Set<string>
   maps?: MapInfo[]
 }
 
-/** The sources, armor types and stats `items` have. */
+/** The sources, armor types, stats and effects `items` have. */
 export function filterOptions(items: Item[], categoryOf: (item: Item) => SourceCategory): FilterOptions {
-  const stats = new Set<StatKey>()
-  for (const i of items) for (const k of Object.keys(i.stats) as StatKey[]) stats.add(k)
+  const stats = new Set<FilterStat>()
+  const effects = new Set<number>()
+  for (const i of items) {
+    for (const k of Object.keys(i.stats) as StatKey[]) stats.add(k)
+    for (const r of Object.keys(i.resistances ?? {})) stats.add(`${r}Resistance` as FilterStat)
+    for (const sp of i.spells ?? []) effects.add(sp.trigger)
+  }
   const present = new Set(items.map(categoryOf))
   return {
     categories: SOURCE_CATEGORIES.filter((c) => present.has(c)),
     stats: [...stats],
+    effects,
     armorTypes: ARMOR_TYPES.filter((t) => items.some((i) => i.class === ITEM_CLASS_ARMOR && i.subclass === t.subclass)),
   }
 }
@@ -39,6 +56,37 @@ interface Props {
   autoFocus?: boolean
 }
 
+/** A stat filter's name: the item stat's, or "Fire Resistance". */
+export function filterStatLabel(key: FilterStat): string {
+  return key in STAT_LABELS ? STAT_LABELS[key as StatKey] : key[0]!.toUpperCase() + key.slice(1).replace('Resistance', ' Resistance')
+}
+
+/** The stat filter's choices under the character sheet's headings, resistances last but for Other. */
+function statChoices(keys: FilterStat[]): { title: string; keys: FilterStat[] }[] {
+  const resistances = RESISTANCE_STATS.filter((k) => keys.includes(k))
+  const groups: { title: string; keys: FilterStat[] }[] = groupStatKeys(keys.filter((k) => !k.endsWith('Resistance')) as StatKey[])
+  if (resistances.length) {
+    const other = groups.findIndex((g) => g.title === 'Other')
+    groups.splice(other < 0 ? groups.length : other, 0, { title: 'Resistances', keys: resistances })
+  }
+  return groups
+}
+
+const KINDS: { key: ItemKind | ''; label: string }[] = [
+  { key: '', label: 'All' },
+  { key: 'armor', label: 'Armor' },
+  { key: 'weapon', label: 'Weapons' },
+]
+
+/** The special effect choices, with the trigger each needs (none for "any" and "none"). */
+const EFFECTS: { key: EffectFilter; label: string; trigger?: number }[] = [
+  { key: 'any', label: 'Has special effects' },
+  { key: 'use', label: 'Use effects', trigger: 0 },
+  { key: 'equip', label: 'Equip effects', trigger: 1 },
+  { key: 'hit', label: 'Chance on hit effects', trigger: 2 },
+  { key: 'none', label: 'No special effects' },
+]
+
 const LOCATION_GROUP_LABELS: Record<LocationGroup, string> = { dungeon: 'All dungeons', raid: 'All raids' }
 const MAP_GROUPS: { type: MapInfo['type']; label: string }[] = [
   { type: 'world', label: 'World' },
@@ -49,16 +97,29 @@ const MAP_GROUPS: { type: MapInfo['type']; label: string }[] = [
 
 /**
  * The item filters, shared by the item browser and the planner's slot picker: search, source, armor
- * type, required stats, item level, and for weapons DPS and speed. The browser adds slot, weapon
- * type and location.
+ * type, required stats, special effects, item level, and for weapons DPS and speed. The browser adds
+ * the Armor/Weapons toggle, slot, weapon type and location; its armor type shows under Armor only.
  */
 export function ItemFilters({ query, onChange, options, weapons, browser = false, autoFocus }: Props) {
   const set = <K extends keyof ItemQuery>(key: K, value: ItemQuery[K]) => onChange({ ...query, [key]: value })
   const setStats = (stats: StatFilter[]) => set('stats', stats)
   const statGroups = useMemo(
-    () => groupStatKeys(options.stats.filter((k) => !query.stats.some((f) => f.key === k))),
+    () => statChoices(options.stats.filter((k) => !query.stats.some((f) => f.key === k))),
     [options.stats, query.stats],
   )
+  const effects = EFFECTS.filter(
+    (e) => e.key === query.effect || (e.trigger === undefined ? options.effects.size > 0 : options.effects.has(e.trigger)),
+  )
+  /** The browser's toggle: a slot or type that doesn't belong under the new choice is cleared. */
+  const setKind = (kind: ItemKind | '') =>
+    onChange({
+      ...query,
+      kind,
+      slot: SLOTS.find((s) => s.key === query.slot)?.group === kind ? query.slot : '',
+      armorType: kind === 'armor' ? query.armorType : '',
+      weaponType: kind === 'weapon' ? query.weaponType : '',
+      ...(kind !== 'weapon' && { minDps: undefined, maxDps: undefined, minSpeed: undefined, maxSpeed: undefined }),
+    })
   const sortedMaps = useMemo(() => [...(options.maps ?? [])].sort((a, b) => a.name.localeCompare(b.name)), [options.maps])
   const range =
     (min: 'minItemLevel' | 'minDps' | 'minSpeed', max: 'maxItemLevel' | 'maxDps' | 'maxSpeed') =>
@@ -71,6 +132,15 @@ export function ItemFilters({ query, onChange, options, weapons, browser = false
 
   return (
     <div className={`item-filters${browser ? ' item-filters-browser' : ''}`}>
+      {browser && (
+        <div className="segmented item-kind" role="group" aria-label="Armor or weapons">
+          {KINDS.map((k) => (
+            <button key={k.key} type="button" aria-pressed={query.kind === k.key} onClick={() => setKind(k.key)}>
+              {k.label}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="item-filters-row">
         <input
           type="search"
@@ -81,22 +151,25 @@ export function ItemFilters({ query, onChange, options, weapons, browser = false
           autoFocus={autoFocus}
         />
         {browser && (
-          <select value={query.slot} onChange={(e) => set('slot', e.target.value)} aria-label="Slot">
+          <select
+            value={query.slot}
+            onChange={(e) => {
+              // A slot picked under All moves the toggle to its group.
+              const slot = e.target.value
+              onChange({ ...query, slot, kind: SLOTS.find((s) => s.key === slot)?.group ?? query.kind })
+            }}
+            aria-label="Slot"
+          >
             <option value="">Any slot</option>
-            <optgroup label="Armor">
-              {SLOTS.filter((s) => s.group === 'armor').map((s) => (
-                <option key={s.key} value={s.key}>
-                  {s.label}
-                </option>
-              ))}
-            </optgroup>
-            <optgroup label="Weapons">
-              {SLOTS.filter((s) => s.group === 'weapon').map((s) => (
-                <option key={s.key} value={s.key}>
-                  {s.label}
-                </option>
-              ))}
-            </optgroup>
+            {KINDS.filter((k) => k.key && (!query.kind || query.kind === k.key)).map((k) => (
+              <optgroup key={k.key} label={k.label}>
+                {SLOTS.filter((s) => s.group === k.key).map((s) => (
+                  <option key={s.key} value={s.key}>
+                    {s.label}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
           </select>
         )}
         <select value={query.category} onChange={(e) => set('category', e.target.value as SourceCategory | '')} aria-label="Source">
@@ -136,7 +209,7 @@ export function ItemFilters({ query, onChange, options, weapons, browser = false
             })}
           </select>
         )}
-        {options.armorTypes.length > 1 && (
+        {options.armorTypes.length > 1 && (!browser || query.kind === 'armor') && (
           <select value={query.armorType} onChange={(e) => set('armorType', e.target.value)} aria-label="Armor type">
             <option value="">Any armor</option>
             {options.armorTypes.map((t) => (
@@ -146,7 +219,7 @@ export function ItemFilters({ query, onChange, options, weapons, browser = false
             ))}
           </select>
         )}
-        {browser && options.weaponTypes && options.weaponTypes.size > 0 && (
+        {browser && query.kind === 'weapon' && options.weaponTypes && options.weaponTypes.size > 0 && (
           <select value={query.weaponType} onChange={(e) => set('weaponType', e.target.value)} aria-label="Weapon type">
             <option value="">Any weapon</option>
             {WEAPON_TYPES.filter((t) => options.weaponTypes!.has(t.key) || t.key === query.weaponType).map((t) => (
@@ -159,7 +232,7 @@ export function ItemFilters({ query, onChange, options, weapons, browser = false
         <select
           value=""
           onChange={(e) => {
-            const k = e.target.value as StatKey
+            const k = e.target.value as FilterStat
             if (k && !query.stats.some((f) => f.key === k)) setStats([...query.stats, { key: k }])
           }}
           aria-label="Add a stat the item must have"
@@ -169,12 +242,22 @@ export function ItemFilters({ query, onChange, options, weapons, browser = false
             <optgroup key={g.title} label={g.title}>
               {g.keys.map((k) => (
                 <option key={k} value={k}>
-                  {STAT_LABELS[k]}
+                  {filterStatLabel(k)}
                 </option>
               ))}
             </optgroup>
           ))}
         </select>
+        {effects.length > 0 && (
+          <select value={query.effect} onChange={(e) => set('effect', e.target.value as EffectFilter | '')} aria-label="Special effects">
+            <option value="">Special effects: any</option>
+            {effects.map((e) => (
+              <option key={e.key} value={e.key}>
+                {e.label}
+              </option>
+            ))}
+          </select>
+        )}
         {!weapons && itemLevel}
       </div>
       {weapons && (
@@ -189,7 +272,7 @@ export function ItemFilters({ query, onChange, options, weapons, browser = false
         // Click a stat to flip it between needed and excluded; × takes it off.
         <ul className="filter-tags" aria-label="Stat filters">
           {query.stats.map((f) => {
-            const label = STAT_LABELS[f.key]
+            const label = filterStatLabel(f.key)
             return (
               <li key={f.key} className={`filter-tag${f.exclude ? ' filter-tag-exclude' : ''}`}>
                 <button

@@ -143,7 +143,6 @@ Preset stat weights per spec are out of scope: weights are the player's own.
   server, CoAC's "Recipe: Enchant Weapon - …" items (Brutal Crusader and the like), the Held In
   Off-hand enchants and Enchant Bracer - Minor Health. Formulas teach through a learning spell
   (Spell.dbc effect 36), which `collectSources` follows.
-- Item browser filter overhaul (Armor/Weapons toggle, stat groups, DPS, special effects).
 - Shorter share links (`src/planner/build.ts`, `rolls.ts`). A full character with enchants is
   around 600 characters today; aim for 200–250. Where the length goes:
   1. Slot names repeat for every piece (`shoulder=`, `trinket2=`, `mainHand=`). Write the gear as

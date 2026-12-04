@@ -59,9 +59,10 @@ export function ItemBrowser() {
       }),
     [items, query, sourceOf, mapsById, categoryOf],
   )
-  // Offer only the choices the chosen slot's items have, as the slot picker does.
+  // Offer only the choices the chosen slot's (or Armor's, or Weapons') items have, as the slot picker does.
   const options = useMemo(() => {
-    const types = query.slot ? new Set(SLOTS.find((s) => s.key === query.slot)?.inventoryTypes) : undefined
+    const slots = SLOTS.filter((s) => (query.slot ? s.key === query.slot : s.group === query.kind))
+    const types = query.slot || query.kind ? new Set(slots.flatMap((s) => s.inventoryTypes)) : undefined
     const inSlot = types ? items.filter((i) => types.has(i.inventoryType)) : items
     const weaponTypes = new Set(
       WEAPON_TYPES.filter((t) => inSlot.some((i) => t.matches.some(([c, sc]) => i.class === c && i.subclass === sc))).map(
@@ -69,9 +70,7 @@ export function ItemBrowser() {
       ),
     )
     return { ...filterOptions(inSlot, categoryOf), weaponTypes, maps: file.maps }
-  }, [items, query.slot, categoryOf, file.maps])
-  // Weapon ranges when the slot or type is a weapon.
-  const weapons = SLOTS.find((s) => s.key === query.slot)?.group === 'weapon' || !!query.weaponType
+  }, [items, query.slot, query.kind, categoryOf, file.maps])
 
   /** `item` defaults to the open item; null closes it. */
   const update = (next: ItemQuery, item: number | null | undefined = selectedId) => {
@@ -111,7 +110,7 @@ export function ItemBrowser() {
         <details open={!startCollapsed} className="filters-toggle">
           <summary>Filters</summary>
           <form className="filters" onSubmit={(e) => e.preventDefault()} role="search">
-            <ItemFilters query={query} onChange={(q) => update(q)} options={options} weapons={weapons} browser />
+            <ItemFilters query={query} onChange={(q) => update(q)} options={options} weapons={query.kind === 'weapon'} browser />
             {hasFilters(query) && (
               <button type="button" className="link-button" onClick={() => update(clearFilters(query))}>
                 Clear filters
