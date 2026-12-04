@@ -25,6 +25,8 @@ export const CHANGELOG: ChangelogEntry[] = [
       'Weapon racials count: Human sword and mace expertise and the like apply while you wield that weapon. Stat tooltips name where each bonus comes from (“1% from the Heroic Presence racial”) and list the ones waiting for a weapon.',
       'Classes whose talents let them wield two two-handers (Titan’s Grip and the like) can put a two-hander in the off hand, and equipping one no longer empties the other hand. Guardians with the right talents keep their shield beside a polearm or two-handed mace.',
       'The main-hand and off-hand pickers filter by kind: One Hand, Two Hand, Shield or Off-hand.',
+      'About 80 more enchants are in, among them Crusader, Icy Chill, Fiery Weapon, Lifestealing, Greater Stats, Major Health, Major Intellect and Spirit, the Superior bracer and shield enchants and the cloak enchants: their formulas were missed before.',
+      'An enchant that raises every stat shows as “+4 Stats” on the gear slot rather than listing all five.',
     ],
   },
   {

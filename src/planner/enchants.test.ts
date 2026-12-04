@@ -113,6 +113,13 @@ describe('enchantShort', () => {
     expect(enchantShort(enchant(21, { text: '+8 Fire Resistance', resistances: { fire: 8 } }))).toBe('8 Fire Res')
   })
 
+  it('names an enchant that raises every primary stat alike "+N Stats"', () => {
+    const all = { strength: 4, agility: 4, stamina: 4, intellect: 4, spirit: 4 }
+    expect(enchantShort(enchant(25, { text: '+4 All Stats', stats: all }))).toBe('+4 Stats')
+    expect(enchantShort(enchant(26, { text: '', stats: { ...all, spirit: 3 } }))).not.toBe('+4 Stats')
+    expect(enchantShort(enchant(27, { text: '', stats: { ...all, hitRating: 2 } }))).not.toContain('Stats')
+  })
+
   it("keeps the enchant's own text when stats aren't all it does", () => {
     expect(enchantShort(enchant(22, { text: 'Crusader', partial: true }))).toBe('Crusader')
     expect(enchantShort(enchant(23, { text: '+30 Armor', armor: 30 }))).toBe('+30 Armor')

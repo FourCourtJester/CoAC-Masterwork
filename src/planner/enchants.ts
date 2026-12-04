@@ -13,12 +13,22 @@ export function enchantFits(enchant: Enchant, item: Item): boolean {
   return true
 }
 
+const PRIMARY_STATS = ['strength', 'agility', 'stamina', 'intellect', 'spirit'] as const
+
 /**
- * The enchant in a few words, for the gear slot: its stats short ("9 Str · 4 Sta") when they are all
- * it does, else its own text ("Crusader", "+30 Armor").
+ * The enchant in a few words, for the gear slot: "+4 Stats" when it raises every primary stat alike,
+ * its stats short ("9 Str · 4 Sta") when they are all it does, else its own text ("Crusader", "+30 Armor").
  */
 export function enchantShort(enchant: Enchant): string {
   if (enchant.partial || enchant.armor) return enchant.text
+  const stats = enchant.stats ?? {}
+  const all = stats.strength ?? 0
+  const allStats =
+    all > 0 &&
+    !enchant.resistances &&
+    Object.keys(stats).length === PRIMARY_STATS.length &&
+    PRIMARY_STATS.every((k) => stats[k] === all)
+  if (allStats) return `+${all} Stats`
   return itemStatsShort(enchant) || enchant.text
 }
 

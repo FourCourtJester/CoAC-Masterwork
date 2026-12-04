@@ -137,13 +137,12 @@ Preset stat weights per spec are out of scope: weights are the player's own.
   `pruneNoiseDrops` (`scripts/extract/sources.ts`) filters out, where it drops sources at 1% or
   less beside a better drop, don't catch them all. Collect the items that show it, see what their
   extra sources have in common (chance, loot table, creature), and tighten the filter.
-- Q&A pass on enchants: several that should be there are missing (Crusader, for one). Go through
-  the enchant list against what players can get and find why each missing one is dropped in
-  `scripts/extract/main.ts` (no source found for its spell, source or level phase too late, an
-  item class `enchantsGear` turns away, or no client enchantment data), then fix each cause.
-  While there: an all-stats enchant (the chest's) lists every stat on its gear slot; show it as
-  "+4 Stats" instead. `enchantShort` (`src/planner/enchants.ts`) can catch it with no manual list:
-  the five primary stats all equal and nothing else.
+- Enchants still missing on purpose or for want of a source (checked 2026-12-04): formulas from
+  ZG, MC, BWL and AQ and CoAC's own phased formulas (they come with their phase); TBC and Wrath
+  enchants sold only as scrolls; ring enchants (over 300 Enchanting); and, with no source on the
+  server, CoAC's "Recipe: Enchant Weapon - …" items (Brutal Crusader and the like), the Held In
+  Off-hand enchants and Enchant Bracer - Minor Health. Formulas teach through a learning spell
+  (Spell.dbc effect 36), which `collectSources` follows.
 - Item browser filter overhaul (Armor/Weapons toggle, stat groups, DPS, special effects).
 - Exclude a stat in the item filters (`src/browser/ItemFilters.tsx`, `query.ts`), for both the item
   browser and the slot picker: "no Spirit" for a melee build. An added stat starts as included, as
