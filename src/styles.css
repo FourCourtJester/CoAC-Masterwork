@@ -191,6 +191,30 @@ button {
   background: var(--surface-2);
 }
 
+/* Hourglass, the raid sim: in the bar but not a page yet. */
+.app-nav-soon {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  color: var(--muted);
+  font-weight: 600;
+  opacity: 0.6;
+  cursor: help;
+}
+
+.app-nav-badge {
+  padding: 1px 6px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  color: var(--accent);
+  font-size: 0.7em;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
 .app-header-end {
   display: flex;
   align-items: center;
@@ -215,7 +239,7 @@ button {
 /* Phones: a short title so the pages and the icons fit on one line; the data version is left out. */
 @media (max-width: 640px) {
   .app-header {
-    gap: 10px;
+    gap: 8px;
   }
 
   .app-title-rest,
@@ -224,11 +248,24 @@ button {
   }
 
   .app-header-end {
-    gap: 10px;
+    gap: 8px;
   }
 
   .app-nav a {
-    padding: 6px 7px;
+    padding: 6px 6px;
+  }
+
+  /* No room for the sim's entry beside the pages. */
+  .app-nav-soon {
+    display: none;
+  }
+}
+
+/* Small phones: the crest and GitHub links give way to the name (the help links both sites). */
+@media (max-width: 400px) {
+  .app-site,
+  .app-github {
+    display: none;
   }
 }
 

@@ -5,7 +5,7 @@ import { ItemDataProvider, RequireItemData, useItemData, useItemDataState } from
 import { HoverTooltipProvider } from './items/HoverTooltip.tsx'
 import { ItemDetail } from './items/ItemDetail.tsx'
 import { Planner } from './planner/Planner.tsx'
-import { COAC_CREST, COAC_SITE } from './data/links.ts'
+import { COAC_CREST, COAC_SITE, REPO_URL } from './data/links.ts'
 import { useState } from 'react'
 import { HelpDialog } from './ui/HelpDialog.tsx'
 import { Icon } from './ui/icons.tsx'
@@ -19,7 +19,7 @@ function Layout() {
     <div className="app">
       <header className="app-header">
         <Link to="/" className="app-title">
-          CoAC<span className="app-title-rest"> Gear Planner</span>
+          Masterwork<span className="app-title-rest"> Gear Planner</span>
         </Link>
         <nav className="app-nav" aria-label="Pages">
           <NavLink to="/" end>
@@ -27,6 +27,16 @@ function Layout() {
           </NavLink>
           <NavLink to="/items">Items</NavLink>
           <NavLink to="/enchants">Enchants</NavLink>
+          {/* Not a link yet: the raid sim is still being made. Focusable so its tip shows by keyboard too. */}
+          <span
+            className="app-nav-soon"
+            role="link"
+            aria-disabled="true"
+            tabIndex={0}
+            data-tip={'CoA Hourglass Raid Sim\nComing soon: a raid simulator for Conquest of AzerothCore is on its way.'}
+          >
+            Hourglass <span className="app-nav-badge">Soon</span>
+          </span>
         </nav>
         <div className="app-header-end">
           {info && (
@@ -49,7 +59,7 @@ function Layout() {
           </a>
           <a
             className="app-github"
-            href="https://github.com/FourCourtJester/CoAC-BiS"
+            href={REPO_URL}
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Source code on GitHub"

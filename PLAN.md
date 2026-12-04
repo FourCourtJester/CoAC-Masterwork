@@ -1,4 +1,4 @@
-# CoAC Gear Planner: Project Plan
+# Masterwork Gear Planner: Project Plan
 
 A static single-page app for Conquest of AzerothCore (CoAC) characters: class and race selection, talents, gear slots, an item browser, an enchant browser, stat weights, and a stat summary. Based on the feature set of the BisBeard mirror (bisbeard-coa.pages.dev), rebuilt from data we extract ourselves.
 
@@ -179,16 +179,14 @@ Preset stat weights per spec are out of scope: weights are the player's own.
   server, CoAC's "Recipe: Enchant Weapon - …" items (Brutal Crusader and the like), the Held In
   Off-hand enchants and Enchant Bracer - Minor Health. Formulas teach through a learning spell
   (Spell.dbc effect 36), which `collectSources` follows.
-- Before launch: rename the repository to its final name, "Masterwork" (the site becomes the
-  Masterwork Gear Planner, after the item rank; a sim, here or in its own repository, is to be
-  Hourglass). Things that name it today: the GitHub
-  link in `src/App.tsx`, `ISSUES_URL` in `src/data/links.ts`, and the live link in `README.md`.
-  `package.json` and the Docker MySQL container (`docker-compose.yml`, `scripts/update.ts`) only
-  say `coa-bis` and can stay. GitHub redirects the repository and git remotes, but the Pages site
-  moves to the new path with no redirect, so links to the old site stop working; do it before
-  sharing the site. Saved characters live in the browser per site address
-  (`fourcourtjester.github.io`), so they survive the move. Leave the cache's IndexedDB name
-  (`coa-bis`) alone.
+- Renamed (2026-12-04): the repository is `CoAC-Masterwork` and the site the Masterwork Gear
+  Planner, after the item rank. The repository's address is `REPO_URL` in `src/data/links.ts`.
+  `package.json` and the Docker MySQL container (`docker-compose.yml`, `scripts/update.ts`) still
+  say `coa-bis` and can stay; leave the cache's IndexedDB name (`coa-bis`) alone too. The Pages
+  site moved with no redirect from `/CoAC-BiS/`. Saved characters live in the browser per site
+  address (`fourcourtjester.github.io`), so they survived the move.
+- Hourglass, the CoA Hourglass Raid Sim, here or in its own repository: the top bar has a
+  disabled "Hourglass · Soon" entry for it (`src/App.tsx`); make it a link when the sim exists.
 - Consumables: a fourth center panel beside Stats, Stat weights and Talents (`StatSummary`'s
   views) to pick the character's consumables (flask or elixirs, food, weapon oil or stone,
   scrolls, and the like). They count in the stats and stat tooltips like enchants, are saved with
@@ -257,6 +255,23 @@ Triumph Exchange and Terrance Denman's rings. Then run the data update.
 To list them again after a server update: lift the cap for every vendor for one run (make
 `uncappedVendor` in `scripts/extract/main.ts` return true for any vendor), extract to a scratch
 folder, and compare its items with a normal run.
+
+### Enchants one point short of their name
+
+Level-scaled enchants work their value out like the server's `SpellInfo::CalcValue`: levels past the
+spell's level times its points per level, truncated. The points per level are 32-bit floats, so
+"+9 Spirit" (0.1333 a level from 30 to 60) comes to 3.999 and truncates to 3: the server's formula
+gives 8 Spirit, not 9. For now `ClientData.spellEffects` counts a value within 0.005 of a whole
+number as that number, so the planner shows what the name says. 11 enchantments are affected:
+Enchant Bracer - Superior Spirit, Strength and Stamina (1884-1886), Enchant 2H Weapon - Major Spirit
+and Major Intellect (1903, 1904), Enchant Cloak - Superior Defense (1889), Enchant Chest - Major
+Mana (1893) and Greater Health (850), the Heavy and Thick armor kits (17, 18), and the Yeti
+Gambeson's +10 Haste Rating (931).
+
+To settle it: check one in game (Enchant Bracer - Superior Spirit on a level 60 character: 8 or 9?).
+If it's 8, drop the snapping (`FLOAT_SLACK`) so the planner matches; if 9, the server rounds and
+we keep it. Not affected: enchants that scale up to 70 (+5 Health and Mana every 5 sec is 4 of each
+at 60, +7 mana is 6), which are lower at 60 by design.
 
 ### Settled
 

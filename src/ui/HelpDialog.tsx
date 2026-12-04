@@ -1,10 +1,39 @@
-import { ISSUES_URL } from '../data/links.ts'
+import { COAC_SITE, ISSUES_URL } from '../data/links.ts'
 import { Dialog } from './Dialog.tsx'
 
 /** How to use the site, from the top bar's help button. */
 export function HelpDialog({ onClose }: { onClose: () => void }) {
   return (
     <Dialog title="How to use the planner" className="help" onClose={onClose}>
+      <section>
+        <h3>Masterwork and Conquest of AzerothCore</h3>
+        <ul>
+          <li>
+            Masterwork is a gear planner for{' '}
+            <a href={COAC_SITE} target="_blank" rel="noopener noreferrer">
+              Conquest of AzerothCore
+            </a>{' '}
+            (CoAC), the World of Warcraft server with its own classes, talents and progression. It plans characters for that
+            server only.
+          </li>
+          <li>
+            Its items, enchants, talents and racials come from CoAC&rsquo;s server data and game client, with each item&rsquo;s
+            drop, vendor or recipe, and only what the server&rsquo;s live phase offers.
+          </li>
+          <li>
+            It&rsquo;s a fan project, not made by the CoAC team or Blizzard. For the game itself (accounts,
+            downloads, news) go to{' '}
+            <a href={COAC_SITE} target="_blank" rel="noopener noreferrer">
+              coa-core.cc
+            </a>
+            ; for a problem with the planner,{' '}
+            <a href={ISSUES_URL} target="_blank" rel="noopener noreferrer">
+              report it here
+            </a>
+            .
+          </li>
+        </ul>
+      </section>
       <section>
         <h3>Characters</h3>
         <ul>
