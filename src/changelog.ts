@@ -18,6 +18,8 @@ export const CHANGELOG: ChangelogEntry[] = [
       'About 80 more enchants are in, among them Crusader, Icy Chill, Fiery Weapon, Lifestealing, Greater Stats, Major Health, Major Intellect and Spirit, the Superior bracer and shield enchants and the cloak enchants: their formulas were missed before.',
       'The cloak enchants Draconic Might and Blazing showed each other’s stat in the enchant list: Draconic Might gives +5 Strength and Blazing +6 Agility, as their recipes say. (The game’s own data swaps their names; the planner now goes by what the enchant does.)',
       'Enchants list highest recipe skill first (Enchanting 300 at the top) on the Enchants page, and in the enchant picker when you have no stat weights; with weights, enchants that score the same follow that order too.',
+      'Hovering an enchant’s text shows the game’s own description of it: Enchant Weapon - Agility reads “Permanently enchant a melee weapon to increase Agility by 15.”, Crusader says what its proc does. The enchant button on a gear slot shows it too.',
+      'Each enchant has a coa-core.cc link at the right edge of its row, to its formula (or the item that applies it, like an armor kit).',
       'An enchant that raises every stat shows as “+4 Stats” on the gear slot rather than listing all five.',
       'Stat filters can leave a stat out: click a stat’s tag to flip it to “− Spirit” (red) and only items without Spirit stay; click again to need it, × to drop it. Links keep it.',
       'The “Add a stat…” list is grouped under the character sheet’s headings: Attributes, Physical, Spell, Ratings, Defense and the rest, and takes resistances too (Fire Resistance and the like).',

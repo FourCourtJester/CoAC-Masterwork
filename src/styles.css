@@ -931,6 +931,20 @@ button {
   grid-template-columns: 36px minmax(0, 1.4fr) 5.5rem minmax(0, 1fr) minmax(0, 1fr);
 }
 
+.enchant-row-wrap {
+  position: relative;
+}
+
+/* Room at the right edge for the coa-core.cc link. */
+.enchant-row,
+.item-list-header.enchant-list-header {
+  padding-right: 32px;
+}
+
+.enchant-row-wrap > .item-row-link {
+  top: 50%;
+}
+
 button.enchant-row:hover {
   background: var(--surface-2);
 }
