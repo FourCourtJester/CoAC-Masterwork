@@ -8,7 +8,6 @@ import {
   enchantShort,
   enchantSlots,
   parseEnchants,
-  serializeEnchants,
 } from './enchants.ts'
 import { enchantsFor } from './EnchantPicker.tsx'
 import { itemScore } from './statLines.ts'
@@ -97,9 +96,8 @@ describe('enchants in the totals', () => {
 })
 
 describe('enchants in links and saves', () => {
-  it('round-trips and drops junk', () => {
+  it('reads older links and drops junk', () => {
     const slots = new Set(['wrist', 'back'])
-    expect(serializeEnchants({ wrist: 20010, back: 13882 })).toBe('wrist~20010;back~13882')
     expect(parseEnchants('wrist~20010;back~13882;head~1;back~-2', slots)).toEqual({ wrist: 20010, back: 13882 })
     expect(parseEnchants('', slots)).toBeUndefined()
     expect(cleanEnchants({ wrist: 20010, back: 'x', head: 3 }, slots)).toEqual({ wrist: 20010 })

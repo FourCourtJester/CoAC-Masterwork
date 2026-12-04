@@ -121,13 +121,7 @@ export function appliedEnchants(
   return out
 }
 
-/** Enchants in a share link: `wrist~20010;back~13882`, by slot and spell ID. */
-export function serializeEnchants(enchants: Record<string, number>): string {
-  return Object.entries(enchants)
-    .map(([slot, id]) => `${slot}~${id}`)
-    .join(';')
-}
-
+/** Enchants in links from before 2026-12-04: `wrist~20010;back~13882`, by slot and spell ID. */
 export function parseEnchants(text: string | null, slots: Set<string>): Record<string, number> | undefined {
   if (!text) return undefined
   const out: Record<string, number> = {}

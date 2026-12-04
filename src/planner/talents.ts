@@ -81,18 +81,19 @@ export function cleanTalents(raw: unknown): TalentChoices | undefined {
   return Object.keys(out).length ? out : undefined
 }
 
-/** Talents in a share link: `1001:2,1002:1`. */
+/** Talents in a share link, talent ID and rank: `1001-2_1002-1`. */
 export function serializeTalents(choices: TalentChoices): string {
   return Object.entries(choices)
-    .map(([k, v]) => `${k}:${v}`)
-    .join(',')
+    .map(([k, v]) => `${k}-${v}`)
+    .join('_')
 }
 
+/** Reads talents from a share link, in this format or the older `1001:2,1002:1`. */
 export function parseTalents(text: string | null): TalentChoices | undefined {
   if (!text) return undefined
   const raw: Record<string, number> = {}
-  for (const part of text.split(',')) {
-    const [k, v] = part.split(':')
+  for (const part of text.split(/[_,]/)) {
+    const [k, v] = part.split(/[-:]/)
     if (k && v !== undefined) raw[k] = Number(v)
   }
   return cleanTalents(raw)

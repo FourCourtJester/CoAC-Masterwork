@@ -38,7 +38,7 @@ import { PanelVideo } from './PanelVideo.tsx'
 import { type StatView, StatSummary } from './StatSummary.tsx'
 import { SideBoxes } from './SideBoxes.tsx'
 import { talentEffects, talentWield, visibleTalents } from './talents.ts'
-import { itemRolls, withRoll } from './rolls.ts'
+import { itemRolls, rollIds, withRoll } from './rolls.ts'
 import { appliedEnchants, enchantFits, enchantItem, enchantShort } from './enchants.ts'
 import { EnchantPicker } from './EnchantPicker.tsx'
 import { Icon } from '../ui/icons.tsx'
@@ -86,10 +86,11 @@ export function Planner() {
   }, [browserLink, navigate, params])
 
   // A shared build in the link: offer to save it as a character.
+  const ids = useMemo(() => rollIds(itemsById, file), [itemsById, file])
   const shared = useMemo(() => {
-    const b = parseBuild(params)
+    const b = parseBuild(params, ids)
     return isEmptyBuild(b) ? undefined : b
-  }, [params])
+  }, [params, ids])
   useEffect(() => {
     if (shared && !browserLink) setDialog({ mode: 'shared', build: shared })
   }, [shared, browserLink])
@@ -191,7 +192,7 @@ export function Planner() {
   const shareLink = async () => {
     if (!active) return
     const url = new URL(window.location.href)
-    url.hash = `#/?${serializeBuild(characterBuild(active)).toString()}`
+    url.hash = `#/?${serializeBuild(characterBuild(active), ids)}`
     try {
       await navigator.clipboard.writeText(url.toString())
       setCopied(true)
@@ -402,6 +403,7 @@ export function Planner() {
               ? active
               : creator.mode === 'shared'
                 ? {
+                    ...(creator.build.name && { name: creator.build.name }),
                     ...(creator.build.classId !== undefined && { classId: creator.build.classId }),
                     ...(creator.build.raceId !== undefined && { raceId: creator.build.raceId }),
                     ...(creator.build.specId !== undefined && { specId: creator.build.specId }),

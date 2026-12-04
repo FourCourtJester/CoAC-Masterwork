@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react'
 import type { ClassInfo, RaceInfo } from '../data/schema.ts'
 import { ItemIcon } from '../items/ItemIcon.tsx'
+import { NAME_MAX } from './build.ts'
 
 /** The colour classes without one from the client fall back to. */
 export const DEFAULT_CLASS_COLOR = '#c8ccd4'
@@ -114,7 +115,7 @@ export function CharacterCreator({ classes, races, initial, title, submitLabel, 
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
-            maxLength={24}
+            maxLength={NAME_MAX}
             placeholder="Character name"
             autoFocus
             required

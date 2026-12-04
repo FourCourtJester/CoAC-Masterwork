@@ -11,6 +11,22 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-04',
+    headline: 'Shorter share links, item filters and more enchants',
+    changes: [
+      'Share links are about half as long: the gear goes in one list in character-sheet order, each item with its roll and enchant, and stat weights use short names (“str2_hit1.5”). They carry the character’s name too, so saving a shared character starts with it filled in. Links shared before still open.',
+      'About 80 more enchants are in, among them Crusader, Icy Chill, Fiery Weapon, Lifestealing, Greater Stats, Major Health, Major Intellect and Spirit, the Superior bracer and shield enchants and the cloak enchants: their formulas were missed before.',
+      'An enchant that raises every stat shows as “+4 Stats” on the gear slot rather than listing all five.',
+      'Stat filters can leave a stat out: click a stat’s tag to flip it to “− Spirit” (red) and only items without Spirit stay; click again to need it, × to drop it. Links keep it.',
+      'The “Add a stat…” list is grouped under the character sheet’s headings: Attributes, Physical, Spell, Ratings, Defense and the rest, and takes resistances too (Fire Resistance and the like).',
+      'The Items page starts with an All / Armor / Weapons toggle. Armor (jewelry and cloaks included) offers armor slots and armor type; Weapons (shields included) offers weapon slots, weapon type, DPS and speed.',
+      'A Special effects filter, on the Items page and in the planner’s item pickers: items with Use, Equip or Chance on hit effects, any of them, or none.',
+      'Heroic and Mythic dungeon items drop where they belong: Heroic Avenger’s Armor drops in Razorfen Kraul, not from the Stockade, Uldaman and Stratholme bosses whose Heroic versions roll a random item from Dungeon Spoils. About 250 Heroic and Mythic items move back to their own dungeon this way.',
+      'Gear whose random rolls only give a resistance, like Heroic Dragoneye Coif “of Frost Resistance”, lists its rolls in the slot picker, and the rolled resistance counts in your totals. 25 items had an empty roll list before.',
+      'Each gear slot remembers its search: the filters, stats and sort you used to pick an item are still there when you open that slot again, even after a reload. Every character keeps its own, and Clear filters starts fresh.',
+    ],
+  },
+  {
     date: '2026-12-03',
     headline: 'Enchants, racials and two-handers',
     changes: [
@@ -25,15 +41,6 @@ export const CHANGELOG: ChangelogEntry[] = [
       'Weapon racials count: Human sword and mace expertise and the like apply while you wield that weapon. Stat tooltips name where each bonus comes from (“1% from the Heroic Presence racial”) and list the ones waiting for a weapon.',
       'Classes whose talents let them wield two two-handers (Titan’s Grip and the like) can put a two-hander in the off hand, and equipping one no longer empties the other hand. Guardians with the right talents keep their shield beside a polearm or two-handed mace.',
       'The main-hand and off-hand pickers filter by kind: One Hand, Two Hand, Shield or Off-hand.',
-      'About 80 more enchants are in, among them Crusader, Icy Chill, Fiery Weapon, Lifestealing, Greater Stats, Major Health, Major Intellect and Spirit, the Superior bracer and shield enchants and the cloak enchants: their formulas were missed before.',
-      'An enchant that raises every stat shows as “+4 Stats” on the gear slot rather than listing all five.',
-      'Stat filters can leave a stat out: click a stat’s tag to flip it to “− Spirit” (red) and only items without Spirit stay; click again to need it, × to drop it. Links keep it.',
-      'The “Add a stat…” list is grouped under the character sheet’s headings: Attributes, Physical, Spell, Ratings, Defense and the rest, and takes resistances too (Fire Resistance and the like).',
-      'The Items page starts with an All / Armor / Weapons toggle. Armor (jewelry and cloaks included) offers armor slots and armor type; Weapons (shields included) offers weapon slots, weapon type, DPS and speed.',
-      'A Special effects filter, on the Items page and in the planner’s item pickers: items with Use, Equip or Chance on hit effects, any of them, or none.',
-      'Heroic and Mythic dungeon items drop where they belong: Heroic Avenger’s Armor drops in Razorfen Kraul, not from the Stockade, Uldaman and Stratholme bosses whose Heroic versions roll a random item from Dungeon Spoils. About 250 Heroic and Mythic items move back to their own dungeon this way.',
-      'Gear whose random rolls only give a resistance, like Heroic Dragoneye Coif “of Frost Resistance”, lists its rolls in the slot picker, and the rolled resistance counts in your totals. 25 items had an empty roll list before.',
-      'Each gear slot remembers its search: the filters, stats and sort you used to pick an item are still there when you open that slot again, even after a reload. Every character keeps its own, and Clear filters starts fresh.',
     ],
   },
   {

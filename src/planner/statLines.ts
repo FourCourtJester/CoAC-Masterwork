@@ -635,20 +635,71 @@ export function cleanWeights(raw: unknown): Weights | undefined {
   return Object.keys(out).length ? out : undefined
 }
 
-/** Weights in a share link: `hit:1.5,crit:0.8`. */
+/**
+ * Each stat's short name in share links. Shared links hold these, so a code never changes or
+ * moves to another stat; a new stat gets a new code.
+ */
+export const WEIGHT_CODES: Record<string, string> = {
+  strength: 'str',
+  agility: 'agi',
+  stamina: 'sta',
+  intellect: 'int',
+  spirit: 'spi',
+  weaponDps: 'dps',
+  attackPower: 'ap',
+  rangedAttackPower: 'rap',
+  expertise: 'exp',
+  armorPenetration: 'arp',
+  spellPower: 'sp',
+  spellPenetration: 'spp',
+  hit: 'hit',
+  crit: 'crit',
+  haste: 'has',
+  pvePower: 'pve',
+  pvpPower: 'pvp',
+  resilience: 'res',
+  health: 'hp',
+  mana: 'mp',
+  armor: 'arm',
+  healthRegen: 'hpr',
+  manaRegen: 'mpr',
+  defense: 'def',
+  dodge: 'dod',
+  parry: 'par',
+  block: 'blk',
+  blockValue: 'bv',
+  holyResistance: 'rho',
+  fireResistance: 'rfi',
+  natureResistance: 'rna',
+  frostResistance: 'rfr',
+  shadowResistance: 'rsh',
+  arcaneResistance: 'rar',
+}
+const WEIGHT_BY_CODE = new Map(Object.entries(WEIGHT_CODES).map(([id, code]) => [code, id]))
+
+/** Weights in a share link: `hit1.5_crit0.8_spi-0.2`. */
 export function serializeWeights(weights: Weights): string {
   return Object.entries(weights)
-    .filter(([, v]) => v !== 0)
-    .map(([k, v]) => `${k}:${v}`)
-    .join(',')
+    .filter(([k, v]) => v !== 0 && WEIGHT_CODES[k])
+    .map(([k, v]) => `${WEIGHT_CODES[k]}${v}`)
+    .join('_')
 }
 
+/** Reads weights from a share link, in this format or the older `hit:1.5,crit:0.8`. */
 export function parseWeights(text: string | null): Weights | undefined {
   if (!text) return undefined
   const raw: Record<string, number> = {}
-  for (const part of text.split(',')) {
-    const [k, v] = part.split(':')
-    if (k && v !== undefined) raw[k] = Number(v)
+  if (text.includes(':')) {
+    for (const part of text.split(',')) {
+      const [k, v] = part.split(':')
+      if (k && v !== undefined) raw[k] = Number(v)
+    }
+  } else {
+    for (const part of text.split('_')) {
+      const m = /^([a-z]+)(-?[\d.]+)$/.exec(part)
+      const id = m && WEIGHT_BY_CODE.get(m[1]!)
+      if (id) raw[id] = Number(m[2])
+    }
   }
   return cleanWeights(raw)
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Item } from '../data/schema.ts'
 import { parseBuild, serializeBuild } from './build.ts'
 import type { StatTotals } from './build.ts'
-import { STAT_GROUPS, cleanWeights, groupStatKeys, itemScore, parseWeights, serializeWeights } from './statLines.ts'
+import { STAT_GROUPS, STAT_LINE_IDS, WEIGHT_CODES, cleanWeights, groupStatKeys, itemScore, parseWeights, serializeWeights } from './statLines.ts'
 
 const item = (extra: Partial<Item>): Item => ({ stats: {}, ...extra }) as Item
 
@@ -31,13 +31,25 @@ describe('weights in storage and links', () => {
 
   it('round-trips through a share link', () => {
     const weights = { strength: 2, hit: 1.5, fireResistance: -0.25 }
+    expect(serializeWeights(weights)).toBe('str2_hit1.5_rfi-0.25')
     expect(parseWeights(serializeWeights(weights))).toEqual(weights)
     const params = serializeBuild({ classId: 12, raceId: 1, gear: { head: 100 }, weights })
-    expect(parseBuild(new URLSearchParams(params.toString()))).toEqual({ classId: 12, raceId: 1, gear: { head: 100 }, weights })
+    expect(parseBuild(new URLSearchParams(params))).toEqual({ classId: 12, raceId: 1, gear: { head: 100 }, weights })
+  })
+
+  it('reads weights from links made before the short codes', () => {
+    expect(parseWeights('strength:2,hit:1.5,fireResistance:-0.25')).toEqual({ strength: 2, hit: 1.5, fireResistance: -0.25 })
+  })
+
+  it('gives every stat its own short code, made of letters', () => {
+    const codes = [...STAT_LINE_IDS].map((id) => WEIGHT_CODES[id])
+    expect(codes.every((c) => c && /^[a-z]+$/.test(c))).toBe(true)
+    expect(new Set(codes).size).toBe(STAT_LINE_IDS.size)
   })
 
   it('ignores a garbled weights parameter', () => {
     expect(parseWeights('hit:abc,crit,:3')).toBeUndefined()
+    expect(parseWeights('hitabc_crit_3_zzz2')).toBeUndefined()
   })
 })
 

@@ -69,6 +69,9 @@ describe('talent effects', () => {
 
   it('round-trips choices through a share link', () => {
     expect(parseTalents(serializeTalents({ 1: 2, 5: 1 }))).toEqual({ 1: 2, 5: 1 })
+    expect(serializeTalents({ 1: 2, 5: 1 })).toBe('1-2_5-1')
+    expect(parseTalents('x-1_2-0_3-2')).toEqual({ 3: 2 })
+    // Links from before the shorter format.
     expect(parseTalents('x:1,2:0,3:2')).toEqual({ 3: 2 })
   })
 })
@@ -79,7 +82,7 @@ describe('random rolls', () => {
     const item = { id: 15051, inventoryType: 3 } as never
     const build = equip({ gear: {} }, 'shoulder', item, new Map(), 'of Critical Might')
     expect(build).toEqual({ gear: { shoulder: 15051 }, rolls: { shoulder: 'of Critical Might' } })
-    expect(parseBuild(new URLSearchParams(serializeBuild(build).toString()))).toEqual(build)
+    expect(parseBuild(new URLSearchParams(serializeBuild(build)))).toEqual(build)
     expect(equip(build, 'shoulder', undefined, new Map())).toEqual({ gear: {} })
   })
 

@@ -121,12 +121,11 @@ In order:
 
 1. General clean-up.
 2. Talent trees: the full trees, not just talents that change stats.
-3. Short share links: Copy link carries the character as one packed code (`#/?b=…`, versioned,
-   base64, name included) instead of today's query string, which reaches ~1,000 characters for a
-   full rolled build; old links still open. Rolls go by the server's suffix id rather than their
-   name, so a renamed suffix doesn't drop off. The code carries each slot's enchant too. Import
-   and Export buttons (paste or copy the bare code, like BISBeard) only if the link turns out not
-   to be enough.
+3. ~~Short share links~~ (done 2026-12-04): `n=name&c=..&r=..&s=..&g=item-roll+enchant.…&w=str2_hit1.5&t=1001-2`,
+   gear in `GEAR_SLOTS` order (frozen: links depend on it), rolls by the game's ID, weights by the
+   short codes in `WEIGHT_CODES` (also frozen). About 250 characters for a full character, down
+   from ~570; old links still open. Import and Export buttons (paste or copy the bare code, like
+   BISBeard) only if the link turns out not to be enough.
 
 ## Next up
 
@@ -149,16 +148,6 @@ Preset stat weights per spec are out of scope: weights are the player's own.
   server, CoAC's "Recipe: Enchant Weapon - …" items (Brutal Crusader and the like), the Held In
   Off-hand enchants and Enchant Bracer - Minor Health. Formulas teach through a learning spell
   (Spell.dbc effect 36), which `collectSources` follows.
-- Shorter share links (`src/planner/build.ts`, `rolls.ts`). A full character with enchants is
-  around 600 characters today; aim for 200–250. Where the length goes:
-  1. Slot names repeat for every piece (`shoulder=`, `trinket2=`, `mainHand=`). Write the gear as
-     one list in the sheet's slot order instead, with empty slots left blank.
-  2. Rolls are spelled out (`of+Critical+Might`, about 25 characters each). Write a number
-     instead. It has to stay the same across data refreshes, so use the game's own ID for the
-     roll, not a position in a list.
-  3. The separators `;`, `~` and `,` come out as `%3B`, `%7E` and `%2C`, three characters each.
-     Pick separators that links leave as they are.
-  Old links must keep opening: the planner reads both formats and writes only the new one.
 - Before launch: rename the repository to its final name, "Masterwork" (the site becomes the
   Masterwork Gear Planner, after the item rank; a sim, here or in its own repository, is to be
   Hourglass). Things that name it today: the GitHub

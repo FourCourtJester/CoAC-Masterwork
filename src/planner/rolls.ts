@@ -23,6 +23,8 @@ export interface Roll {
   lowResistances?: Resistances
   /** Chance to roll it, in percent: the sum over every version. */
   chance: number
+  /** The game's IDs of its versions, lowest first: share links write the first. */
+  ids: number[]
 }
 
 /** Every roll an item can have, with its stats; empty for items without random rolls. */
@@ -34,14 +36,15 @@ export function itemRolls(item: Item, file: Pick<ItemDataFile, 'enchantments' | 
   // Strength and of Stamina, four versions. They are one roll here: its chance is their sum, it
   // shows each stat's range, and it counts at the top of it.
   const factor = random.kind === 'suffix' ? random.factor : undefined
-  const bySuffix = new Map<string, { chance: number; versions: { stats: Stats; resistances: Resistances }[] }>()
+  const bySuffix = new Map<string, { chance: number; ids: number[]; versions: { stats: Stats; resistances: Resistances }[] }>()
   for (const o of options) {
-    const entry = bySuffix.get(o.suffix) ?? { chance: 0, versions: [] }
+    const entry = bySuffix.get(o.suffix) ?? { chance: 0, ids: [], versions: [] }
     entry.chance += o.chance
+    if (o.id !== undefined) entry.ids.push(o.id)
     entry.versions.push({ stats: rollStats(o, file.enchantments ?? {}, factor), resistances: rollResistances(o.enchantments, file) })
     bySuffix.set(o.suffix, entry)
   }
-  return [...bySuffix].flatMap(([suffix, { chance, versions }]) => {
+  return [...bySuffix].flatMap(([suffix, { chance, ids, versions }]) => {
     const [stats, low] = range(versions.map((v) => v.stats))
     const [resistances, lowResistances] = range(versions.map((v) => v.resistances))
     // Resistance-only rolls ("of Frost Resistance", Dragoneye Coif) are rolls too.
@@ -51,6 +54,7 @@ export function itemRolls(item: Item, file: Pick<ItemDataFile, 'enchantments' | 
         suffix,
         stats: stats ?? {},
         chance,
+        ids: ids.sort((a, b) => a - b),
         ...(low && { low }),
         ...(resistances && { resistances }),
         ...(lowResistances && { lowResistances }),
@@ -103,7 +107,32 @@ export function withRoll(item: Item, roll: Pick<Roll, 'suffix' | 'stats' | 'resi
   return rolled
 }
 
-/** Rolls in a share link: `shoulder~of the Tiger;head~of the Bear`. */
+/**
+ * Rolls in share links go by the game's ID for the roll, which needs the item data to read and
+ * write: this looks them up.
+ */
+export interface RollIds {
+  /** The ID to write for an item's roll, by its suffix; undefined when the data has none. */
+  idOf(itemId: number, suffix: string): number | undefined
+  /** The suffix of an item's roll, by any of its versions' IDs. */
+  suffixOf(itemId: number, rollId: number): string | undefined
+}
+
+export function rollIds(itemsById: Map<number, Item>, file: Pick<ItemDataFile, 'enchantments' | 'randomEnchants' | 'randomSuffixes'>): RollIds {
+  const rollsOf = (itemId: number) => {
+    const item = itemsById.get(itemId)
+    return item ? itemRolls(item, file) : []
+  }
+  return {
+    idOf: (itemId, suffix) => rollsOf(itemId).find((r) => r.suffix === suffix)?.ids[0],
+    suffixOf: (itemId, rollId) => rollsOf(itemId).find((r) => r.ids.includes(rollId))?.suffix,
+  }
+}
+
+/**
+ * Rolls by name, `shoulder~of the Tiger;head~of the Bear`: older links, and newer ones for a roll
+ * without an ID in the data.
+ */
 export function serializeRolls(rolls: Record<string, string>): string {
   return Object.entries(rolls)
     .map(([slot, suffix]) => `${slot}~${suffix}`)
