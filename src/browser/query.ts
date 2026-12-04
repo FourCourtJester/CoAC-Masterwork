@@ -49,10 +49,16 @@ export interface ItemQuery {
   /** Weapon speed in seconds. */
   minSpeed?: number
   maxSpeed?: number
-  /** Items must have every one of these stats. */
-  stats: StatKey[]
+  /** Items must have every included stat and none of the excluded, in the order they were added. */
+  stats: StatFilter[]
   sort: SortKey
   descending: boolean
+}
+
+/** A stat an item must have, or with `exclude`, must not. */
+export interface StatFilter {
+  key: StatKey
+  exclude?: boolean
 }
 
 export const DEFAULT_QUERY: ItemQuery = {
@@ -130,10 +136,21 @@ export function parseQuery(params: URLSearchParams): ItemQuery {
     maxDps: optionalNumber(params.get('dps_max')),
     minSpeed: optionalNumber(params.get('speed_min')),
     maxSpeed: optionalNumber(params.get('speed_max')),
-    stats: list(params.get('stats')).filter((s): s is StatKey => STAT_KEY_SET.has(s)),
+    stats: parseStatFilters(params.get('stats')),
     sort: (SORT_KEYS.has(sort) ? sort : DEFAULT_QUERY.sort) as SortKey,
     descending: params.get('dir') !== 'asc',
   }
+}
+
+/** Stats from a link: `agility,-spirit` needs Agility and no Spirit. Unknown and repeated stats are dropped. */
+function parseStatFilters(text: string | null): StatFilter[] {
+  const out: StatFilter[] = []
+  for (const part of list(text)) {
+    const exclude = part.startsWith('-')
+    const key = exclude ? part.slice(1) : part
+    if (STAT_KEY_SET.has(key) && !out.some((f) => f.key === key)) out.push({ key: key as StatKey, ...(exclude && { exclude }) })
+  }
+  return out
 }
 
 /** Writes a query to URL search params, leaving out defaults so URLs stay short. */
@@ -152,7 +169,7 @@ export function serializeQuery(query: ItemQuery): URLSearchParams {
   range('dps_max', query.maxDps)
   range('speed_min', query.minSpeed)
   range('speed_max', query.maxSpeed)
-  if (query.stats.length) p.set('stats', query.stats.join(','))
+  if (query.stats.length) p.set('stats', query.stats.map((f) => (f.exclude ? '-' : '') + f.key).join(','))
   if (query.sort !== DEFAULT_QUERY.sort) p.set('sort', query.sort)
   if (!query.descending) p.set('dir', 'asc')
   return p
@@ -244,7 +261,8 @@ export function filterItems(items: Item[], query: ItemQuery, ctx: FilterContext 
     if (query.minSpeed !== undefined || query.maxSpeed !== undefined) {
       if (!item.delay || !inRange(item.delay / 1000, query.minSpeed, query.maxSpeed)) return false
     }
-    for (const stat of query.stats) if (!item.stats[stat]) return false
+    // Base stats only: a random roll ("of the Owl") neither adds a stat nor hides the item.
+    for (const f of query.stats) if (!item.stats[f.key] !== !!f.exclude) return false
     if (query.category && ctx.category?.(item) !== query.category) return false
     if (onLocation && !item.sources.some((s) => onLocation(s.maps))) return false
     return true

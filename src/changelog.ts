@@ -27,6 +27,8 @@ export const CHANGELOG: ChangelogEntry[] = [
       'The main-hand and off-hand pickers filter by kind: One Hand, Two Hand, Shield or Off-hand.',
       'About 80 more enchants are in, among them Crusader, Icy Chill, Fiery Weapon, Lifestealing, Greater Stats, Major Health, Major Intellect and Spirit, the Superior bracer and shield enchants and the cloak enchants: their formulas were missed before.',
       'An enchant that raises every stat shows as “+4 Stats” on the gear slot rather than listing all five.',
+      'Stat filters can leave a stat out: click a stat’s tag to flip it to “− Spirit” (red) and only items without Spirit stay; click again to need it, × to drop it. Links keep it.',
+      'The “Add a stat…” list is grouped under the character sheet’s headings: Attributes, Physical, Spell, Ratings, Defense and the rest.',
     ],
   },
   {

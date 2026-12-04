@@ -78,8 +78,13 @@ describe('filterItems', () => {
   })
 
   it('requires every selected stat', () => {
-    expect(ids(filterItems(all, q({ stats: ['intellect'] })))).toEqual([10012, 4])
-    expect(ids(filterItems(all, q({ stats: ['intellect', 'spellPower'] })))).toEqual([10012])
+    expect(ids(filterItems(all, q({ stats: [{ key: 'intellect' }] })))).toEqual([10012, 4])
+    expect(ids(filterItems(all, q({ stats: [{ key: 'intellect' }, { key: 'spellPower' }] })))).toEqual([10012])
+  })
+
+  it('leaves out items with an excluded stat', () => {
+    expect(ids(filterItems(all, q({ stats: [{ key: 'intellect', exclude: true }] })))).toEqual([3, 2])
+    expect(ids(filterItems(all, q({ stats: [{ key: 'intellect' }, { key: 'spellPower', exclude: true }] })))).toEqual([4])
   })
 
   it('filters by map', () => {
@@ -127,7 +132,7 @@ describe('query URL round trip', () => {
     const query = q({
       search: 'helm', slot: 'head', armorType: 'plate', weaponType: 'shield', category: 'dungeon', map: 645,
       minItemLevel: 50, maxItemLevel: 70, minDps: 20, maxDps: 40.5, minSpeed: 1.5, maxSpeed: 3.8,
-      stats: ['strength', 'stamina'], sort: 'strength', descending: false,
+      stats: [{ key: 'strength' }, { key: 'spirit', exclude: true }, { key: 'stamina' }], sort: 'strength', descending: false,
     })
     expect(parseQuery(serializeQuery(query))).toEqual(query)
   })
@@ -143,12 +148,19 @@ describe('query URL round trip', () => {
     expect(parseQuery(new URLSearchParams('type=4:4'))).toMatchObject({ armorType: 'plate', weaponType: '' })
     expect(parseQuery(new URLSearchParams('type=2:8'))).toMatchObject({ armorType: '', weaponType: 'sword' })
     expect(parseQuery(new URLSearchParams('type=4:6')).weaponType).toBe('shield')
+    expect(parseQuery(new URLSearchParams('stats=agility,stamina')).stats).toEqual([{ key: 'agility' }, { key: 'stamina' }])
+  })
+
+  it('writes an excluded stat with a minus', () => {
+    const query = q({ stats: [{ key: 'agility' }, { key: 'spirit', exclude: true }] })
+    expect(serializeQuery(query).get('stats')).toBe('agility,-spirit')
+    expect(parseQuery(new URLSearchParams('stats=agility,-agility,-bogus')).stats).toEqual([{ key: 'agility' }])
   })
 
   it('ignores unknown values', () => {
     const parsed = parseQuery(new URLSearchParams('sort=bogus&stats=strength,bogus&from=nope&quality=4&slot=elbow&armor=silk'))
     expect(parsed.sort).toBe('tier')
-    expect(parsed.stats).toEqual(['strength'])
+    expect(parsed.stats).toEqual([{ key: 'strength' }])
     expect(parsed.category).toBe('')
     expect(serializeQuery(parsed).toString()).toBe('stats=strength')
     expect(parsed.slot).toBe('')

@@ -2,27 +2,28 @@ import { useMemo, useState } from 'react'
 import { ARMOR_TYPES, ITEM_CLASS_ARMOR, SLOTS, WEAPON_TYPES } from '../data/labels.ts'
 import { STAT_LABELS, type Item, type MapInfo, type StatKey } from '../data/schema.ts'
 import { SOURCE_CATEGORIES, SOURCE_CATEGORY_LABELS, type SourceCategory } from '../items/sourceCategory.ts'
-import { LOCATION_GROUPS, type ItemQuery, type LocationGroup } from './query.ts'
+import { groupStatKeys } from '../planner/statLines.ts'
+import { LOCATION_GROUPS, type ItemQuery, type LocationGroup, type StatFilter } from './query.ts'
 
 /** The choices the items on offer have, so empty ones aren't offered. */
 export interface FilterOptions {
   categories: SourceCategory[]
   armorTypes: typeof ARMOR_TYPES
-  /** Most common first. */
+  /** The stats the items have. */
   stats: StatKey[]
   /** The item browser's extras: the slot picker's slot is fixed. */
   weaponTypes?: Set<string>
   maps?: MapInfo[]
 }
 
-/** The sources, armor types and stats `items` have; stats most common first. */
+/** The sources, armor types and stats `items` have. */
 export function filterOptions(items: Item[], categoryOf: (item: Item) => SourceCategory): FilterOptions {
-  const statCounts = new Map<StatKey, number>()
-  for (const i of items) for (const k of Object.keys(i.stats) as StatKey[]) statCounts.set(k, (statCounts.get(k) ?? 0) + 1)
+  const stats = new Set<StatKey>()
+  for (const i of items) for (const k of Object.keys(i.stats) as StatKey[]) stats.add(k)
   const present = new Set(items.map(categoryOf))
   return {
     categories: SOURCE_CATEGORIES.filter((c) => present.has(c)),
-    stats: [...statCounts].sort((a, b) => b[1] - a[1]).map(([k]) => k),
+    stats: [...stats],
     armorTypes: ARMOR_TYPES.filter((t) => items.some((i) => i.class === ITEM_CLASS_ARMOR && i.subclass === t.subclass)),
   }
 }
@@ -53,6 +54,11 @@ const MAP_GROUPS: { type: MapInfo['type']; label: string }[] = [
  */
 export function ItemFilters({ query, onChange, options, weapons, browser = false, autoFocus }: Props) {
   const set = <K extends keyof ItemQuery>(key: K, value: ItemQuery[K]) => onChange({ ...query, [key]: value })
+  const setStats = (stats: StatFilter[]) => set('stats', stats)
+  const statGroups = useMemo(
+    () => groupStatKeys(options.stats.filter((k) => !query.stats.some((f) => f.key === k))),
+    [options.stats, query.stats],
+  )
   const sortedMaps = useMemo(() => [...(options.maps ?? [])].sort((a, b) => a.name.localeCompare(b.name)), [options.maps])
   const range =
     (min: 'minItemLevel' | 'minDps' | 'minSpeed', max: 'maxItemLevel' | 'maxDps' | 'maxSpeed') =>
@@ -154,18 +160,20 @@ export function ItemFilters({ query, onChange, options, weapons, browser = false
           value=""
           onChange={(e) => {
             const k = e.target.value as StatKey
-            if (k && !query.stats.includes(k)) set('stats', [...query.stats, k])
+            if (k && !query.stats.some((f) => f.key === k)) setStats([...query.stats, { key: k }])
           }}
           aria-label="Add a stat the item must have"
         >
           <option value="">Add a stat…</option>
-          {options.stats
-            .filter((k) => !query.stats.includes(k))
-            .map((k) => (
-              <option key={k} value={k}>
-                {STAT_LABELS[k]}
-              </option>
-            ))}
+          {statGroups.map((g) => (
+            <optgroup key={g.title} label={g.title}>
+              {g.keys.map((k) => (
+                <option key={k} value={k}>
+                  {STAT_LABELS[k]}
+                </option>
+              ))}
+            </optgroup>
+          ))}
         </select>
         {!weapons && itemLevel}
       </div>
@@ -178,19 +186,33 @@ export function ItemFilters({ query, onChange, options, weapons, browser = false
         </div>
       )}
       {query.stats.length > 0 && (
-        <ul className="filter-tags" aria-label="Required stats">
-          {query.stats.map((k) => (
-            <li key={k}>
-              <button
-                type="button"
-                className="filter-tag"
-                onClick={() => set('stats', query.stats.filter((s) => s !== k))}
-                aria-label={`Remove ${STAT_LABELS[k]}`}
-              >
-                {STAT_LABELS[k]} <span aria-hidden="true">×</span>
-              </button>
-            </li>
-          ))}
+        // Click a stat to flip it between needed and excluded; × takes it off.
+        <ul className="filter-tags" aria-label="Stat filters">
+          {query.stats.map((f) => {
+            const label = STAT_LABELS[f.key]
+            return (
+              <li key={f.key} className={`filter-tag${f.exclude ? ' filter-tag-exclude' : ''}`}>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setStats(query.stats.map((g) => (g.key === f.key ? { key: g.key, ...(!f.exclude && { exclude: true }) } : g)))
+                  }
+                  aria-pressed={!!f.exclude}
+                  title={f.exclude ? `Items without ${label}. Click to need it instead.` : `Items with ${label}. Click to exclude it instead.`}
+                >
+                  {f.exclude ? `− ${label}` : label}
+                </button>
+                <button
+                  type="button"
+                  className="filter-tag-remove"
+                  onClick={() => setStats(query.stats.filter((g) => g.key !== f.key))}
+                  aria-label={`Remove ${label}`}
+                >
+                  ×
+                </button>
+              </li>
+            )
+          })}
         </ul>
       )}
     </div>

@@ -1563,22 +1563,40 @@ button.enchant-row:hover {
 }
 
 .filter-tag {
-  padding: 3px 8px 3px 10px;
+  display: inline-flex;
+  align-items: center;
   border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--border));
   border-radius: 999px;
   background: color-mix(in srgb, var(--accent) 12%, var(--surface-2));
-  color: var(--text);
   font-size: 0.85em;
 }
 
-.filter-tag span {
-  margin-left: 2px;
+.filter-tag button {
+  padding: 3px 4px 3px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.filter-tag .filter-tag-remove {
+  padding: 3px 8px 3px 4px;
   color: var(--muted);
 }
 
-.filter-tag:hover span {
+.filter-tag .filter-tag-remove:hover {
   color: var(--text);
 }
+
+/* An excluded stat: items must not have it. */
+.filter-tag-exclude {
+  border-color: #c9504a;
+  background: color-mix(in srgb, #c9504a 14%, var(--surface-2));
+}
+
+
 
 .link-button {
   padding: 0;

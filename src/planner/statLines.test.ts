@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Item } from '../data/schema.ts'
 import { parseBuild, serializeBuild } from './build.ts'
 import type { StatTotals } from './build.ts'
-import { STAT_GROUPS, cleanWeights, itemScore, parseWeights, serializeWeights } from './statLines.ts'
+import { STAT_GROUPS, cleanWeights, groupStatKeys, itemScore, parseWeights, serializeWeights } from './statLines.ts'
 
 const item = (extra: Partial<Item>): Item => ({ stats: {}, ...extra }) as Item
 
@@ -120,5 +120,16 @@ describe('rating details', () => {
 
   it('shows only the rating without the class conversions', () => {
     expect(line('hit').detail!(totals({ hitRating: 45 }), { caster: false })).toBeUndefined()
+  })
+})
+
+describe('stat filter groups', () => {
+  it("puts item stats under the character sheet's headings, in its order", () => {
+    expect(groupStatKeys(['spirit', 'critRating', 'strength', 'spellHealing', 'hitTakenRating', 'attackPower'])).toEqual([
+      { title: 'Attributes', keys: ['strength', 'spirit'] },
+      { title: 'Physical', keys: ['attackPower'] },
+      { title: 'Ratings', keys: ['critRating'] },
+      { title: 'Other', keys: ['spellHealing', 'hitTakenRating'] },
+    ])
   })
 })

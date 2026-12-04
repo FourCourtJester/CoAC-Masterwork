@@ -571,6 +571,41 @@ export const STAT_GROUPS: StatGroupDef[] = [
 
 /** The stats that can be weighed. */
 const ALL_LINES = STAT_GROUPS.flatMap((g) => g.lines).filter((l) => !l.derived)
+
+/** An item with only `key`, to see which sheet line counts it. */
+function oneStatItem(key: StatKey): Item {
+  return {
+    ...{ id: 0, name: '', quality: 0, itemLevel: 0, requiredLevel: 0, inventoryType: 0, class: -1, subclass: 0 },
+    ...{ allowableClass: -1, allowableRace: -1, bonding: 0, maxCount: 0, sources: [], phase: 0 },
+    stats: { [key]: 1 },
+  }
+}
+
+/** Where each item stat sits on the character sheet: its group, and its place in the sheet's order. */
+const STAT_PLACES = new Map<StatKey, { group: string; order: number }>()
+
+/**
+ * Item stats under the character sheet's headings (Attributes, Physical, Spell...), in the sheet's
+ * order, for the stat filters. Stats no sheet line counts (Spell Healing, the "taken" ratings) go
+ * under Other.
+ */
+export function groupStatKeys(keys: StatKey[]): { title: string; keys: StatKey[] }[] {
+  const place = (key: StatKey) => {
+    let found = STAT_PLACES.get(key)
+    if (!found) {
+      const item = oneStatItem(key)
+      const lines = STAT_GROUPS.flatMap((g) => g.lines.map((line) => ({ group: g.title, line })))
+      const order = lines.findIndex(({ line }) => line.item(item) !== 0)
+      found = order < 0 ? { group: 'Other', order: lines.length } : { group: lines[order]!.group, order }
+      STAT_PLACES.set(key, found)
+    }
+    return found
+  }
+  const groups = new Map<string, StatKey[]>()
+  for (const title of [...STAT_GROUPS.map((g) => g.title), 'Other']) groups.set(title, [])
+  for (const key of [...keys].sort((a, b) => place(a).order - place(b).order)) groups.get(place(key).group)!.push(key)
+  return [...groups].filter(([, list]) => list.length).map(([title, list]) => ({ title, keys: list }))
+}
 export const STAT_LINE_IDS = new Set(ALL_LINES.map((l) => l.id))
 
 /** A weight per stat line id; a stat without one counts for nothing. */
