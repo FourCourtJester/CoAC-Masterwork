@@ -69,7 +69,37 @@ describe('talent effects', () => {
 
   it('round-trips choices through a share link', () => {
     expect(parseTalents(serializeTalents({ 1: 2, 5: 1 }))).toEqual({ 1: 2, 5: 1 })
+    expect(serializeTalents({ 1: 2, 5: 1 })).toBe('1-2_5-1')
+    expect(parseTalents('x-1_2-0_3-2')).toEqual({ 3: 2 })
+    // Links from before the shorter format.
     expect(parseTalents('x:1,2:0,3:2')).toEqual({ 3: 2 })
+  })
+})
+
+describe('a debuff on the target', () => {
+  // Earthmother's Precision: +3% chance for spells to hit the enemy, and its own +1% crit.
+  const debuffing = {
+    ...cls,
+    talents: [
+      {
+        id: 30,
+        name: "Earthmother's Precision",
+        ranks: [{ spell: 30, text: '', effects: [{ target: 'hitSpell', value: 3, debuff: true }, { target: 'critSpell', value: 1 }] }],
+      },
+    ],
+  } as unknown as ClassInfo
+
+  it('counts only while it is kept up', () => {
+    expect(talentEffects(debuffing, 7, { 30: 1 })).toEqual([{ target: 'critSpell', value: 1 }])
+    expect(talentEffects(debuffing, 7, { 30: 1, '30d': 1 })).toHaveLength(2)
+    // Kept up without the talent: nothing.
+    expect(talentEffects(debuffing, 7, { '30d': 1 })).toEqual([])
+  })
+
+  it('goes through a share link', () => {
+    expect(serializeTalents({ 30: 1, '30d': 1 })).toBe('30-1_30d-1')
+    expect(parseTalents('30-1_30d-1')).toEqual({ 30: 1, '30d': 1 })
+    expect(parseTalents('30-1_30d-2_xd-1')).toEqual({ 30: 1 })
   })
 })
 
@@ -79,7 +109,7 @@ describe('random rolls', () => {
     const item = { id: 15051, inventoryType: 3 } as never
     const build = equip({ gear: {} }, 'shoulder', item, new Map(), 'of Critical Might')
     expect(build).toEqual({ gear: { shoulder: 15051 }, rolls: { shoulder: 'of Critical Might' } })
-    expect(parseBuild(new URLSearchParams(serializeBuild(build).toString()))).toEqual(build)
+    expect(parseBuild(new URLSearchParams(serializeBuild(build)))).toEqual(build)
     expect(equip(build, 'shoulder', undefined, new Map())).toEqual({ gear: {} })
   })
 

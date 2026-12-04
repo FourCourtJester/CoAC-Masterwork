@@ -11,6 +11,35 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-04',
+    headline: 'Shorter share links, item filters and more enchants',
+    changes: [
+      'Share links are about half as long: the gear goes in one list in character-sheet order, each item with its roll and enchant, and stat weights use short names (“str2_hit1.5”). They carry the character’s name too, so saving a shared character starts with it filled in. Links shared before still open.',
+      'About 80 more enchants are in, among them Crusader, Icy Chill, Fiery Weapon, Lifestealing, Greater Stats, Major Health, Major Intellect and Spirit, the Superior bracer and shield enchants and the cloak enchants: their formulas were missed before.',
+      'The cloak enchants Draconic Might and Blazing showed each other’s stat in the enchant list: Draconic Might gives +5 Strength and Blazing +6 Agility, as their recipes say. (The game’s own data swaps their names; the planner now goes by what the enchant does.)',
+      'Enchants list highest recipe skill first (Enchanting 300 at the top) on the Enchants page, and in the enchant picker when you have no stat weights; with weights, enchants that score the same follow that order too.',
+      'Enchants get a tooltip like items do: hover anywhere on an enchant’s row, or the enchant button on a gear slot, for its name, the slots it goes on, what it gives, the game’s own description (Enchant Weapon - Agility reads “Permanently enchant a melee weapon to increase Agility by 15.”, Crusader says what its proc does), what it requires and where it comes from.',
+      'Fewer “?” in game descriptions: numbers the game writes as $S1 rather than $s1 come through, so Flowing Cloak Lining reads “Spell Penetration by 5”, and about 30 item effects and talents fill in a number too.',
+      'Each enchant has a coa-core.cc link at the right edge of its row, to its formula (or the item that applies it, like an armor kit).',
+      'Belt buckles are in: the eight Blacksmithing 300 buckles (Mountainous +6 Stamina, Warlord’s +6 Strength, Roguish +6 Agility, Magus +10 Intellect and the rest) enchant any belt. So are the other High-Risk crafts made from the same materials: the Tailoring cloak linings (Nimble, Rampager’s, Sustaining…), and the Engineering relic polishes and scopes for any ranged weapon, wands and thrown included. They were held back because the planner couldn’t see where Wintersteel, Plague Iron and Homicite come from.',
+      'The Enchants page has a Relic slot, and scopes list under Ranged.',
+      'An enchant that raises every stat shows as “+4 Stats” on the gear slot rather than listing all five.',
+      'Stat filters can leave a stat out: click a stat’s tag to flip it to “− Spirit” (red) and only items without Spirit stay; click again to need it, × to drop it. Links keep it.',
+      'Stat filters count random rolls: adding Haste Rating finds crafted gear that only gets Haste from a roll (Belt of the Archmage, Chromatic Cloak and about 3,000 more), and in the slot picker the item lists just its Haste rolls, scored at the best of them. Leaving a stat out keeps an item while one of its rolls goes without it.',
+      'The “Add a stat…” list is grouped under the character sheet’s headings: Attributes, Physical, Spell, Ratings, Defense and the rest, and takes resistances too (Fire Resistance and the like).',
+      'The Items page starts with an All / Armor / Weapons toggle. Armor (jewelry and cloaks included) offers armor slots and armor type; Weapons (shields included) offers weapon slots, weapon type, DPS and speed.',
+      'A Special effects filter, on the Items page and in the planner’s item pickers: items with Use, Equip or Chance on hit effects, any of them, or none.',
+      'Heroic and Mythic dungeon items drop where they belong: Heroic Avenger’s Armor drops in Razorfen Kraul, not from the Stockade, Uldaman and Stratholme bosses whose Heroic versions roll a random item from Dungeon Spoils. About 250 Heroic and Mythic items move back to their own dungeon this way.',
+      'Gear whose random rolls only give a resistance, like Heroic Dragoneye Coif “of Frost Resistance”, lists its rolls in the slot picker, and the rolled resistance counts in your totals. 25 items had an empty roll list before.',
+      'Each gear slot remembers its search: the filters, stats and sort you used to pick an item are still there when you open that slot again, even after a reload. Every character keeps its own, and Clear filters starts fresh.',
+      'Talents that put a debuff on the enemy which helps you count, with a “Debuff kept up on the target” switch under them: Grovekeeper’s Earthmother’s Precision gives +3% spell hit while it’s up, so you need 3% less from gear. Untick the switch if you don’t keep it up. Others work the same way, like Improved Scorch, Winter’s Chill and Misery.',
+      'Stat tooltips are laid out to tally at a glance: your total, then where it comes from (talents, racials, gear and its rating, or Base, Strength and the like), then what the stat does, with every number in green. Sources that give nothing (“Gear 0.00%”) are left out.',
+      'Talents are listed in the order of their tree, row by row and left to right, instead of by name. Racials span the full width, like the support track.',
+      'Talent text reads cleanly: leftover game markup (“$?s…”, “@s:…@”) and colour codes in capitals are gone.',
+      'Buffs you cast that only add health or armor for a short while (Protective Roar, Rock Barrier, Golem Form) are no longer listed.',
+    ],
+  },
+  {
     date: '2026-12-03',
     headline: 'Enchants, racials and two-handers',
     changes: [

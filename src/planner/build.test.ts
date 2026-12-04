@@ -2,16 +2,59 @@ import { describe, expect, it } from 'vitest'
 import type { ClassInfo, Item } from '../data/schema.ts'
 import { HANDS } from '../data/labels.ts'
 import { canUse, equip, GEAR_SLOTS, maskAllows, parseBuild, serializeBuild, statTotals } from './build.ts'
+import type { RollIds } from './rolls.ts'
 
 const item = (id: number, inventoryType: number, extra: Partial<Item> = {}): Item =>
   ({ id, inventoryType, stats: {}, allowableClass: -1, allowableRace: -1, ...extra }) as Item
 
 describe('builds in the URL', () => {
-  it('round-trips class, race and gear, ignoring junk', () => {
-    const p = new URLSearchParams('c=12&r=1&head=100&finger2=7&bogus=3&neck=abc')
-    const build = parseBuild(p)
-    expect(build).toEqual({ classId: 12, raceId: 1, gear: { head: 100, finger2: 7 } })
-    expect(serializeBuild(build).toString()).toBe('c=12&r=1&head=100&finger2=7')
+  // Item 300 rolls "of the Bear" as versions 1095 and 1100, "of the Tiger" as 1200.
+  const rollIds: RollIds = {
+    idOf: (item, suffix) => (item === 300 ? { 'of the Bear': 1095, 'of the Tiger': 1200 }[suffix] : undefined),
+    suffixOf: (item, roll) => (item === 300 ? { 1095: 'of the Bear', 1100: 'of the Bear', 1200: 'of the Tiger' }[roll] : undefined),
+  }
+  const linked = (text: string) => parseBuild(new URLSearchParams(text), rollIds)
+
+  it('writes gear in sheet order, with rolls and enchants, and reads it back', () => {
+    const build = {
+      classId: 12,
+      raceId: 1,
+      gear: { head: 100, shoulder: 300, finger2: 7 },
+      rolls: { shoulder: 'of the Bear' },
+      enchants: { head: 22844, shoulder: 2606 },
+    }
+    const text = serializeBuild(build, rollIds)
+    expect(text).toBe('c=12&r=1&g=100+22844..300-1095+2606.........7')
+    expect(linked(text)).toEqual(build)
+  })
+
+  it('reads a roll by any of its versions, and the + a link turns into a space', () => {
+    expect(linked('g=..300-1100 2606')).toEqual({ gear: { shoulder: 300 }, rolls: { shoulder: 'of the Bear' }, enchants: { shoulder: 2606 } })
+  })
+
+  it('carries the character name', () => {
+    const build = { name: 'Grom & Co', classId: 12, gear: {} }
+    const text = serializeBuild(build)
+    expect(text).toBe('n=Grom%20%26%20Co&c=12')
+    expect(linked(text)).toEqual(build)
+    expect(linked(`n=${'x'.repeat(40)}`).name).toHaveLength(24)
+    expect(linked('n=%20%20&c=12')).toEqual({ classId: 12, gear: {} })
+  })
+
+  it('names a roll the data has no ID for', () => {
+    const build = { gear: { head: 5 }, rolls: { head: 'of the Owl' } }
+    const text = serializeBuild(build, rollIds)
+    expect(text).toBe('g=5&x=head~of%20the%20Owl')
+    expect(linked(text)).toEqual(build)
+  })
+
+  it('ignores junk', () => {
+    expect(linked('c=x&g=abc.0.300-999.7-+.12+x&x=bogus~of the Owl')).toEqual({ gear: { shoulder: 300 } })
+  })
+
+  it('still opens links from before the shorter format', () => {
+    const p = new URLSearchParams('c=12&r=1&head=100&finger2=7&bogus=3&neck=abc&x=head~of the Owl')
+    expect(parseBuild(p)).toEqual({ classId: 12, raceId: 1, gear: { head: 100, finger2: 7 }, rolls: { head: 'of the Owl' } })
   })
 })
 
@@ -62,11 +105,9 @@ describe('equip', () => {
     expect(b.enchants).toBeUndefined()
   })
 
-  it('shares enchants in the link', () => {
+  it('reads enchants from older links', () => {
     const p = new URLSearchParams('head=100&e=head~22844;bogus~1;wrist~x')
-    const build = parseBuild(p)
-    expect(build.enchants).toEqual({ head: 22844 })
-    expect(serializeBuild(build).get('e')).toBe('head~22844')
+    expect(parseBuild(p).enchants).toEqual({ head: 22844 })
   })
 })
 

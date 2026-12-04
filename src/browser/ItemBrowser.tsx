@@ -8,6 +8,7 @@ import { type SourceCategory, sourceCategory } from '../items/sourceCategory.ts'
 import { sourceSummary, type SourceSummary } from '../items/sourceSummary.ts'
 import { SLOTS, WEAPON_TYPES } from '../data/labels.ts'
 import type { Item } from '../data/schema.ts'
+import { itemRolls, withRoll } from '../planner/rolls.ts'
 import {
   clearFilters,
   defaultDescending,
@@ -50,28 +51,37 @@ export function ItemBrowser() {
       return c
     }
   }, [mapsById])
+  // Items with random rolls as each roll makes them, so a stat filter finds a stat only a roll gives.
+  const rolledForms = useMemo(() => {
+    const cache = new Map<Item, Item[]>()
+    return (i: Item) => {
+      let forms = cache.get(i)
+      if (!forms) cache.set(i, (forms = itemRolls(i, file).map((roll) => withRoll(i, roll))))
+      return forms
+    }
+  }, [file])
   const results = useMemo(
     () =>
       filterItems(items, query, {
         sourceLabel: (i) => sourceOf(i).label,
         mapType: (m) => mapsById.get(m)?.type,
         category: categoryOf,
+        variants: rolledForms,
       }),
-    [items, query, sourceOf, mapsById, categoryOf],
+    [items, query, sourceOf, mapsById, categoryOf, rolledForms],
   )
-  // Offer only the choices the chosen slot's items have, as the slot picker does.
+  // Offer only the choices the chosen slot's (or Armor's, or Weapons') items have, as the slot picker does.
   const options = useMemo(() => {
-    const types = query.slot ? new Set(SLOTS.find((s) => s.key === query.slot)?.inventoryTypes) : undefined
+    const slots = SLOTS.filter((s) => (query.slot ? s.key === query.slot : s.group === query.kind))
+    const types = query.slot || query.kind ? new Set(slots.flatMap((s) => s.inventoryTypes)) : undefined
     const inSlot = types ? items.filter((i) => types.has(i.inventoryType)) : items
     const weaponTypes = new Set(
       WEAPON_TYPES.filter((t) => inSlot.some((i) => t.matches.some(([c, sc]) => i.class === c && i.subclass === sc))).map(
         (t) => t.key,
       ),
     )
-    return { ...filterOptions(inSlot, categoryOf), weaponTypes, maps: file.maps }
-  }, [items, query.slot, categoryOf, file.maps])
-  // Weapon ranges when the slot or type is a weapon.
-  const weapons = SLOTS.find((s) => s.key === query.slot)?.group === 'weapon' || !!query.weaponType
+    return { ...filterOptions(inSlot, categoryOf, rolledForms), weaponTypes, maps: file.maps }
+  }, [items, query.slot, query.kind, categoryOf, file.maps, rolledForms])
 
   /** `item` defaults to the open item; null closes it. */
   const update = (next: ItemQuery, item: number | null | undefined = selectedId) => {
@@ -111,7 +121,7 @@ export function ItemBrowser() {
         <details open={!startCollapsed} className="filters-toggle">
           <summary>Filters</summary>
           <form className="filters" onSubmit={(e) => e.preventDefault()} role="search">
-            <ItemFilters query={query} onChange={(q) => update(q)} options={options} weapons={weapons} browser />
+            <ItemFilters query={query} onChange={(q) => update(q)} options={options} weapons={query.kind === 'weapon'} browser />
             {hasFilters(query) && (
               <button type="button" className="link-button" onClick={() => update(clearFilters(query))}>
                 Clear filters

@@ -1,6 +1,7 @@
 import { createContext, use, useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { Enchant, Item } from '../data/schema.ts'
+import { EnchantTooltip } from './EnchantTooltip.tsx'
 import { ItemTooltip, RefTooltip, type ItemRefInfo } from './ItemTooltip.tsx'
 
 /** Gap between the cursor and the tooltip, in pixels. */
@@ -16,8 +17,8 @@ interface HoverHandlers {
   onMouseLeave: () => void
 }
 
-/** What a tooltip shows: a full item, or an item only known by name and icon (a material). */
-type Content = { item: Item; enchant?: Enchant } | { ref: ItemRefInfo }
+/** What a tooltip shows: a full item, an enchant, or an item only known by name and icon (a material). */
+type Content = { item: Item; enchant?: Enchant } | { ref: ItemRefInfo } | { enchantOnly: Enchant }
 
 /** Which side of the hovered element a tooltip opens on, instead of following the cursor. */
 export type TooltipSide = 'left' | 'right' | 'above'
@@ -29,6 +30,8 @@ interface TooltipApi {
    * enchant on it.
    */
   bind: (item: Item, side?: TooltipSide, enchant?: Enchant) => HoverHandlers
+  /** The same for an enchant on its own: an enchant list's row, a gear slot's enchant button. */
+  bindEnchant: (enchant: Enchant, side?: TooltipSide) => HoverHandlers
   /**
    * Handlers for something inside a bound element (a material icon in a row): its own tooltip
    * wins while the pointer is over it, and the row's comes back when it leaves.
@@ -38,7 +41,7 @@ interface TooltipApi {
 }
 
 const noop: HoverHandlers = { onMouseEnter: () => {}, onMouseMove: () => {}, onMouseLeave: () => {} }
-const TooltipContext = createContext<TooltipApi>({ bind: () => noop, bindRef: () => noop, hide: () => {} })
+const TooltipContext = createContext<TooltipApi>({ bind: () => noop, bindEnchant: () => noop, bindRef: () => noop, hide: () => {} })
 
 /** Only devices with a real hover (a mouse or trackpad) get hover tooltips. */
 const canHover = () => typeof window !== 'undefined' && window.matchMedia('(hover: hover) and (pointer: fine)').matches
@@ -93,12 +96,12 @@ export function HoverTooltipProvider({ children }: { children: ReactNode }) {
   const enabled = useMemo(canHover, [])
 
   const hide = useCallback(() => setState(undefined), [])
-  const bind = useCallback(
-    (item: Item, side?: TooltipSide, enchant?: Enchant): HoverHandlers => {
+  const bindContent = useCallback(
+    (content: Content, side?: TooltipSide): HoverHandlers => {
       const show = (e: React.MouseEvent) => {
         if (!enabled) return
         const anchor = side && { rect: e.currentTarget.getBoundingClientRect(), side }
-        setState({ content: { item, ...(enchant && { enchant }) }, x: e.clientX, y: e.clientY, ...(anchor && { anchor }) })
+        setState({ content, x: e.clientX, y: e.clientY, ...(anchor && { anchor }) })
       }
       return {
         onMouseEnter: show,
@@ -111,6 +114,11 @@ export function HoverTooltipProvider({ children }: { children: ReactNode }) {
     },
     [enabled, hide],
   )
+  const bind = useCallback(
+    (item: Item, side?: TooltipSide, enchant?: Enchant) => bindContent({ item, ...(enchant && { enchant }) }, side),
+    [bindContent],
+  )
+  const bindEnchant = useCallback((enchant: Enchant, side?: TooltipSide) => bindContent({ enchantOnly: enchant }, side), [bindContent])
   const bindRef = useCallback(
     (ref: ItemRefInfo): HoverHandlers => {
       const show = (e: React.MouseEvent) => {
@@ -140,7 +148,7 @@ export function HoverTooltipProvider({ children }: { children: ReactNode }) {
     )
   }, [state])
 
-  const api = useMemo(() => ({ bind, bindRef, hide }), [bind, bindRef, hide])
+  const api = useMemo(() => ({ bind, bindEnchant, bindRef, hide }), [bind, bindEnchant, bindRef, hide])
 
   return (
     <TooltipContext value={api}>
@@ -153,7 +161,13 @@ export function HoverTooltipProvider({ children }: { children: ReactNode }) {
             role="tooltip"
             style={position ? { left: position.left, top: position.top } : { left: 0, top: 0, visibility: 'hidden' }}
           >
-            {'item' in state.content ? <ItemTooltip item={state.content.item} enchant={state.content.enchant} /> : <RefTooltip info={state.content.ref} />}
+            {'item' in state.content ? (
+              <ItemTooltip item={state.content.item} enchant={state.content.enchant} />
+            ) : 'enchantOnly' in state.content ? (
+              <EnchantTooltip enchant={state.content.enchantOnly} />
+            ) : (
+              <RefTooltip info={state.content.ref} />
+            )}
           </div>,
           document.body,
         )}

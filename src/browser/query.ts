@@ -3,12 +3,34 @@
  * the item list. Kept free of React so it can be tested directly.
  */
 import { ARMOR_TYPES, LEGACY_SLOTS, SLOTS, WEAPON_TYPES } from '../data/labels.ts'
-import { SPELL_STAT_KEYS, STAT_KEYS, type Item, type MapInfo, type StatKey } from '../data/schema.ts'
+import { RESISTANCES, SPELL_STAT_KEYS, STAT_KEYS, type Item, type MapInfo, type Resistance, type StatKey } from '../data/schema.ts'
 import { SOURCE_CATEGORIES, type SourceCategory } from '../items/sourceCategory.ts'
 
 /** Location groups the Location filter offers besides single maps. */
 export const LOCATION_GROUPS = ['dungeon', 'raid'] as const
 export type LocationGroup = (typeof LOCATION_GROUPS)[number]
+
+/** The browser's top-level split: armour (jewellery and cloaks included) or weapons (shields too). */
+export type ItemKind = 'armor' | 'weapon'
+const ITEM_KINDS: readonly string[] = ['armor', 'weapon']
+
+/**
+ * Special effects an item must have: any, one kind (by the spell's trigger: on use, on equip,
+ * chance on hit), or none at all.
+ */
+export const EFFECT_FILTERS = ['any', 'use', 'equip', 'hit', 'none'] as const
+export type EffectFilter = (typeof EFFECT_FILTERS)[number]
+const EFFECT_TRIGGERS: Partial<Record<EffectFilter, number>> = { use: 0, equip: 1, hit: 2 }
+
+/** A stat the stat filters offer: an item stat, or a resistance ("fireResistance"). */
+export type FilterStat = StatKey | `${Resistance}Resistance`
+export const RESISTANCE_STATS = RESISTANCES.map((r) => `${r}Resistance` as const)
+
+/** How much of a filter stat an item (or one of its rolls) has. */
+export function filterStatValue(item: Pick<Item, 'stats' | 'resistances'>, key: FilterStat): number {
+  if (key.endsWith('Resistance')) return item.resistances?.[key.slice(0, -'Resistance'.length) as Resistance] ?? 0
+  return item.stats[key as StatKey] ?? 0
+}
 
 /** `score` is the planner's: items scored by the character's stat weights (sorted by the picker). */
 export type SortKey = 'itemLevel' | 'tier' | 'name' | 'requiredLevel' | 'quality' | 'dps' | 'source' | 'score' | StatKey
@@ -31,6 +53,8 @@ export function tierValue(item: Item): number {
  */
 export interface ItemQuery {
   search: string
+  /** The item browser's Armor/Weapons toggle; the slot and type filters below sit under it. */
+  kind: ItemKind | ''
   /** A key of SLOTS ("head", "one-hand", "ranged"...). */
   slot: string
   /** A key of ARMOR_TYPES ("cloth", "plate"...). */
@@ -49,25 +73,35 @@ export interface ItemQuery {
   /** Weapon speed in seconds. */
   minSpeed?: number
   maxSpeed?: number
-  /** Items must have every one of these stats. */
-  stats: StatKey[]
+  /** Items must have every included stat and none of the excluded, in the order they were added. */
+  stats: StatFilter[]
+  effect: EffectFilter | ''
   sort: SortKey
   descending: boolean
 }
 
+/** A stat an item must have, or with `exclude`, must not. */
+export interface StatFilter {
+  key: FilterStat
+  exclude?: boolean
+}
+
 export const DEFAULT_QUERY: ItemQuery = {
   search: '',
+  kind: '',
   slot: '',
   armorType: '',
   weaponType: '',
   category: '',
   stats: [],
+  effect: '',
   // Quality first, then item level: at the cap an epic of a lower item level beats a blue.
   sort: 'tier',
   descending: true,
 }
 
 const STAT_KEY_SET = new Set<string>([...Object.values(STAT_KEYS), ...SPELL_STAT_KEYS])
+const FILTER_STAT_SET = new Set<string>([...STAT_KEY_SET, ...RESISTANCE_STATS])
 const SORT_KEYS = new Set<string>(['itemLevel', 'tier', 'name', 'requiredLevel', 'quality', 'dps', 'source', ...STAT_KEY_SET])
 
 /** Sorts where low-to-high reads naturally (A to Z) start ascending; numbers start high to low. */
@@ -86,7 +120,6 @@ function list(value: string | null): string[] {
   return value ? value.split(',').filter(Boolean) : []
 }
 
-const SLOT_KEYS = new Set(SLOTS.map((s) => s.key))
 const ARMOR_KEYS = new Set(ARMOR_TYPES.map((t) => t.key))
 const WEAPON_KEYS = new Set(WEAPON_TYPES.map((t) => t.key))
 
@@ -109,37 +142,64 @@ function parseLocation(value: string | null): ItemQuery['map'] {
   return optionalNumber(value)
 }
 
-/** Reads a query from URL search params. Unknown or malformed values fall back to defaults. */
+/**
+ * Reads a query from URL search params. Unknown or malformed values fall back to defaults.
+ *
+ * The slot and type filters sit under the Armor/Weapons toggle: links from before it imply the
+ * toggle from the slot or type, and a filter that doesn't belong under the toggle is dropped
+ * (armor types under Weapons, DPS under Armor), so nothing hidden narrows the list.
+ */
 export function parseQuery(params: URLSearchParams): ItemQuery {
   const sort = params.get('sort') ?? DEFAULT_QUERY.sort
   const rawSlot = params.get('slot') ?? ''
   const slot = LEGACY_SLOTS[rawSlot] ?? rawSlot
+  const slotGroup = SLOTS.find((s) => s.key === slot)?.group
   const legacy = legacyType(params.get('type'))
   const armorType = params.get('armor') ?? legacy.armorType ?? ''
   const weaponType = params.get('weapon') ?? legacy.weaponType ?? ''
+  const rawKind = params.get('kind') ?? ''
+  const kind: ItemQuery['kind'] = ITEM_KINDS.includes(rawKind)
+    ? (rawKind as ItemKind)
+    : (slotGroup ?? (WEAPON_KEYS.has(weaponType) ? 'weapon' : ARMOR_KEYS.has(armorType) ? 'armor' : ''))
+  const weapon = kind === 'weapon'
+  const effect = params.get('effect') ?? ''
   return {
     search: params.get('q') ?? '',
-    slot: SLOT_KEYS.has(slot) ? slot : '',
-    armorType: ARMOR_KEYS.has(armorType) ? armorType : '',
-    weaponType: WEAPON_KEYS.has(weaponType) ? weaponType : '',
+    kind,
+    slot: slotGroup && slotGroup === kind ? slot : '',
+    armorType: kind === 'armor' && ARMOR_KEYS.has(armorType) ? armorType : '',
+    weaponType: weapon && WEAPON_KEYS.has(weaponType) ? weaponType : '',
     category: CATEGORY_KEYS.has(params.get('from') ?? '') ? (params.get('from') as SourceCategory) : '',
     map: parseLocation(params.get('map')),
     minItemLevel: optionalNumber(params.get('ilvl_min')),
     maxItemLevel: optionalNumber(params.get('ilvl_max')),
-    minDps: optionalNumber(params.get('dps_min')),
-    maxDps: optionalNumber(params.get('dps_max')),
-    minSpeed: optionalNumber(params.get('speed_min')),
-    maxSpeed: optionalNumber(params.get('speed_max')),
-    stats: list(params.get('stats')).filter((s): s is StatKey => STAT_KEY_SET.has(s)),
+    minDps: weapon ? optionalNumber(params.get('dps_min')) : undefined,
+    maxDps: weapon ? optionalNumber(params.get('dps_max')) : undefined,
+    minSpeed: weapon ? optionalNumber(params.get('speed_min')) : undefined,
+    maxSpeed: weapon ? optionalNumber(params.get('speed_max')) : undefined,
+    stats: parseStatFilters(params.get('stats')),
+    effect: (EFFECT_FILTERS as readonly string[]).includes(effect) ? (effect as EffectFilter) : '',
     sort: (SORT_KEYS.has(sort) ? sort : DEFAULT_QUERY.sort) as SortKey,
     descending: params.get('dir') !== 'asc',
   }
+}
+
+/** Stats from a link: `agility,-spirit` needs Agility and no Spirit. Unknown and repeated stats are dropped. */
+function parseStatFilters(text: string | null): StatFilter[] {
+  const out: StatFilter[] = []
+  for (const part of list(text)) {
+    const exclude = part.startsWith('-')
+    const key = exclude ? part.slice(1) : part
+    if (FILTER_STAT_SET.has(key) && !out.some((f) => f.key === key)) out.push({ key: key as FilterStat, ...(exclude && { exclude }) })
+  }
+  return out
 }
 
 /** Writes a query to URL search params, leaving out defaults so URLs stay short. */
 export function serializeQuery(query: ItemQuery): URLSearchParams {
   const p = new URLSearchParams()
   if (query.search) p.set('q', query.search)
+  if (query.kind) p.set('kind', query.kind)
   if (query.slot) p.set('slot', query.slot)
   if (query.armorType) p.set('armor', query.armorType)
   if (query.weaponType) p.set('weapon', query.weaponType)
@@ -152,7 +212,8 @@ export function serializeQuery(query: ItemQuery): URLSearchParams {
   range('dps_max', query.maxDps)
   range('speed_min', query.minSpeed)
   range('speed_max', query.maxSpeed)
-  if (query.stats.length) p.set('stats', query.stats.join(','))
+  if (query.stats.length) p.set('stats', query.stats.map((f) => (f.exclude ? '-' : '') + f.key).join(','))
+  if (query.effect) p.set('effect', query.effect)
   if (query.sort !== DEFAULT_QUERY.sort) p.set('sort', query.sort)
   if (!query.descending) p.set('dir', 'asc')
   return p
@@ -188,7 +249,17 @@ function sortValue(item: Item, key: SortKey, sourceLabel: (item: Item) => string
   }
 }
 
+/** Whether stats pass the stat filters: every included stat there, no excluded one. */
+export function matchesStatFilters(item: Pick<Item, 'stats' | 'resistances'>, filters: StatFilter[]): boolean {
+  return filters.every((f) => !filterStatValue(item, f.key) === !!f.exclude)
+}
+
 export interface FilterContext {
+  /**
+   * The forms an item comes in, for the stat filters: an item with random rolls with each roll's
+   * stats added. Empty or unset for an item that only comes as it is.
+   */
+  variants?: (item: Item) => Pick<Item, 'stats' | 'resistances'>[]
   /** The text the "source" sort orders by (the list's source column). */
   sourceLabel?: (item: Item) => string
   /** What kind of place a map is, for location groups ("All dungeons"). */
@@ -200,7 +271,8 @@ export interface FilterContext {
 /** Whether any filter is set (the slot picker's fixed slot aside). */
 export function hasFilters(query: ItemQuery): boolean {
   return (
-    !!(query.search || query.slot || query.armorType || query.weaponType || query.category || query.stats.length) ||
+    !!(query.search || query.kind || query.slot || query.armorType || query.weaponType || query.category || query.effect) ||
+    query.stats.length > 0 ||
     [query.map, query.minItemLevel, query.maxItemLevel, query.minDps, query.maxDps, query.minSpeed, query.maxSpeed].some(
       (v) => v !== undefined,
     )
@@ -222,6 +294,8 @@ export function filterItems(items: Item[], query: ItemQuery, ctx: FilterContext 
   const search = query.search.trim().toLowerCase()
   const searchId = /^\d+$/.test(search) ? Number(search) : undefined
   const slotTypes = query.slot ? new Set(SLOTS.find((s) => s.key === query.slot)?.inventoryTypes ?? []) : undefined
+  const kindTypes = query.kind ? new Set(SLOTS.filter((s) => s.group === query.kind).flatMap((s) => s.inventoryTypes)) : undefined
+  const trigger = query.effect ? EFFECT_TRIGGERS[query.effect] : undefined
   const armorSubclass = ARMOR_TYPES.find((t) => t.key === query.armorType)?.subclass
   const weaponMatches = WEAPON_TYPES.find((t) => t.key === query.weaponType)?.matches
   const location = query.map
@@ -234,6 +308,7 @@ export function filterItems(items: Item[], query: ItemQuery, ctx: FilterContext 
 
   const result = items.filter((item) => {
     if (search && item.id !== searchId && !item.name.toLowerCase().includes(search)) return false
+    if (kindTypes && !kindTypes.has(item.inventoryType)) return false
     if (slotTypes && !slotTypes.has(item.inventoryType)) return false
     if (armorSubclass !== undefined && (item.class !== 4 || item.subclass !== armorSubclass)) return false
     if (weaponMatches && !weaponMatches.some(([c, sc]) => item.class === c && item.subclass === sc)) return false
@@ -244,7 +319,17 @@ export function filterItems(items: Item[], query: ItemQuery, ctx: FilterContext 
     if (query.minSpeed !== undefined || query.maxSpeed !== undefined) {
       if (!item.delay || !inRange(item.delay / 1000, query.minSpeed, query.maxSpeed)) return false
     }
-    for (const stat of query.stats) if (!item.stats[stat]) return false
+    // An item with random rolls passes when one of its rolls does: crafted boots that can roll
+    // Haste show under Haste, and under "no Spirit" while a roll leaves Spirit out.
+    if (query.stats.length) {
+      const forms = ctx.variants?.(item)
+      if (!(forms?.length ? forms : [item]).some((form) => matchesStatFilters(form, query.stats))) return false
+    }
+    if (query.effect) {
+      const spells = item.spells ?? []
+      const has = trigger === undefined ? spells.length > 0 : spells.some((s) => s.trigger === trigger)
+      if (has !== (query.effect !== 'none')) return false
+    }
     if (query.category && ctx.category?.(item) !== query.category) return false
     if (onLocation && !item.sources.some((s) => onLocation(s.maps))) return false
     return true

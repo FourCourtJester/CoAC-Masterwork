@@ -113,6 +113,7 @@ export function removeCharacter(roster: Roster, id: string): Roster {
 /** A character as a build (for the gear and stat helpers and for share links). */
 export function characterBuild(c: Character): Build {
   return {
+    name: c.name,
     classId: c.classId,
     raceId: c.raceId,
     ...(c.specId !== undefined && { specId: c.specId }),

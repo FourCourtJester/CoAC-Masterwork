@@ -1,4 +1,13 @@
 /** Links to other sites about an item. */
+import type { Enchant } from './schema.ts'
+
+/**
+ * The coa-core.cc item page for an enchant: the item that applies it (an armor kit, an arcanum),
+ * else the recipe that teaches it. Undefined for enchants with neither (a quest's reward spell).
+ */
+export function enchantItemId(enchant: Enchant): number | undefined {
+  return enchant.item ?? enchant.sources.find((s) => s.type === 'crafted' && s.id !== undefined)?.id
+}
 
 /** The item's page on the Conquest of AzerothCore website, which uses the same item IDs. */
 export function coaItemUrl(itemId: number): string {

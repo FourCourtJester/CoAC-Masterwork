@@ -121,12 +121,42 @@ In order:
 
 1. General clean-up.
 2. Talent trees: the full trees, not just talents that change stats.
-3. Short share links: Copy link carries the character as one packed code (`#/?b=…`, versioned,
-   base64, name included) instead of today's query string, which reaches ~1,000 characters for a
-   full rolled build; old links still open. Rolls go by the server's suffix id rather than their
-   name, so a renamed suffix doesn't drop off. The code carries each slot's enchant too. Import
-   and Export buttons (paste or copy the bare code, like BISBeard) only if the link turns out not
-   to be enough.
+   Order (2026-12-04): each tree lists its talents by row, then column, as the game places them,
+   then by the points spent in the tree to unlock them, level and name. The row and column are
+   two floats that start two bytes into CharacterAdvancement field 99 (column first): the fields
+   there aren't all 4 bytes wide. Read from the probe dump (Frenzied Roar: column 5, row 8; Son
+   of Ursoc: column 2, row 9). Checked in game for Grovekeeper's class and spec trees
+   (2026-12-04); if another class looks off, `npm run data:probe-layout -- --class <id>` lists
+   each tab in that order (`data/talent-layout-probe.txt`). The full trees need the same layout.
+3. Conditional buffs: abilities and talents that give stats for a while (a cooldown, a proc, a
+   form) get toggles in a "Conditional" section of the Talents view, off by default, counted
+   while on. Today a buff you cast is listed but not counted ("a buff you cast, not always on"),
+   and one that only adds health or armor isn't listed at all. Candidates, from Grovekeeper
+   (Primalist): Flourishing Growth, Primal Awakening, Golem Form (armor), the Ancients, and
+   Protective Roar and Rock Barrier (temporary health and armor) if players want them. Class
+   feedback from players will add more. When the section exists, move such buffs out of the
+   support track: Flourishing Growth and Primal Awakening sit in Grovekeeper's track today as
+   pick-one options, but they're temporary, so they belong under Conditional. Debuffs on the enemy that help the character (more
+   hit or crit against it, like Earthmother's Precision) already have their own toggle, on by
+   default: the planner assumes they're kept up.
+4. ~~Short share links~~ (done 2026-12-04): `n=name&c=..&r=..&s=..&g=item-roll+enchant.…&w=str2_hit1.5&t=1001-2`,
+   gear in `GEAR_SLOTS` order (frozen: links depend on it), rolls by the game's ID, weights by the
+   short codes in `WEIGHT_CODES` (also frozen). About 250 characters for a full character, down
+   from ~570; old links still open. Import and Export buttons (paste or copy the bare code, like
+   BISBeard) only if the link turns out not to be enough.
+   Old-format links open only through the release that brings the short links (the PR after
+   #15). In the release after that, drop them:
+   - `parseBuild`: the branch without `g` (a parameter per slot key) and `e` (`parseEnchants`,
+     then unused: remove it and its test).
+   - `parseWeights`: the `k:v,` branch. `parseTalents`: the `:` and `,` separators.
+   - `x` (rolls by name): new links write it only for a roll without an ID, which ends once the
+     refreshed data has IDs for every roll. Check that none is left (every `RandomEnchantOption`
+     has `id`), then drop `x` from both sides, make `id` required in the schema, and remove
+     `serializeRolls`/`parseRolls` if nothing else uses them (saved characters keep rolls by
+     suffix in local storage, not through these).
+   - The tests that read old links (`build.test.ts`, `statLines.test.ts`, `talents.test.ts`,
+     `enchants.test.ts`), and the "before 2026-12-04" notes in the doc comments.
+   The changelog entry for that release says links shared before 2026-12-04 no longer open.
 
 ## Next up
 
@@ -137,30 +167,28 @@ Preset stat weights per spec are out of scope: weights are the player's own.
   `pruneNoiseDrops` (`scripts/extract/sources.ts`) filters out, where it drops sources at 1% or
   less beside a better drop, don't catch them all. Collect the items that show it, see what their
   extra sources have in common (chance, loot table, creature), and tighten the filter.
-- Q&A pass on enchants: several that should be there are missing (Crusader, for one). Go through
-  the enchant list against what players can get and find why each missing one is dropped in
-  `scripts/extract/main.ts` (no source found for its spell, source or level phase too late, an
-  item class `enchantsGear` turns away, or no client enchantment data), then fix each cause.
-  While there: an all-stats enchant (the chest's) lists every stat on its gear slot; show it as
-  "+4 Stats" instead. `enchantShort` (`src/planner/enchants.ts`) can catch it with no manual list:
-  the five primary stats all equal and nothing else.
-- Item browser filter overhaul (Armor/Weapons toggle, stat groups, DPS, special effects).
-- Exclude a stat in the item filters (`src/browser/ItemFilters.tsx`, `query.ts`), for both the item
-  browser and the slot picker: "no Spirit" for a melee build. An added stat starts as included, as
-  now; clicking its tag flips it to excluded ("− Spirit", red border), and × still removes it. Items
-  must have every included stat and none of the excluded. Links write an excluded stat with a
-  minus (`stats=agi,-spi`), so old links still open. Judge items by their base stats, like the
-  include filter: random rolls ("of the Owl") don't hide an item.
-- Shorter share links (`src/planner/build.ts`, `rolls.ts`). A full character with enchants is
-  around 600 characters today; aim for 200–250. Where the length goes:
-  1. Slot names repeat for every piece (`shoulder=`, `trinket2=`, `mainHand=`). Write the gear as
-     one list in the sheet's slot order instead, with empty slots left blank.
-  2. Rolls are spelled out (`of+Critical+Might`, about 25 characters each). Write a number
-     instead. It has to stay the same across data refreshes, so use the game's own ID for the
-     roll, not a position in a list.
-  3. The separators `;`, `~` and `,` come out as `%3B`, `%7E` and `%2C`, three characters each.
-     Pick separators that links leave as they are.
-  Old links must keep opening: the planner reads both formats and writes only the new one.
+  Done (2026-12-04): random pools. Loot tables of 500 or more items (CoAC's Dungeon Spoils
+  (Heroic) and (Mythic), about 1,000 dungeon items each, which the Heroic and Mythic copies of
+  the Stockade bosses, Obsidian Sentinel and Malor the Zealous roll per kill) no longer count as
+  those creatures' drops, so each Heroic or Mythic item takes its own dungeon's drops instead.
+  Heroic Gahz'rilla Fang and Scale Armor drop out: Gahz'rilla has no Heroic copy, so a pool roll
+  was their only drop. Next: the other stray drops still showing, if Q&A turns any up.
+- Enchants still missing on purpose or for want of a source (checked 2026-12-04): formulas from
+  ZG, MC, BWL and AQ and CoAC's own phased formulas (they come with their phase); TBC and Wrath
+  enchants sold only as scrolls; ring enchants (over 300 Enchanting); and, with no source on the
+  server, CoAC's "Recipe: Enchant Weapon - …" items (Brutal Crusader and the like), the Held In
+  Off-hand enchants and Enchant Bracer - Minor Health. Formulas teach through a learning spell
+  (Spell.dbc effect 36), which `collectSources` follows.
+- Before launch: rename the repository to its final name, "Masterwork" (the site becomes the
+  Masterwork Gear Planner, after the item rank; a sim, here or in its own repository, is to be
+  Hourglass). Things that name it today: the GitHub
+  link in `src/App.tsx`, `ISSUES_URL` in `src/data/links.ts`, and the live link in `README.md`.
+  `package.json` and the Docker MySQL container (`docker-compose.yml`, `scripts/update.ts`) only
+  say `coa-bis` and can stay. GitHub redirects the repository and git remotes, but the Pages site
+  moves to the new path with no redirect, so links to the old site stop working; do it before
+  sharing the site. Saved characters live in the browser per site address
+  (`fourcourtjester.github.io`), so they survive the move. Leave the cache's IndexedDB name
+  (`coa-bis`) alone.
 - Consumables: a fourth center panel beside Stats, Stat weights and Talents (`StatSummary`'s
   views) to pick the character's consumables (flask or elixirs, food, weapon oil or stone,
   scrolls, and the like). They count in the stats and stat tooltips like enchants, are saved with
@@ -193,6 +221,15 @@ Preset stat weights per spec are out of scope: weights are the player's own.
      waiting for a weapon) each in their own colour, readable in both themes.
   The breakdowns already in some tooltips (hit, spell crit, caps) move into this layout. Keep the
   short tooltips (buttons, links) as they are.
+  Every stat tooltip now uses this layout: a `StatDetail` gives a `tip` (`RichTip` in
+  `src/ui/richTip.ts`: head, total, source rows with an optional note, the game's text), the stat
+  row passes it as JSON in `data-tip-rich`, and `TipLayer` draws it: header in the accent colour,
+  every number in tooltip green, sources at zero dimmed. Ratings (hit, crit, haste, expertise,
+  defense...) list Talents, Racials (named in the note), any other source, and Gear (its rating in
+  the note), via `bonusRows` and `gearRow` in `statLines.ts`; racials waiting for a weapon are
+  dimmed rows. Totals worked out from parts (attributes, attack power, health, armor, avoidance,
+  mana regen) list their parts as they're worked out. Conditional buffs get a row above Talents
+  once that section exists. Waiting on the user's review pass.
 
 ## Parked
 

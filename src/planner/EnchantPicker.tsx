@@ -5,16 +5,16 @@ import type { ItemScore } from '../browser/ItemList.tsx'
 import { EnchantList } from '../items/EnchantList.tsx'
 import { Icon } from '../ui/icons.tsx'
 import type { GearSlot } from './build.ts'
-import { enchantFits, enchantItem } from './enchants.ts'
+import { byEnchantRank, enchantFits, enchantItem } from './enchants.ts'
 import { hasWeights, itemScore, type Weights } from './statLines.ts'
 
-/** The enchants that can go on `item`, best first by `weights` (else by name). */
+/** The enchants that can go on `item`, best first by `weights`, else highest recipe skill first. */
 export function enchantsFor(item: Item, enchants: Iterable<Enchant>, weights?: Weights): Enchant[] {
   const scored = hasWeights(weights)
   return [...enchants]
     .filter((e) => enchantFits(e, item))
     .map((e) => ({ e, score: scored ? itemScore(enchantItem(e), weights!) : 0 }))
-    .sort((a, b) => b.score - a.score || a.e.name.localeCompare(b.e.name))
+    .sort((a, b) => b.score - a.score || byEnchantRank(a.e, b.e))
     .map(({ e }) => e)
 }
 

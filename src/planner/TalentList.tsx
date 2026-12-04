@@ -1,7 +1,7 @@
 import type { RaceTrait, TalentEffect, TalentInfo } from '../data/schema.ts'
 import { GameText } from '../items/GameText.tsx'
 import { ItemIcon } from '../items/ItemIcon.tsx'
-import type { TalentChoices, TrackTier } from './talents.ts'
+import { debuffKey, hasDebuff, type TalentChoices, type TrackTier } from './talents.ts'
 
 const NOT_COUNTED: Record<NonNullable<TalentEffect['notCounted']>, string> = {
   form: 'only in a form',
@@ -47,13 +47,25 @@ export function TalentList({ classTree, specTree, track, racials, className, spe
     const next = { ...choices }
     if (rank > 0) next[id] = rank
     else delete next[id]
+    // A debuff the talent puts on the target starts out kept up, and goes with the talent.
+    const talent = [...classTree, ...specTree].find((t) => t.id === id)
+    if (talent && hasDebuff(talent) && !talent.automatic) {
+      if (rank > 0 && !choices[id]) next[debuffKey(id)] = 1
+      if (rank === 0) delete next[debuffKey(id)]
+    }
+    onChoices(next)
+  }
+  const setDebuff = (id: number, up: boolean) => {
+    const next = { ...choices }
+    if (up) next[debuffKey(id)] = 1
+    else delete next[debuffKey(id)]
     onChoices(next)
   }
   return (
     <div className="talent-trees">
-      <TalentTree title="Class" talents={classTree} choices={choices} onSet={set} />
+      <TalentTree title="Class" talents={classTree} choices={choices} onSet={set} onDebuff={setDebuff} />
       {specName ? (
-        <TalentTree title={specName} talents={specTree} choices={choices} onSet={set} />
+        <TalentTree title={specName} talents={specTree} choices={choices} onSet={set} onDebuff={setDebuff} />
       ) : (
         <p className="talent-empty">Choose a spec for the character (the pencil above) to see its talents.</p>
       )}
@@ -66,15 +78,23 @@ export function TalentList({ classTree, specTree, track, racials, className, spe
             // One option per tier: picking one clears the others; picking it again clears it.
             const next = { ...choices }
             const wasPicked = !!next[id]
-            for (const o of tier.options) delete next[o.id]
-            if (!wasPicked) next[id] = 1
+            for (const o of tier.options) {
+              delete next[o.id]
+              delete next[debuffKey(o.id)]
+            }
+            if (!wasPicked) {
+              next[id] = 1
+              if (tier.options.some((o) => o.id === id && hasDebuff(o))) next[debuffKey(id)] = 1
+            }
             onChoices(next)
           }}
+          onDebuff={setDebuff}
         />
       )}
       {racials.length > 0 && (
         <TalentTree
           title={raceName ? `${raceName} racials` : 'Racials'}
+          wide
           // A racial is one always-on rank: the talent rows show it as such.
           talents={racials.map((r) => ({
             id: -r.spell,
@@ -85,6 +105,7 @@ export function TalentList({ classTree, specTree, track, racials, className, spe
           }))}
           choices={choices}
           onSet={set}
+          onDebuff={setDebuff}
         />
       )}
     </div>
@@ -100,11 +121,13 @@ function TalentTrack({
   tiers,
   choices,
   onPick,
+  onDebuff,
 }: {
   title: string
   tiers: TrackTier[]
   choices: TalentChoices
   onPick: (tier: TrackTier, id: number) => void
+  onDebuff: (id: number, up: boolean) => void
 }) {
   return (
     <section className="talent-tree talent-track">
@@ -112,7 +135,9 @@ function TalentTrack({
         {title} <span className="talent-track-hint">pick one per tier</span>
       </h3>
       <ol>
-        {tiers.map((tier, i) => (
+        {tiers.map((tier, i) => {
+          const picked = tier.options.find((t) => choices[t.id])
+          return (
           <li key={tier.group} className="talent-tier">
             <span className="talent-tier-label">{tier.level ? `Level ${tier.level}` : `Tier ${i + 1}`}</span>
             <div className="talent-tier-options" role="radiogroup" aria-label={`${title}, tier ${i + 1}`}>
@@ -151,8 +176,12 @@ function TalentTrack({
                 )
               })}
             </div>
+            {picked && hasDebuff(picked) && (
+              <DebuffToggle talent={picked} up={!!choices[debuffKey(picked.id)]} onChange={(up) => onDebuff(picked.id, up)} />
+            )}
           </li>
-        ))}
+          )
+        })}
       </ol>
     </section>
   )
@@ -163,21 +192,33 @@ function TalentTree({
   talents,
   choices,
   onSet,
+  onDebuff,
+  wide,
 }: {
   title: string
   talents: TalentInfo[]
   choices: TalentChoices
   onSet: (id: number, rank: number) => void
+  onDebuff: (id: number, up: boolean) => void
+  /** Spans both columns, like the support track. */
+  wide?: boolean
 }) {
   return (
-    <section className="talent-tree">
+    <section className={wide ? 'talent-tree talent-wide' : 'talent-tree'}>
       <h3>{title}</h3>
       {talents.length === 0 ? (
         <p className="talent-empty">No talents here change stats.</p>
       ) : (
         <ul>
           {talents.map((t) => (
-            <TalentRow key={t.id} talent={t} rank={choices[t.id] ?? 0} onSet={(rank) => onSet(t.id, rank)} />
+            <TalentRow
+              key={t.id}
+              talent={t}
+              rank={choices[t.id] ?? 0}
+              debuffUp={!!choices[debuffKey(t.id)]}
+              onSet={(rank) => onSet(t.id, rank)}
+              onDebuff={(up) => onDebuff(t.id, up)}
+            />
           ))}
         </ul>
       )}
@@ -185,7 +226,19 @@ function TalentTree({
   )
 }
 
-function TalentRow({ talent, rank, onSet }: { talent: TalentInfo; rank: number; onSet: (rank: number) => void }) {
+function TalentRow({
+  talent,
+  rank,
+  debuffUp,
+  onSet,
+  onDebuff,
+}: {
+  talent: TalentInfo
+  rank: number
+  debuffUp: boolean
+  onSet: (rank: number) => void
+  onDebuff: (up: boolean) => void
+}) {
   const on = talent.automatic || rank > 0
   const shown = talent.ranks[Math.min(Math.max(talent.automatic ? talent.ranks.length : rank, 1), talent.ranks.length) - 1]!
   const reasons = [...new Set(shown.effects.flatMap((e) => (e.notCounted ? [NOT_COUNTED[e.notCounted]] : [])))]
@@ -235,7 +288,22 @@ function TalentRow({ talent, rank, onSet }: { talent: TalentInfo; rank: number; 
             {reasons.join(', ')}
           </p>
         )}
+        {on && hasDebuff(talent) && <DebuffToggle talent={talent} up={debuffUp} onChange={onDebuff} />}
       </div>
     </li>
+  )
+}
+
+/**
+ * Whether the debuff a talent puts on enemies (a better chance to hit or crit them) is kept up on
+ * the target: counted only while it is.
+ */
+function DebuffToggle({ talent, up, onChange }: { talent: TalentInfo; up: boolean; onChange: (up: boolean) => void }) {
+  const id = `talent-${talent.id}-debuff`
+  return (
+    <p className="talent-debuff">
+      <input id={id} type="checkbox" checked={up} onChange={(e) => onChange(e.target.checked)} />
+      <label htmlFor={id}>Debuff kept up on the target</label>
+    </p>
   )
 }

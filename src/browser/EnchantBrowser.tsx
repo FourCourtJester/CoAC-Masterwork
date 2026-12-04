@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router'
 import { useItemData } from '../data/ItemDataContext.tsx'
 import type { Enchant } from '../data/schema.ts'
 import { EnchantList, EnchantListHeader } from '../items/EnchantList.tsx'
-import { ENCHANT_SLOTS, enchantSlots } from '../planner/enchants.ts'
+import { byEnchantRank, ENCHANT_SLOTS, enchantSlots } from '../planner/enchants.ts'
 
 /**
  * Every enchant players can get, by the slot it goes on: searchable by name or what it gives. The
@@ -21,7 +21,7 @@ export function EnchantBrowser() {
     setParams(next, { replace: true })
   }
 
-  const all = useMemo(() => [...enchantsById.values()].sort((a, b) => a.name.localeCompare(b.name)), [enchantsById])
+  const all = useMemo(() => [...enchantsById.values()].sort(byEnchantRank), [enchantsById])
   const shown = useMemo(() => {
     const words = search.toLowerCase().split(/\s+/).filter(Boolean)
     return all.filter((e) => words.every((w) => `${e.name} ${e.text}`.toLowerCase().includes(w)))

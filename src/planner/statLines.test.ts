@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Item } from '../data/schema.ts'
 import { parseBuild, serializeBuild } from './build.ts'
 import type { StatTotals } from './build.ts'
-import { STAT_GROUPS, cleanWeights, itemScore, parseWeights, serializeWeights } from './statLines.ts'
+import { STAT_GROUPS, STAT_LINE_IDS, WEIGHT_CODES, cleanWeights, groupStatKeys, itemScore, parseWeights, serializeWeights } from './statLines.ts'
 
 const item = (extra: Partial<Item>): Item => ({ stats: {}, ...extra }) as Item
 
@@ -31,13 +31,25 @@ describe('weights in storage and links', () => {
 
   it('round-trips through a share link', () => {
     const weights = { strength: 2, hit: 1.5, fireResistance: -0.25 }
+    expect(serializeWeights(weights)).toBe('str2_hit1.5_rfi-0.25')
     expect(parseWeights(serializeWeights(weights))).toEqual(weights)
     const params = serializeBuild({ classId: 12, raceId: 1, gear: { head: 100 }, weights })
-    expect(parseBuild(new URLSearchParams(params.toString()))).toEqual({ classId: 12, raceId: 1, gear: { head: 100 }, weights })
+    expect(parseBuild(new URLSearchParams(params))).toEqual({ classId: 12, raceId: 1, gear: { head: 100 }, weights })
+  })
+
+  it('reads weights from links made before the short codes', () => {
+    expect(parseWeights('strength:2,hit:1.5,fireResistance:-0.25')).toEqual({ strength: 2, hit: 1.5, fireResistance: -0.25 })
+  })
+
+  it('gives every stat its own short code, made of letters', () => {
+    const codes = [...STAT_LINE_IDS].map((id) => WEIGHT_CODES[id])
+    expect(codes.every((c) => c && /^[a-z]+$/.test(c))).toBe(true)
+    expect(new Set(codes).size).toBe(STAT_LINE_IDS.size)
   })
 
   it('ignores a garbled weights parameter', () => {
     expect(parseWeights('hit:abc,crit,:3')).toBeUndefined()
+    expect(parseWeights('hitabc_crit_3_zzz2')).toBeUndefined()
   })
 })
 
@@ -58,6 +70,28 @@ describe('rating details', () => {
     expect(line('spellHit').detail!(totals({ hitRating: 136 }), { ratings, caster: true })?.capped).toBe(true)
     expect(line('spellHit').detail!(totals({}), { ratings, caster: true })).toMatchObject({ text: '0 / 17%', zero: true })
     expect(line('spellHit').detail!(t, { ratings, caster: false })?.title).toContain('4.00% chance to hit is required to never miss a player')
+  })
+
+  it('breaks spell hit down by source in its tooltip, then gives the game text', () => {
+    const t = {
+      ...totals({ hitRating: 8, hitSpellRating: 8 }),
+      bonus: { hitSpell: 4 },
+      bonusParts: { hitSpell: [{ label: 'Talents', value: 3 }, { label: 'Heroic Presence (racial)', value: 1 }] },
+    } as unknown as StatTotals
+    const tip = line('spellHit').detail!(t, { ratings, caster: true, level: 60 })!.tip!
+    expect(tip.head).toBe('Spell Hit')
+    expect(tip.total).toEqual({ label: 'Total', value: '6.00%' })
+    expect(tip.rows).toEqual([
+      { label: 'Talents', value: '3.00%' },
+      { label: 'Racials', value: '1.00%', note: 'Heroic Presence' },
+      { label: 'Gear', value: '2.00%', note: '16 rating' },
+    ])
+    expect(tip.text).toEqual([
+      '17.00% chance to hit is required to never miss a raid boss.',
+      '4.00% chance to hit is required to never miss a player.',
+    ])
+    // Sources that give nothing are left out.
+    expect(line('spellHit').detail!(totals({}), { ratings, caster: true })!.tip!.rows).toEqual([])
   })
 
   it('counts expertise and defense in points toward their caps', () => {
@@ -81,12 +115,14 @@ describe('rating details', () => {
       },
       unheld: [{ label: 'Sword Specialization (racial)', target: 'expertise', value: 3, weapons: (1 << 7) | (1 << 8), slot: 'mainHand' }],
     } as unknown as StatTotals
-    expect(line('hit').detail!(t, { ratings, caster: false })?.title).toContain(
-      'by 3.00% (2.00% from talents and 1.00% from the Heroic Presence racial)',
-    )
-    const expertise = line('expertise').detail!(t, { ratings, caster: false })?.title
-    expect(expertise).toContain('\nMace Specialization (racial): +3\n')
-    expect(expertise).toContain('Not counted: Sword Specialization (racial), +3 with a sword in the main hand')
+    expect(line('hit').detail!(t, { ratings, caster: false })?.tip?.rows).toEqual([
+      { label: 'Talents', value: '2.00%' },
+      { label: 'Racials', value: '1.00%', note: 'Heroic Presence' },
+    ])
+    expect(line('expertise').detail!(t, { ratings, caster: false })?.tip?.rows).toEqual([
+      { label: 'Racials', value: '3', note: 'Mace Specialization' },
+      { label: 'Sword Specialization', value: '3', note: 'not counted: needs a sword', zero: true },
+    ])
   })
 
   it('turns haste into a percentage with the class scalar', () => {
@@ -120,5 +156,16 @@ describe('rating details', () => {
 
   it('shows only the rating without the class conversions', () => {
     expect(line('hit').detail!(totals({ hitRating: 45 }), { caster: false })).toBeUndefined()
+  })
+})
+
+describe('stat filter groups', () => {
+  it("puts item stats under the character sheet's headings, in its order", () => {
+    expect(groupStatKeys(['spirit', 'critRating', 'strength', 'spellHealing', 'hitTakenRating', 'attackPower'])).toEqual([
+      { title: 'Attributes', keys: ['strength', 'spirit'] },
+      { title: 'Physical', keys: ['attackPower'] },
+      { title: 'Ratings', keys: ['critRating'] },
+      { title: 'Other', keys: ['spellHealing', 'hitTakenRating'] },
+    ])
   })
 })

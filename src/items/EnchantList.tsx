@@ -6,20 +6,12 @@ import { ItemIcon } from './ItemIcon.tsx'
 import { sourceSummary } from './sourceSummary.ts'
 import { type ItemScore, ScoreCell } from '../browser/ItemList.tsx'
 import { enchantItem } from '../planner/enchants.ts'
+import { coaItemUrl, enchantItemId } from '../data/links.ts'
+import { Icon } from '../ui/icons.tsx'
+import { useItemTooltip } from './HoverTooltip.tsx'
+import { ENCHANT_ICON, enchantRequirement } from './EnchantTooltip.tsx'
 
-/** The icon shown for enchants that have none, and for the gear slots' enchant buttons. */
-export const ENCHANT_ICON = 'Trade_Engraving'
-
-/** "Enchanting 300", for enchants only an enchanter can use (rings). */
-function requirement(enchant: Enchant): string | undefined {
-  return enchant.requiredSkill ? `Requires ${enchant.requiredSkill.profession} (${enchant.requiredSkill.rank})` : undefined
-}
-
-/** The enchant's text, with the text of the spells it adds when the text is only their name. */
-export function enchantDescription(enchant: Enchant, spells: Record<number, string | undefined>): string {
-  const extra = (enchant.spells ?? []).map((id) => spells[id]).filter((t): t is string => !!t)
-  return extra.length ? `${enchant.text}: ${extra.join(' ')}` : enchant.text
-}
+export { ENCHANT_ICON, enchantDescription } from './EnchantTooltip.tsx'
 
 /** The column labels over enchant rows, in the same columns as the rows. */
 export function EnchantListHeader({ scored }: { scored?: boolean }) {
@@ -53,6 +45,7 @@ export function EnchantList({
   header?: boolean
 }) {
   const { file, mapsById } = useItemData()
+  const tooltip = useItemTooltip()
   return (
     <>
       {header && <EnchantListHeader scored={!!score} />}
@@ -60,22 +53,17 @@ export function EnchantList({
         {enchants.map((enchant) => {
           const pseudo = enchantItem(enchant)
           const source = sourceSummary(pseudo, mapsById)
-          const needs = requirement(enchant)
-          const description = enchantDescription(enchant, file.spells)
+          const needs = enchantRequirement(enchant)
           const content = (
             <>
               <span className="item-row-icon">
                 <ItemIcon icon={enchant.icon ?? ENCHANT_ICON} />
               </span>
               <span className="enchant-row-name">{enchant.name}</span>
-              <span className="enchant-row-text" title={description}>
+              <span className="enchant-row-text">
                 {enchant.text}
-                {enchant.partial && (
-                  <span className="enchant-row-partial" data-tip="Only part of this enchant counts in the totals">
-                    {' '}
-                    *
-                  </span>
-                )}
+                {/* The tooltip says what the star means. */}
+                {enchant.partial && <span className="enchant-row-partial"> *</span>}
               </span>
               <span className="enchant-row-source">
                 {source.label}
@@ -87,20 +75,39 @@ export function EnchantList({
               {score && <ScoreCell score={score(enchant)} />}
             </>
           )
-          return onSelect ? (
+          const row = onSelect ? (
             <button
-              key={enchant.id}
               type="button"
               role="option"
               aria-selected={enchant.id === selectedId}
               className="enchant-row"
+              {...tooltip.bindEnchant(enchant)}
               onClick={() => onSelect(enchant)}
             >
               {content}
             </button>
           ) : (
-            <div key={enchant.id} role="option" aria-selected={false} className="enchant-row">
+            <div role="option" aria-selected={false} className="enchant-row" {...tooltip.bindEnchant(enchant)}>
               {content}
+            </div>
+          )
+          const linked = enchantItemId(enchant)
+          // The link sits beside the row, at its right edge: a link can't go inside a button.
+          return (
+            <div key={enchant.id} className="enchant-row-wrap">
+              {row}
+              {linked !== undefined && (
+                <a
+                  className="item-row-link"
+                  href={coaItemUrl(linked)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-tip="View on coa-core.cc"
+                  aria-label={`${enchant.name} on coa-core.cc`}
+                >
+                  <Icon name="external" />
+                </a>
+              )}
             </div>
           )
         })}

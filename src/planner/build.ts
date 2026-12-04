@@ -5,8 +5,8 @@
 import type { Item, Proficiency, Wield } from '../data/schema.ts'
 import { parseWeights, serializeWeights, type Weights } from './statLines.ts'
 import { parseTalents, serializeTalents, type TalentChoices } from './talents.ts'
-import { parseRolls, serializeRolls } from './rolls.ts'
-import { parseEnchants, serializeEnchants } from './enchants.ts'
+import { parseRolls, type RollIds, serializeRolls } from './rolls.ts'
+import { parseEnchants } from './enchants.ts'
 
 export interface GearSlot {
   key: string
@@ -74,6 +74,8 @@ export function fitsBeside(main: Item, off: Item, wield: Wield = {}): boolean {
 }
 
 export interface Build {
+  /** The character's name, in share links: the shared dialog starts with it. */
+  name?: string
   classId?: number
   raceId?: number
   specId?: number
@@ -91,28 +93,64 @@ export interface Build {
 
 export const EMPTY_BUILD: Build = { gear: {} }
 
+/** The longest character name the creator takes. */
+export const NAME_MAX = 24
+
 /**
- * Reads a build from URL parameters: c (class), r (race), s (spec), w (weights), t (talents),
- * x (rolls), e (enchants), and one per slot.
+ * Reads a build from a share link's parameters: n (name), c (class), r (race), s (spec), g (gear), w
+ * (weights), t (talents), and x for rolls the data has no ID for. `g` lists the slots in
+ * `GEAR_SLOTS` order, split by dots, each as `item-roll+enchant` with the roll and enchant left out
+ * when there are none: `g=19372.19377..19436-1095+2621`. Rolls go by the game's ID, which `rollIds`
+ * turns back into a suffix; without it they're dropped.
+ *
+ * Links from before 2026-12-04 have no `g`: a parameter per slot, rolls by name in x, and enchants
+ * in e. Those still open.
  */
-export function parseBuild(params: URLSearchParams): Build {
-  const id = (v: string | null) => {
+export function parseBuild(params: URLSearchParams, rollIds?: RollIds): Build {
+  const id = (v: string | null | undefined) => {
     const n = Number(v)
-    return v !== null && Number.isInteger(n) && n > 0 ? n : undefined
+    return v !== null && v !== undefined && v !== '' && Number.isInteger(n) && n > 0 ? n : undefined
   }
   const gear: Record<string, number> = {}
-  for (const slot of GEAR_SLOTS) {
-    const item = id(params.get(slot.key))
-    if (item !== undefined) gear[slot.key] = item
+  let rolls = parseRolls(params.get('x'), SLOT_KEYS)
+  let enchants: Record<string, number> | undefined
+  const g = params.get('g')
+  if (g !== null) {
+    // A link's `+` reads back as a space.
+    const parts = g.replace(/ /g, '+').split('.')
+    GEAR_SLOTS.forEach((slot, i) => {
+      const m = /^(\d*)(?:-(\d+))?(?:\+(\d+))?$/.exec(parts[i] ?? '')
+      if (!m) return
+      const item = id(m[1])
+      if (item !== undefined) {
+        gear[slot.key] = item
+        const roll = id(m[2])
+        const suffix = roll !== undefined ? rollIds?.suffixOf(item, roll) : undefined
+        if (suffix) rolls = { ...rolls, [slot.key]: suffix }
+      }
+      const enchant = id(m[3])
+      if (enchant !== undefined) enchants = { ...enchants, [slot.key]: enchant }
+    })
+  } else {
+    for (const slot of GEAR_SLOTS) {
+      const item = id(params.get(slot.key))
+      if (item !== undefined) gear[slot.key] = item
+    }
+    enchants = parseEnchants(params.get('e'), SLOT_KEYS)
   }
+  // A roll needs its item.
+  if (rolls) {
+    rolls = Object.fromEntries(Object.entries(rolls).filter(([slot]) => gear[slot] !== undefined))
+    if (!Object.keys(rolls).length) rolls = undefined
+  }
+  const name = params.get('n')?.trim().slice(0, NAME_MAX)
   const classId = id(params.get('c'))
   const raceId = id(params.get('r'))
   const specId = id(params.get('s'))
   const weights = parseWeights(params.get('w'))
   const talents = parseTalents(params.get('t'))
-  const rolls = parseRolls(params.get('x'), SLOT_KEYS)
-  const enchants = parseEnchants(params.get('e'), SLOT_KEYS)
   return {
+    ...(name && { name }),
     ...(rolls && { rolls }),
     ...(enchants && { enchants }),
     ...(weights && { weights }),
@@ -124,20 +162,38 @@ export function parseBuild(params: URLSearchParams): Build {
   }
 }
 
-export function serializeBuild(build: Build): URLSearchParams {
-  const p = new URLSearchParams()
-  if (build.classId !== undefined) p.set('c', String(build.classId))
-  if (build.raceId !== undefined) p.set('r', String(build.raceId))
-  if (build.specId !== undefined) p.set('s', String(build.specId))
-  for (const slot of GEAR_SLOTS) {
+/**
+ * A build as a share link's query string (see `parseBuild`). Written by hand: URLSearchParams would
+ * escape the `+` between an item and its enchant. A roll with no ID in `rollIds` (or none given)
+ * goes in x by name.
+ */
+export function serializeBuild(build: Build, rollIds?: RollIds): string {
+  const parts: string[] = []
+  const name = build.name?.trim()
+  if (name) parts.push(`n=${encodeURIComponent(name)}`)
+  if (build.classId !== undefined) parts.push(`c=${build.classId}`)
+  if (build.raceId !== undefined) parts.push(`r=${build.raceId}`)
+  if (build.specId !== undefined) parts.push(`s=${build.specId}`)
+  const named: Record<string, string> = {}
+  const slots = GEAR_SLOTS.map((slot) => {
     const item = build.gear[slot.key]
-    if (item !== undefined) p.set(slot.key, String(item))
-  }
-  if (build.weights && Object.keys(build.weights).length) p.set('w', serializeWeights(build.weights))
-  if (build.talents && Object.keys(build.talents).length) p.set('t', serializeTalents(build.talents))
-  if (build.rolls && Object.keys(build.rolls).length) p.set('x', serializeRolls(build.rolls))
-  if (build.enchants && Object.keys(build.enchants).length) p.set('e', serializeEnchants(build.enchants))
-  return p
+    const suffix = build.rolls?.[slot.key]
+    const enchant = build.enchants?.[slot.key]
+    let text = item !== undefined ? String(item) : ''
+    if (item !== undefined && suffix) {
+      const roll = rollIds?.idOf(item, suffix)
+      if (roll !== undefined) text += `-${roll}`
+      else named[slot.key] = suffix
+    }
+    if (enchant !== undefined) text += `+${enchant}`
+    return text
+  })
+  while (slots.length && !slots[slots.length - 1]) slots.pop()
+  if (slots.length) parts.push(`g=${slots.join('.')}`)
+  if (build.weights && Object.keys(build.weights).length) parts.push(`w=${serializeWeights(build.weights)}`)
+  if (build.talents && Object.keys(build.talents).length) parts.push(`t=${serializeTalents(build.talents)}`)
+  if (Object.keys(named).length) parts.push(`x=${encodeURIComponent(serializeRolls(named))}`)
+  return parts.join('&')
 }
 
 export function isEmptyBuild(build: Build): boolean {

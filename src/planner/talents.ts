@@ -5,8 +5,19 @@
  */
 import type { ClassInfo, TalentEffect, TalentInfo, Wield } from '../data/schema.ts'
 
-/** The rank chosen for each talent, by talent ID (1 for the first rank). */
+/**
+ * The rank chosen for each talent, by talent ID (1 for the first rank), and `<id>d` set to 1 when
+ * the debuff the talent puts on enemies is kept up on the target.
+ */
 export type TalentChoices = Record<string, number>
+
+/** The choice key saying a talent's debuff is kept up on the target. */
+export const debuffKey = (id: number): string => `${id}d`
+
+/** Whether a talent puts a debuff on enemies that helps the character (more hit or crit on them). */
+export function hasDebuff(t: TalentInfo): boolean {
+  return t.ranks.some((r) => r.effects.some((e) => e.debuff))
+}
 
 /** One tier of a track: the options of one free choice, of which the player picks at most one. */
 export interface TrackTier {
@@ -53,9 +64,11 @@ function activeTalents(cls: ClassInfo | undefined, specId: number | undefined, c
   })
 }
 
-/** The effects the character's talents give. */
+/** The effects the character's talents give: a debuff on the target only while it's kept up. */
 export function talentEffects(cls: ClassInfo | undefined, specId: number | undefined, choices: TalentChoices = {}): TalentEffect[] {
-  return activeTalents(cls, specId, choices).flatMap(([t, rank]) => t.ranks[rank - 1]?.effects ?? [])
+  return activeTalents(cls, specId, choices).flatMap(([t, rank]) =>
+    (t.ranks[rank - 1]?.effects ?? []).filter((e) => !e.debuff || choices[debuffKey(t.id)]),
+  )
 }
 
 /** What the character's talents let it wield, all together. */
@@ -71,28 +84,31 @@ export function talentWield(cls: ClassInfo | undefined, specId: number | undefin
   return out
 }
 
-/** Keeps only whole, positive ranks keyed by talent ID. */
+/** Keeps only whole, positive ranks keyed by talent ID, and debuffs kept up (`<id>d`: 1). */
 export function cleanTalents(raw: unknown): TalentChoices | undefined {
   if (typeof raw !== 'object' || raw === null) return undefined
   const out: TalentChoices = {}
   for (const [k, v] of Object.entries(raw)) {
-    if (/^\d+$/.test(k) && typeof v === 'number' && Number.isInteger(v) && v > 0 && v <= 5) out[k] = v
+    if (typeof v !== 'number' || !Number.isInteger(v)) continue
+    if (/^\d+$/.test(k) && v > 0 && v <= 5) out[k] = v
+    else if (/^\d+d$/.test(k) && v === 1) out[k] = v
   }
   return Object.keys(out).length ? out : undefined
 }
 
-/** Talents in a share link: `1001:2,1002:1`. */
+/** Talents in a share link, talent ID and rank: `1001-2_1002-1`, and `1002d-1` for a debuff kept up. */
 export function serializeTalents(choices: TalentChoices): string {
   return Object.entries(choices)
-    .map(([k, v]) => `${k}:${v}`)
-    .join(',')
+    .map(([k, v]) => `${k}-${v}`)
+    .join('_')
 }
 
+/** Reads talents from a share link, in this format or the older `1001:2,1002:1`. */
 export function parseTalents(text: string | null): TalentChoices | undefined {
   if (!text) return undefined
   const raw: Record<string, number> = {}
-  for (const part of text.split(',')) {
-    const [k, v] = part.split(':')
+  for (const part of text.split(/[_,]/)) {
+    const [k, v] = part.split(/[-:]/)
     if (k && v !== undefined) raw[k] = Number(v)
   }
   return cleanTalents(raw)

@@ -931,6 +931,20 @@ button {
   grid-template-columns: 36px minmax(0, 1.4fr) 5.5rem minmax(0, 1fr) minmax(0, 1fr);
 }
 
+.enchant-row-wrap {
+  position: relative;
+}
+
+/* Room at the right edge for the coa-core.cc link. */
+.enchant-row,
+.item-list-header.enchant-list-header {
+  padding-right: 32px;
+}
+
+.enchant-row-wrap > .item-row-link {
+  top: 50%;
+}
+
 button.enchant-row:hover {
   background: var(--surface-2);
 }
@@ -1341,8 +1355,27 @@ button.enchant-row:hover {
   color: #f0b45e;
 }
 
+/* Whether a talent's debuff on enemies is kept up on the target. */
+.talent-debuff {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 0;
+  font-size: 0.82em;
+}
+
+.talent-debuff input {
+  margin: 0;
+}
+
+.talent-tier > .talent-debuff {
+  grid-column: 2;
+  margin: 0;
+}
+
 /* A support's track: under both trees, a row per tier, its options side by side. */
-.talent-track {
+.talent-track,
+.talent-wide {
   grid-column: 1 / -1;
 }
 
@@ -1563,22 +1596,40 @@ button.enchant-row:hover {
 }
 
 .filter-tag {
-  padding: 3px 8px 3px 10px;
+  display: inline-flex;
+  align-items: center;
   border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--border));
   border-radius: 999px;
   background: color-mix(in srgb, var(--accent) 12%, var(--surface-2));
-  color: var(--text);
   font-size: 0.85em;
 }
 
-.filter-tag span {
-  margin-left: 2px;
+.filter-tag button {
+  padding: 3px 4px 3px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.filter-tag .filter-tag-remove {
+  padding: 3px 8px 3px 4px;
   color: var(--muted);
 }
 
-.filter-tag:hover span {
+.filter-tag .filter-tag-remove:hover {
   color: var(--text);
 }
+
+/* An excluded stat: items must not have it. */
+.filter-tag-exclude {
+  border-color: #c9504a;
+  background: color-mix(in srgb, #c9504a 14%, var(--surface-2));
+}
+
+
 
 .link-button {
   padding: 0;
@@ -2388,6 +2439,10 @@ button.enchant-row:hover {
   margin-top: 8px;
 }
 
+.tooltip-gap {
+  margin-top: 6px;
+}
+
 .tooltip-indent {
   padding-left: 12px;
 }
@@ -2428,6 +2483,53 @@ button.enchant-row:hover {
 .tip-head {
   margin-bottom: 3px;
   font-weight: 600;
+}
+
+.tip-rich {
+  min-width: 220px;
+}
+
+.tip-title {
+  margin-bottom: 4px;
+  color: var(--accent);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.tip-total,
+.tip-source {
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+}
+
+.tip-total {
+  font-weight: 600;
+}
+
+.tip-source {
+  padding-left: 10px;
+  color: var(--muted);
+}
+
+.tip-source-zero .tip-num {
+  color: var(--muted);
+}
+
+.tip-note {
+  font-size: 11.5px;
+  opacity: 0.8;
+}
+
+.tip-num {
+  color: var(--tooltip-green);
+  font-variant-numeric: tabular-nums;
+}
+
+.tip-rule {
+  margin: 6px 0;
+  border: 0;
+  border-top: 1px solid #3a404d;
 }
 
 @keyframes tip-in {
@@ -2635,5 +2737,17 @@ button.enchant-row:hover {
 
 .slot-picker-hands button {
   padding: 3px 12px;
+  font-size: 0.85em;
+}
+
+/* The item browser's Armor/Weapons toggle spans the filter panel. */
+.segmented.item-kind {
+  display: flex;
+  margin-bottom: 0;
+}
+
+.segmented.item-kind button {
+  flex: 1;
+  padding: 5px 0;
   font-size: 0.85em;
 }

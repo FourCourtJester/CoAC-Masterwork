@@ -7,6 +7,7 @@ import { type CritCurve, type Item, RESISTANCES, type RatingKind, type Resistanc
 import { dps } from '../browser/query.ts'
 import { WEAPON_SUBCLASSES } from '../data/labels.ts'
 import { type BonusKey, joinList, type Part, type PartKey, type StatTotals } from './totals.ts'
+import { type RichTip, richTipText } from '../ui/richTip.ts'
 
 export interface StatLine {
   id: string
@@ -54,6 +55,8 @@ export interface StatDetail {
   zero?: boolean
   /** The title already names the rating, so the tooltip doesn't add a line for it. */
   namesRating?: boolean
+  /** The tooltip laid out: heading, total and sources, then the game's text. The title is its plain form. */
+  tip?: RichTip
 }
 
 /**
@@ -89,9 +92,8 @@ function ratingPercent(t: StatTotals, ctx: RatingContext, kind: RatingKind, keys
   return keys.reduce((n, k) => n + (t.other[k] ?? 0), 0) / per
 }
 
-/** A bonus's sources, a line each: "Talents: +2%", "Heroic Presence (racial): +1%". */
-const sourceLines = (parts: Part[] | undefined, unit = '%') =>
-  (parts ?? []).map((p) => `\n${p.label}: +${Number(p.value.toFixed(2))}${unit}`).join('')
+/** How a racial's source is labelled. */
+const RACIAL = ' (racial)'
 
 /** "2% from talents and 1% from the Heroic Presence racial". */
 function fromSources(parts: Part[] | undefined, format: (n: number) => string): string {
@@ -107,31 +109,81 @@ function weaponNames(mask: number): string {
   return `${/^[aeiou]/.test(list) ? 'an' : 'a'} ${list}`
 }
 
-/** Bonuses for `targets` waiting for a weapon: "Not counted: Sword Specialization (racial), +3 with a sword in the main hand". */
-const unheldLines = (t: StatTotals, targets: BonusKey[], unit = '%') =>
+type TipRow = NonNullable<RichTip['rows']>[number]
+type Format = (n: number) => string
+
+/** "3.00%": percentages in tooltips, to two places like the game's. */
+const p2: Format = (n) => `${n.toFixed(2)}%`
+const sum = (list: Part[]) => list.reduce((n, p) => n + p.value, 0)
+
+/** A row of a tooltip. Rows that come to nothing are left out (see `withTip`). */
+const tipRow = (label: string, value: number, format: Format, note?: string): TipRow => ({
+  label,
+  value: format(value),
+  ...(note && { note }),
+})
+
+/**
+ * A bonus's sources as rows: Talents, then Racials (named in the note), then anything else under
+ * its own name. Conditional buffs get a row of their own above Talents once the planner has them.
+ */
+function bonusRows(parts: Part[] | undefined, format: Format): TipRow[] {
+  const list = parts ?? []
+  const racials = list.filter((p) => p.label.endsWith(RACIAL))
+  return [
+    tipRow('Talents', sum(list.filter((p) => p.label === 'Talents')), format),
+    tipRow('Racials', sum(racials), format, racials.map((p) => p.label.slice(0, -RACIAL.length)).join(', ')),
+    ...list.filter((p) => p.label !== 'Talents' && !p.label.endsWith(RACIAL)).map((p) => tipRow(p.label, p.value, format)),
+  ]
+}
+
+/** What gear's rating gives, with the rating in the note. */
+const gearRow = (value: number, rating: number, format: Format) => tipRow('Gear', value, format, rating ? `${rating} rating` : undefined)
+
+/** Bonuses for `targets` waiting for a weapon, dimmed: they don't count yet. */
+const unheldRows = (t: StatTotals, targets: BonusKey[], format: Format): TipRow[] =>
   t.unheld
     .filter((u) => targets.includes(u.target))
-    .map(
-      (u) =>
-        `\nNot counted: ${u.label}, +${Number(u.value.toFixed(2))}${unit} with ${weaponNames(u.weapons)} ` +
-        (u.slot === 'ranged' ? 'in the ranged slot' : 'in the main hand'),
-    )
-    .join('')
+    .map((u) => ({
+      label: u.label.endsWith(RACIAL) ? u.label.slice(0, -RACIAL.length) : u.label,
+      value: format(u.value),
+      note: `not counted: needs ${weaponNames(u.weapons)}${u.slot === 'ranged' ? ' in the ranged slot' : ''}`,
+      zero: true,
+    }))
+
+/** A total's parts as rows ("Base", "Strength", "Gear"...), in the order they're worked out. */
+const partRows = (parts: Part[] | undefined, percent = false): TipRow[] =>
+  (parts ?? []).map((p) => tipRow(p.label, p.value, percent || p.percent ? p2 : fmtNumber))
+
+/** Whether a row's shown value is nothing: "0.00%", "0". */
+const showsZero = (row: TipRow) => Number(row.value.replace(/[+%]/g, '')) === 0
+
+/**
+ * A detail with its tooltip laid out; the title is the tooltip's plain form. Rows that come to
+ * nothing ("Gear 0.00%") are left out, so the tooltip lists only what adds to the total.
+ */
+const withTip = (full: RichTip, rest: Omit<StatDetail, 'title' | 'tip'>): StatDetail => {
+  const tip = full.rows ? { ...full, rows: full.rows.filter((r) => !showsZero(r)) } : full
+  return { ...rest, title: richTipText(tip), tip }
+}
+
 /** "+2%", or "0%". */
 const plus = (n: number) => (n ? `+${pct(n)}` : pct(0))
 
-/** A rating with no cap: the percentage it adds, talents included. */
-function plainPercent(kind: RatingKind, keys: StatKey[], what: string, bonus?: BonusKey) {
+/** A rating with no cap: the percentage it adds, talents included, and what that does. */
+function plainPercent(kind: RatingKind, keys: StatKey[], head: string, what?: (v: string) => string, bonus?: BonusKey) {
   return (t: StatTotals, ctx: RatingContext): StatDetail | undefined => {
     const rating = ratingPercent(t, ctx, kind, keys)
     const extra = bonus ? (t.bonus[bonus] ?? 0) : 0
     if (rating === undefined && !extra) return undefined
     const v = (rating ?? 0) + extra
-    return {
-      text: plus(v),
-      title: `${what} from gear and talents: ${plus(v)}${bonus ? sourceLines(t.bonusParts[bonus]) : ''}${ctx.ratings?.[kind] ? `\n${ctx.ratings[kind]} rating = 1%` : ''}`,
-      ...(v === 0 && { zero: true }),
+    const tip: RichTip = {
+      head,
+      total: { label: 'Total', value: p2(v) },
+      rows: [...(bonus ? bonusRows(t.bonusParts[bonus], p2) : []), gearRow(rating ?? 0, keys.reduce((n, k) => n + (t.other[k] ?? 0), 0), p2)],
+      ...(what && { text: [what(p2(v))] }),
     }
+    return withTip(tip, { text: plus(v), ...(v === 0 && { zero: true }) })
   }
 }
 
@@ -139,7 +191,7 @@ function plainPercent(kind: RatingKind, keys: StatKey[], what: string, bonus?: B
 function physicalOrSpell(
   physical: { kind: RatingKind; keys: StatKey[]; bonus: BonusKey },
   spell: { kind: RatingKind; keys: StatKey[]; bonus: BonusKey },
-  what: string,
+  head: string,
 ) {
   return (t: StatTotals, ctx: RatingContext): StatDetail | undefined => {
     const meleeRating = ratingPercent(t, ctx, physical.kind, physical.keys)
@@ -149,31 +201,20 @@ function physicalOrSpell(
     if ((meleeRating === undefined || castRating === undefined) && !meleeBonus && !castBonus) return undefined
     const melee = (meleeRating ?? 0) + meleeBonus
     const cast = (castRating ?? 0) + castBonus
-    const shown = ctx.caster ? cast : melee
-    return {
-      text: plus(shown),
-      title:
-        `${what} from gear and talents: ${plus(shown)}\n` +
-        `Melee and ranged: ${plus(melee)}${meleeBonus ? ` (${fromSources(t.bonusParts[physical.bonus], pct)})` : ''}\n` +
-        `Spells: ${plus(cast)}${castBonus ? ` (${fromSources(t.bonusParts[spell.bonus], pct)})` : ''}`,
-      ...(shown === 0 && { zero: true }),
+    // The rows break down the figure shown: spells' for casters, melee and ranged for the rest.
+    const [form, shown, shownRating] = ctx.caster ? [spell, cast, castRating] : [physical, melee, meleeRating]
+    const tip: RichTip = {
+      head,
+      total: { label: 'Total', value: p2(shown) },
+      rows: [...bonusRows(t.bonusParts[form.bonus], p2), gearRow(shownRating ?? 0, form.keys.reduce((n, k) => n + (t.other[k] ?? 0), 0), p2)],
+      text: [`Melee and ranged attacks: ${p2(melee)}`, `Spells: ${p2(cast)}`],
     }
+    return withTip(tip, { text: plus(shown), ...(shown === 0 && { zero: true }) })
   }
 }
 
-/** A part of a total, signed: "Gear: +50", "Base: -10", "Agility: +4.2%". */
-function partText(p: Part, percent = false): string {
-  const v = percent || p.percent ? pct(Math.abs(p.value)) : fmtNumber(Math.abs(p.value))
-  return `${p.label}: ${p.value < 0 ? '-' : '+'}${v}`
-}
+/** A count to one place at most: "12", "4.5". */
 const fmtNumber = (n: number) => String(Number(n.toFixed(Number.isInteger(n) ? 0 : 1)))
-
-/** The parts of a total, one per line; the first one unsigned when it's the base. */
-function partLines(parts: Part[] | undefined, percent = false): string[] {
-  return (parts ?? []).map((p, i) =>
-    i === 0 && p.label === 'Base' && p.value > 0 ? `Base: ${percent ? pct(p.value) : fmtNumber(p.value)}` : partText(p, percent),
-  )
-}
 
 /**
  * A total worked out from its parts (attack power from Strength, gear and talents): the total,
@@ -184,12 +225,8 @@ function breakdown(key: PartKey, heading: string, value: (t: StatTotals) => numb
     const v = value(t)
     if (v === undefined) return undefined
     const shown = percent ? pct(v) : fmtNumber(v)
-    return {
-      text: shown,
-      title: [`${heading} ${shown}`, ...partLines(t.parts[key], percent)].join('\n'),
-      namesRating: true,
-      ...(v === 0 && { zero: true }),
-    }
+    const tip: RichTip = { head: heading, total: { label: 'Total', value: percent ? p2(v) : shown }, rows: partRows(t.parts[key], percent) }
+    return withTip(tip, { text: shown, ...(v === 0 && { zero: true }) })
   }
 }
 
@@ -226,15 +263,15 @@ function primary(k: (typeof PRIMARY)[number]): StatLine {
     item: (i) => i.stats[k] ?? 0,
     detail: (t) => {
       const v = t.primary[k]
-      const gives = t.gives[k] ?? []
-      return {
-        text: String(v),
-        title: [`${label} ${v}`, ...partLines(t.parts[k]), ...(gives.length ? ['', 'Gives:', ...gives.map((p) => partText(p))] : [])].join(
-          '\n',
-        ),
-        namesRating: true,
-        ...(v === 0 && { zero: true }),
+      const gives = (t.gives[k] ?? []).filter((p) => p.value)
+      const tip: RichTip = {
+        head: label,
+        total: { label: 'Total', value: String(v) },
+        rows: partRows(t.parts[k]),
+        // Worded like the game's: "Increases Attack Power by 40."
+        text: gives.map((p) => `Increases ${p.label} by ${p.percent ? p2(p.value) : fmtNumber(p.value)}.`),
       }
+      return withTip(tip, { text: String(v), ...(v === 0 && { zero: true }) })
     },
   }
 }
@@ -264,30 +301,39 @@ const CANNOT = {
  * Dodge, parry or block: the full chance where the class's tables allow (base, Agility, ratings
  * and talents, after diminishing returns), else what the rating and talents add.
  */
-function avoidance(key: 'dodge' | 'parry' | 'block', label: string, rating: StatKey, what: string): StatLine {
-  const fallback = plainPercent(key, [rating], what, key)
+function avoidance(key: 'dodge' | 'parry' | 'block', label: string, rating: StatKey): StatLine {
+  const fallback = plainPercent(key, [rating], label, undefined, key)
   return fromKeys(key, label, [rating], (t, ctx) => {
     const v = t[key]
-    if (key !== 'dodge' && t.cannot?.[key]) return { text: '–', title: CANNOT[key], zero: true, namesRating: true }
+    if (key !== 'dodge' && t.cannot?.[key]) return withTip({ head: label, text: [CANNOT[key]] }, { text: '–', zero: true })
     if (v === undefined) return fallback(t, ctx)
-    return {
-      text: pct(v),
-      title: [`${what}: ${pct(v)}`, ...partLines(t.parts[key], true), ...(DIMINISHED[key] ? ['', DIMINISHED[key]] : [])].join('\n'),
+    const tip: RichTip = {
+      head: label,
+      total: { label: 'Total', value: p2(v) },
+      rows: partRows(t.parts[key], true),
+      ...(DIMINISHED[key] && { text: [DIMINISHED[key]] }),
     }
+    return withTip(tip, { text: pct(v) })
   })
 }
 
 /** PvE or PvP Power: progress toward 495 points, as the percentage it gives. */
 function powerDetail(name: string, points: number, effect: string): StatDetail {
   const counted = Math.min(points, CAPS.power)
-  return {
+  const tip: RichTip = {
+    head: name,
+    total: { label: 'Total', value: p2(counted * CAPS.powerPercent) },
+    rows: [tipRow('Gear', counted * CAPS.powerPercent, p2, points > CAPS.power ? `${points} points, ${CAPS.power} count` : `${points} points`)],
+    text: [
+      `${effect[0]!.toUpperCase()}${effect.slice(1)}.`,
+      `${CAPS.powerPercent}% a point, up to ${CAPS.power} points (${p2(CAPS.power * CAPS.powerPercent)}). Only at level 60.`,
+    ],
+  }
+  return withTip(tip, {
     text: `${pct(counted * CAPS.powerPercent).replace('%', '')} / ${pct(CAPS.power * CAPS.powerPercent)}`,
-    title:
-      `${name}: ${pct(counted * CAPS.powerPercent)} of ${pct(CAPS.power * CAPS.powerPercent)}\n${effect[0]!.toUpperCase()}${effect.slice(1)}.\n` +
-      `0.05% a point, up to ${CAPS.power} points. Only at level 60.`,
     capped: points >= CAPS.power,
     ...(points === 0 && { zero: true }),
-  }
+  })
 }
 
 /**
@@ -308,18 +354,17 @@ const SPELL_CRIT_LINE: StatLine = {
     const fromIntellect = curve ? t.primary.intellect * curve.perPoint : 0
     const total = (curve?.base ?? 0) + fromIntellect + (rating ?? 0) + talents
     const ratingTotal = (t.other.critRating ?? 0) + (t.other.critSpellRating ?? 0)
-    const parts = [
-      curve && `Base: ${pct(curve.base)}`,
-      !!curve?.perPoint && `Intellect: +${pct(fromIntellect)} (${num(1 / curve.perPoint)} Intellect = 1%)`,
-      !!ratingTotal && rating !== undefined && `Crit rating: +${pct(rating)} (${ratingTotal} rating; ${ctx.ratings?.critSpell} = 1%)`,
-      ...(t.bonusParts.critSpell ?? []).map((p) => `${p.label}: +${pct(p.value)}`),
-    ].filter(Boolean)
-    return {
-      text: pct(total),
-      title:
-        `Chance for a spell to crit: ${pct(total)}\n${parts.join('\n')}` +
-        (curve ? '' : '\nIntellect not counted: this data has no crit tables yet.'),
+    const tip: RichTip = {
+      head: 'Spell Crit',
+      total: { label: 'Total', value: p2(total) },
+      rows: [
+        ...(curve ? [tipRow('Base', curve.base, p2), tipRow('Intellect', fromIntellect, p2, curve.perPoint ? `${num(1 / curve.perPoint)} Intellect = 1%` : undefined)] : []),
+        ...bonusRows(t.bonusParts.critSpell, p2),
+        gearRow(rating ?? 0, ratingTotal, p2),
+      ],
+      ...(!curve && { text: ['Intellect not counted: this data has no crit tables yet.'] }),
     }
+    return withTip(tip, { text: pct(total) })
   },
 }
 
@@ -336,24 +381,19 @@ const SPELL_HIT_LINE: StatLine = {
   detail: (t, ctx) => {
     const rating = ratingPercent(t, ctx, 'hitSpell', ['hitRating', 'hitSpellRating'])
     if (rating === undefined) return undefined
-    const talents = t.bonus.hitSpell ?? 0
-    const total = rating + talents
+    const total = rating + (t.bonus.hitSpell ?? 0)
     const ratingTotal = (t.other.hitRating ?? 0) + (t.other.hitSpellRating ?? 0)
-    const p2 = (n: number) => `${n.toFixed(2)}%`
-    const lines = [
-      `Spell Hit Rating ${ratingTotal}`,
-      `Increases your spell chance to hit a target of level ${ctx.level ?? 60} by ${p2(total)}` +
-        (talents ? ` (${fromSources(t.bonusParts.hitSpell, p2)})` : ''),
-      '',
-      `${p2(CAPS.hitSpell)} chance to hit is required to never miss a raid boss.`,
-      `${p2(CAPS.hitSpellPlayer)} chance to hit is required to never miss a player.`,
-    ]
-    return {
-      text: `${num(total)} / ${CAPS.hitSpell}%`,
-      title: lines.join('\n'),
-      capped: total >= CAPS.hitSpell,
-      ...(total === 0 && { zero: true }),
+    const tip: RichTip = {
+      head: 'Spell Hit',
+      total: { label: 'Total', value: p2(total) },
+      rows: [...bonusRows(t.bonusParts.hitSpell, p2), gearRow(rating, ratingTotal, p2)],
+      // The game's tooltip also names the rating and what it comes to: the rows above say that.
+      text: [
+        `${p2(CAPS.hitSpell)} chance to hit is required to never miss a raid boss.`,
+        `${p2(CAPS.hitSpellPlayer)} chance to hit is required to never miss a player.`,
+      ],
     }
+    return withTip(tip, { text: `${num(total)} / ${CAPS.hitSpell}%`, capped: total >= CAPS.hitSpell, ...(total === 0 && { zero: true }) })
   },
 }
 
@@ -370,15 +410,17 @@ const MANA_REGEN_LINE: StatLine = {
   detail: (t) => {
     const r = t.manaRegen
     if (!r) return undefined
-    return {
-      text: fmtNumber(Math.trunc(r.notCasting)),
-      title: [
-        `Mana regenerated every 5 seconds: ${Math.trunc(r.notCasting)} while not casting, ${Math.trunc(r.casting)} while casting`,
-        ...partLines(t.parts.manaRegen),
-      ].join('\n'),
-      namesRating: true,
-      ...(r.notCasting === 0 && { zero: true }),
+    const tip: RichTip = {
+      head: 'Mana per 5 sec',
+      total: { label: 'Total', value: String(Math.trunc(r.notCasting)) },
+      rows: partRows(t.parts.manaRegen),
+      // The game's Mana Regen tooltip.
+      text: [
+        `${Math.trunc(r.notCasting)} mana regenerated every 5 seconds while not casting.`,
+        `${Math.trunc(r.casting)} mana regenerated every 5 seconds while casting.`,
+      ],
     }
+    return withTip(tip, { text: fmtNumber(Math.trunc(r.notCasting)), ...(r.notCasting === 0 && { zero: true }) })
   },
 }
 
@@ -394,22 +436,25 @@ export const STAT_GROUPS: StatGroupDef[] = [
       fromKeys('expertise', 'Expertise', ['expertiseRating'], (t, ctx) => {
         const per = ctx.ratings?.expertise
         if (!per) return undefined
-        const points = (t.other.expertiseRating ?? 0) / per + (t.bonus.expertise ?? 0)
-        return {
+        const fromRating = (t.other.expertiseRating ?? 0) / per
+        const points = fromRating + (t.bonus.expertise ?? 0)
+        const tip: RichTip = {
+          head: 'Expertise',
+          total: { label: 'Total', value: num(points) },
+          rows: [...bonusRows(t.bonusParts.expertise, num), ...unheldRows(t, ['expertise'], num), gearRow(fromRating, t.other.expertiseRating ?? 0, num)],
+          text: [`Each point takes 0.25% off the chance to be dodged; ${CAPS.expertise} removes a level 63 boss's 6.5%.`],
+        }
+        return withTip(tip, {
           text: `${num(points)} / ${CAPS.expertise}`,
-          title:
-            `${num(points)} expertise of ${CAPS.expertise}${sourceLines(t.bonusParts.expertise, '')}` +
-            `${unheldLines(t, ['expertise'], '')}\n${per} rating = 1 expertise\n` +
-            `Each takes 0.25% off the chance to be dodged; ${CAPS.expertise} removes a level 63 boss's 6.5%.`,
           capped: points >= CAPS.expertise,
           ...(points === 0 && { zero: true }),
-        }
+        })
       }),
       fromKeys(
         'armorPenetration',
         'Armor Penetration',
         ['armorPenetrationRating'],
-        plainPercent('armorPenetration', ['armorPenetrationRating'], "Ignores this much of the target's armor"),
+        plainPercent('armorPenetration', ['armorPenetrationRating'], 'Armor Penetration', (v) => `Ignores ${v} of the target's armor.`),
       ),
     ],
   },
@@ -433,34 +478,30 @@ export const STAT_GROUPS: StatGroupDef[] = [
         const talents = t.bonus.hitMelee ?? 0
         const melee = meleeRating + talents
         const ranged = rangedRating + talents
-        // Worded like the game's own Hit Rating and Off-Hand Hit tooltips, with the server's caps
-        // (the game's say 8% and 27%: they leave out the 1% a boss ignores).
-        const rating = (t.other.hitRating ?? 0) + (t.other.hitMeleeRating ?? 0)
-        const p2 = (n: number) => `${n.toFixed(2)}%`
-        const lines = [
-          `Hit Rating ${rating}`,
-          `Increases your melee chance to hit a target of level ${ctx.level ?? 60} by ${p2(melee)}` +
-            (talents ? ` (${fromSources(t.bonusParts.hitMelee, p2)})` : ''),
-          ...(ranged !== melee ? [`Ranged: ${p2(ranged)}`] : []),
-          ...unheldLines(t, ['hitMelee']).split('\n').filter(Boolean),
-          '',
-          `${p2(CAPS.hitMelee)} chance to hit is required to never miss a raid boss.`,
-          `${p2(CAPS.hitPlayer)} chance to hit is required to never miss a player.`,
-          ...(ctx.dualWield
-            ? [
-                '',
-                `Dual wielding, your auto attacks need ${p2(CAPS.hitDualWield)} to never miss a raid boss, and ` +
-                  `${p2(CAPS.hitDualWieldPlayer)} a player. Abilities use the caps above.`,
-              ]
-            : []),
-        ]
-        return {
-          text: `${num(melee)} / ${CAPS.hitMelee}%`,
-          title: lines.join('\n'),
-          namesRating: true,
-          capped: melee >= CAPS.hitMelee,
-          ...(melee === 0 && { zero: true }),
+        // The game's Hit Rating and Off-Hand Hit tooltips, with the server's caps (the game's say
+        // 8% and 27%: they leave out the 1% a boss ignores).
+        const tip: RichTip = {
+          head: 'Hit',
+          total: { label: 'Total', value: p2(melee) },
+          rows: [
+            ...bonusRows(t.bonusParts.hitMelee, p2),
+            ...unheldRows(t, ['hitMelee'], p2),
+            gearRow(meleeRating, (t.other.hitRating ?? 0) + (t.other.hitMeleeRating ?? 0), p2),
+          ],
+          text: [
+            ...(ranged !== melee ? [`Ranged attacks: ${p2(ranged)} chance to hit.`, ''] : []),
+            `${p2(CAPS.hitMelee)} chance to hit is required to never miss a raid boss.`,
+            `${p2(CAPS.hitPlayer)} chance to hit is required to never miss a player.`,
+            ...(ctx.dualWield
+              ? [
+                  '',
+                  `Dual wielding, your auto attacks need ${p2(CAPS.hitDualWield)} to never miss a raid boss, and ` +
+                    `${p2(CAPS.hitDualWieldPlayer)} a player. Abilities use the caps above.`,
+                ]
+              : []),
+          ],
         }
+        return withTip(tip, { text: `${num(melee)} / ${CAPS.hitMelee}%`, capped: melee >= CAPS.hitMelee, ...(melee === 0 && { zero: true }) })
       }),
       fromKeys('crit', 'Crit', ['critRating', 'critMeleeRating', 'critRangedRating', 'critSpellRating'], (t, ctx) => {
         // Casters see their spell figures from crit rating; the rest their melee crit chance.
@@ -468,22 +509,30 @@ export const STAT_GROUPS: StatGroupDef[] = [
           return physicalOrSpell(
             { kind: 'critMelee', keys: ['critRating', 'critMeleeRating'], bonus: 'critMelee' },
             { kind: 'critSpell', keys: ['critRating', 'critSpellRating'], bonus: 'critSpell' },
-            'Critical strike chance',
+            'Crit',
           )(t, ctx)
         }
         const ranged = t.critRanged !== undefined && Math.abs(t.critRanged - t.critMelee) > 0.005
         // What only ranged attacks get (Gun Specialization with a gun).
         const melee = t.bonusParts.critMelee ?? []
         const rangedOnly = (t.bonusParts.critRanged ?? []).filter((p) => !melee.some((m) => m.label === p.label && m.value === p.value))
-        return {
-          text: pct(t.critMelee),
-          title: [
-            `Melee crit chance: ${pct(t.critMelee)}`,
-            ...partLines(t.parts.critMelee, true),
-            ...(ranged ? [`Ranged: ${pct(t.critRanged!)}${rangedOnly.length ? ` (${fromSources(rangedOnly, pct)})` : ''}`] : []),
-            ...unheldLines(t, ['critMelee', 'critRanged']).split('\n').filter(Boolean),
-          ].join('\n'),
+        const curve = ctx.crit?.melee
+        const part = (label: string) => (t.parts.critMelee ?? []).find((p) => p.label === label)?.value ?? 0
+        const tip: RichTip = {
+          head: 'Crit',
+          total: { label: 'Total', value: p2(t.critMelee) },
+          rows: [
+            tipRow('Base', part('Base'), p2),
+            tipRow('Agility', part('Agility'), p2, curve?.perPoint ? `${num(1 / curve.perPoint)} Agility = 1%` : undefined),
+            ...bonusRows(melee, p2),
+            ...unheldRows(t, ['critMelee', 'critRanged'], p2),
+            gearRow(part('Crit rating'), (t.other.critRating ?? 0) + (t.other.critMeleeRating ?? 0), p2),
+          ],
+          ...(ranged && {
+            text: [`Ranged attacks: ${p2(t.critRanged!)} chance to crit${rangedOnly.length ? ` (${fromSources(rangedOnly, p2)})` : ''}.`],
+          }),
         }
+        return withTip(tip, { text: pct(t.critMelee) })
       }),
       fromKeys(
         'haste',
@@ -529,7 +578,7 @@ export const STAT_GROUPS: StatGroupDef[] = [
         'resilience',
         'Resilience',
         ['resilienceRating'],
-        plainPercent('resilience', ['resilienceRating'], 'Less chance to be critically hit'),
+        plainPercent('resilience', ['resilienceRating'], 'Resilience', (v) => `Reduces your chance to be critically hit by ${v}.`),
       ),
     ],
   },
@@ -549,20 +598,26 @@ export const STAT_GROUPS: StatGroupDef[] = [
       fromKeys('defense', 'Defense', ['defenseRating'], (t, ctx) => {
         const per = ctx.ratings?.defense
         if (!per) return undefined
-        const skill = CAPS.baseDefense + (t.other.defenseRating ?? 0) / per + (t.bonus.defense ?? 0)
-        return {
-          text: `${Math.floor(skill)} / ${CAPS.defense}`,
-          title:
-            `Defense skill ${Math.floor(skill)} of ${CAPS.defense}${sourceLines(t.bonusParts.defense, '')}\n${per} rating = 1 skill\n` +
+        const fromRating = (t.other.defenseRating ?? 0) / per
+        const skill = CAPS.baseDefense + fromRating + (t.bonus.defense ?? 0)
+        const tip: RichTip = {
+          head: 'Defense',
+          total: { label: 'Total', value: String(Math.floor(skill)) },
+          rows: [
+            tipRow('Base', CAPS.baseDefense, fmtNumber),
+            ...bonusRows(t.bonusParts.defense, fmtNumber),
+            gearRow(fromRating, t.other.defenseRating ?? 0, fmtNumber),
+          ],
+          text: [
             `A level 63 boss crits 5.6% at ${CAPS.baseDefense}, 0.04% less for each point above it: ${CAPS.defense} makes you ` +
-            `uncrittable. Resilience counts toward it too.`,
-          capped: skill >= CAPS.defense,
-          ...(skill === CAPS.baseDefense && { zero: true }),
+              `uncrittable. Resilience counts toward it too.`,
+          ],
         }
+        return withTip(tip, { text: `${Math.floor(skill)} / ${CAPS.defense}`, capped: skill >= CAPS.defense, ...(skill === CAPS.baseDefense && { zero: true }) })
       }),
-      avoidance('dodge', 'Dodge', 'dodgeRating', 'Dodge chance'),
-      avoidance('parry', 'Parry', 'parryRating', 'Parry chance'),
-      avoidance('block', 'Block', 'blockRating', 'Block chance'),
+      avoidance('dodge', 'Dodge', 'dodgeRating'),
+      avoidance('parry', 'Parry', 'parryRating'),
+      avoidance('block', 'Block', 'blockRating'),
       computed('blockValue', 'Block Value', ['blockValue'], 'blockValue', (t) => t.blockValue),
     ],
   },
@@ -571,6 +626,41 @@ export const STAT_GROUPS: StatGroupDef[] = [
 
 /** The stats that can be weighed. */
 const ALL_LINES = STAT_GROUPS.flatMap((g) => g.lines).filter((l) => !l.derived)
+
+/** An item with only `key`, to see which sheet line counts it. */
+function oneStatItem(key: StatKey): Item {
+  return {
+    ...{ id: 0, name: '', quality: 0, itemLevel: 0, requiredLevel: 0, inventoryType: 0, class: -1, subclass: 0 },
+    ...{ allowableClass: -1, allowableRace: -1, bonding: 0, maxCount: 0, sources: [], phase: 0 },
+    stats: { [key]: 1 },
+  }
+}
+
+/** Where each item stat sits on the character sheet: its group, and its place in the sheet's order. */
+const STAT_PLACES = new Map<StatKey, { group: string; order: number }>()
+
+/**
+ * Item stats under the character sheet's headings (Attributes, Physical, Spell...), in the sheet's
+ * order, for the stat filters. Stats no sheet line counts (Spell Healing, the "taken" ratings) go
+ * under Other.
+ */
+export function groupStatKeys(keys: StatKey[]): { title: string; keys: StatKey[] }[] {
+  const place = (key: StatKey) => {
+    let found = STAT_PLACES.get(key)
+    if (!found) {
+      const item = oneStatItem(key)
+      const lines = STAT_GROUPS.flatMap((g) => g.lines.map((line) => ({ group: g.title, line })))
+      const order = lines.findIndex(({ line }) => line.item(item) !== 0)
+      found = order < 0 ? { group: 'Other', order: lines.length } : { group: lines[order]!.group, order }
+      STAT_PLACES.set(key, found)
+    }
+    return found
+  }
+  const groups = new Map<string, StatKey[]>()
+  for (const title of [...STAT_GROUPS.map((g) => g.title), 'Other']) groups.set(title, [])
+  for (const key of [...keys].sort((a, b) => place(a).order - place(b).order)) groups.get(place(key).group)!.push(key)
+  return [...groups].filter(([, list]) => list.length).map(([title, list]) => ({ title, keys: list }))
+}
 export const STAT_LINE_IDS = new Set(ALL_LINES.map((l) => l.id))
 
 /** A weight per stat line id; a stat without one counts for nothing. */
@@ -600,20 +690,71 @@ export function cleanWeights(raw: unknown): Weights | undefined {
   return Object.keys(out).length ? out : undefined
 }
 
-/** Weights in a share link: `hit:1.5,crit:0.8`. */
+/**
+ * Each stat's short name in share links. Shared links hold these, so a code never changes or
+ * moves to another stat; a new stat gets a new code.
+ */
+export const WEIGHT_CODES: Record<string, string> = {
+  strength: 'str',
+  agility: 'agi',
+  stamina: 'sta',
+  intellect: 'int',
+  spirit: 'spi',
+  weaponDps: 'dps',
+  attackPower: 'ap',
+  rangedAttackPower: 'rap',
+  expertise: 'exp',
+  armorPenetration: 'arp',
+  spellPower: 'sp',
+  spellPenetration: 'spp',
+  hit: 'hit',
+  crit: 'crit',
+  haste: 'has',
+  pvePower: 'pve',
+  pvpPower: 'pvp',
+  resilience: 'res',
+  health: 'hp',
+  mana: 'mp',
+  armor: 'arm',
+  healthRegen: 'hpr',
+  manaRegen: 'mpr',
+  defense: 'def',
+  dodge: 'dod',
+  parry: 'par',
+  block: 'blk',
+  blockValue: 'bv',
+  holyResistance: 'rho',
+  fireResistance: 'rfi',
+  natureResistance: 'rna',
+  frostResistance: 'rfr',
+  shadowResistance: 'rsh',
+  arcaneResistance: 'rar',
+}
+const WEIGHT_BY_CODE = new Map(Object.entries(WEIGHT_CODES).map(([id, code]) => [code, id]))
+
+/** Weights in a share link: `hit1.5_crit0.8_spi-0.2`. */
 export function serializeWeights(weights: Weights): string {
   return Object.entries(weights)
-    .filter(([, v]) => v !== 0)
-    .map(([k, v]) => `${k}:${v}`)
-    .join(',')
+    .filter(([k, v]) => v !== 0 && WEIGHT_CODES[k])
+    .map(([k, v]) => `${WEIGHT_CODES[k]}${v}`)
+    .join('_')
 }
 
+/** Reads weights from a share link, in this format or the older `hit:1.5,crit:0.8`. */
 export function parseWeights(text: string | null): Weights | undefined {
   if (!text) return undefined
   const raw: Record<string, number> = {}
-  for (const part of text.split(',')) {
-    const [k, v] = part.split(':')
-    if (k && v !== undefined) raw[k] = Number(v)
+  if (text.includes(':')) {
+    for (const part of text.split(',')) {
+      const [k, v] = part.split(':')
+      if (k && v !== undefined) raw[k] = Number(v)
+    }
+  } else {
+    for (const part of text.split('_')) {
+      const m = /^([a-z]+)(-?[\d.]+)$/.exec(part)
+      const id = m && WEIGHT_BY_CODE.get(m[1]!)
+      if (id) raw[id] = Number(m[2])
+    }
   }
   return cleanWeights(raw)
 }

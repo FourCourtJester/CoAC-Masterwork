@@ -159,9 +159,13 @@ function StatRow({ line, totals, ratingContext }: { line: StatLine; totals: Stat
   // What a rating comes to shows in its place; the rating itself moves to the tooltip, under the heading.
   if (detail || line.derived) {
     const [head, ...rest] = detail?.title.split('\n') ?? []
-    const amount = line.derived || detail?.namesRating ? [] : [`${line.amountLabel ?? `${line.label} rating`}: ${fmt(value, line.decimals)}`]
+    const amount = line.derived || detail?.namesRating || detail?.tip ? [] : [`${line.amountLabel ?? `${line.label} rating`}: ${fmt(value, line.decimals)}`]
     return (
-      <div className={`stat-row${detail && !detail.zero ? '' : ' stat-zero'}`} data-tip={detail && [head, ...amount, ...rest].join('\n')}>
+      <div
+        className={`stat-row${detail && !detail.zero ? '' : ' stat-zero'}`}
+        data-tip={detail && [head, ...amount, ...rest].join('\n')}
+        data-tip-rich={detail?.tip && JSON.stringify(detail.tip)}
+      >
         <dt>{line.label}</dt>
         <dd>
           <span className={detail?.capped ? 'stat-value-capped' : undefined}>{detail?.text ?? '–'}</span>

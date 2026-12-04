@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest'
 import type { Enchant, Item } from '../data/schema.ts'
 import {
   appliedEnchants,
+  byEnchantRank,
   cleanEnchants,
   enchantFits,
   enchantItem,
   enchantShort,
   enchantSlots,
   parseEnchants,
-  serializeEnchants,
 } from './enchants.ts'
 import { enchantsFor } from './EnchantPicker.tsx'
 import { itemScore } from './statLines.ts'
@@ -34,6 +34,12 @@ const shield = enchant(4, { subclassMask: 1 << 6, stats: { stamina: 7 } })
 const twoHand = enchant(5, { itemClass: 2, subclassMask: 0x562, stats: { agility: 25 } })
 const weapon = enchant(6, { itemClass: 2, subclassMask: 0x2e5f3, stats: { strength: 15 } })
 const scope = enchant(7, { itemClass: 2, subclassMask: 0x4000c, partial: true })
+// CoAC's High-Risk crafts: a belt buckle, a relic polish, a scope for any ranged weapon and a cloak
+// lining whose mask also names the ranged and relic slots.
+const buckle = enchant(8, { subclassMask: 30, inventoryTypeMask: 64, stats: { stamina: 6 } })
+const polish = enchant(9, { subclassMask: 1920, inventoryTypeMask: 335544320, stats: { spellPower: 8 } })
+const rangedScope = enchant(17, { itemClass: 2, subclassMask: 851980, inventoryTypeMask: 100696064 })
+const lining = enchant(18, { subclassMask: 3, inventoryTypeMask: 335609856, stats: { strength: 5 } })
 
 const wrist = item(10, 4, 4, 9)
 const robe = item(11, 4, 1, 20)
@@ -57,6 +63,12 @@ describe('enchantFits', () => {
     expect(enchantFits(weapon, dagger)).toBe(true)
     expect(enchantFits(scope, bow)).toBe(true)
     expect(enchantFits(scope, greatsword)).toBe(false)
+    expect(enchantFits(buckle, item(19, 4, 4, 6))).toBe(true) // plate belt
+    expect(enchantFits(buckle, wrist)).toBe(false)
+    expect(enchantFits(polish, item(20, 4, 7, 28))).toBe(true) // libram
+    expect(enchantFits(rangedScope, item(21, 2, 19, 26))).toBe(true) // wand
+    expect(enchantFits(lining, item(22, 4, 1, 16))).toBe(true) // cloak
+    expect(enchantFits(lining, item(23, 4, 8, 28))).toBe(false) // idol
   })
 })
 
@@ -69,6 +81,10 @@ describe('enchantSlots', () => {
     expect(enchantSlots(twoHand)).toEqual(['Two-Hand'])
     expect(enchantSlots(weapon)).toEqual(['Weapon'])
     expect(enchantSlots(scope)).toEqual(['Ranged'])
+    expect(enchantSlots(buckle)).toEqual(['Waist'])
+    expect(enchantSlots(polish)).toEqual(['Relic'])
+    expect(enchantSlots(rangedScope)).toEqual(['Ranged'])
+    expect(enchantSlots(lining)).toEqual(['Back'])
   })
 })
 
@@ -94,12 +110,21 @@ describe('enchants in the totals', () => {
     expect(enchantsFor(greatsword, all, { strength: 1, agility: 1 }).map((e) => e.id)).toEqual([5, 6])
     expect(enchantsFor(greatsword, all, { strength: 1 }).map((e) => e.id)).toEqual([6, 5])
   })
+
+  it('lists the highest recipe skill first when nothing else sorts them', () => {
+    const crafted = (id: number, name: string, skillRank: number) =>
+      enchant(id, { name, sources: [{ type: 'crafted', maps: [], profession: 'Enchanting', skillRank }] })
+    const list = [crafted(1, 'B', 250), enchant(2, { name: 'Quest' }), crafted(3, 'A', 300), crafted(4, 'C', 300), enchant(5, { name: 'Ring', requiredSkill: { profession: 'Enchanting', rank: 360 } })]
+    expect([...list].sort(byEnchantRank).map((e) => e.id)).toEqual([5, 3, 4, 1, 2])
+    // Without weights, the picker lists them the same way.
+    const ranked = (e: Enchant, skillRank: number): Enchant => ({ ...e, sources: [{ type: 'crafted', maps: [], skillRank }] })
+    expect(enchantsFor(greatsword, [ranked(twoHand, 100), ranked(weapon, 300)]).map((e) => e.id)).toEqual([6, 5])
+  })
 })
 
 describe('enchants in links and saves', () => {
-  it('round-trips and drops junk', () => {
+  it('reads older links and drops junk', () => {
     const slots = new Set(['wrist', 'back'])
-    expect(serializeEnchants({ wrist: 20010, back: 13882 })).toBe('wrist~20010;back~13882')
     expect(parseEnchants('wrist~20010;back~13882;head~1;back~-2', slots)).toEqual({ wrist: 20010, back: 13882 })
     expect(parseEnchants('', slots)).toBeUndefined()
     expect(cleanEnchants({ wrist: 20010, back: 'x', head: 3 }, slots)).toEqual({ wrist: 20010 })
@@ -111,6 +136,13 @@ describe('enchantShort', () => {
   it('shortens stat enchants like the item stats', () => {
     expect(enchantShort(enchant(20, { text: '+9 Strength', stats: { strength: 9 } }))).toBe('9 Str')
     expect(enchantShort(enchant(21, { text: '+8 Fire Resistance', resistances: { fire: 8 } }))).toBe('8 Fire Res')
+  })
+
+  it('names an enchant that raises every primary stat alike "+N Stats"', () => {
+    const all = { strength: 4, agility: 4, stamina: 4, intellect: 4, spirit: 4 }
+    expect(enchantShort(enchant(25, { text: '+4 All Stats', stats: all }))).toBe('+4 Stats')
+    expect(enchantShort(enchant(26, { text: '', stats: { ...all, spirit: 3 } }))).not.toBe('+4 Stats')
+    expect(enchantShort(enchant(27, { text: '', stats: { ...all, hitRating: 2 } }))).not.toContain('Stats')
   })
 
   it("keeps the enchant's own text when stats aren't all it does", () => {

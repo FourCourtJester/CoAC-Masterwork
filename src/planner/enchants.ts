@@ -13,20 +13,35 @@ export function enchantFits(enchant: Enchant, item: Item): boolean {
   return true
 }
 
+const PRIMARY_STATS = ['strength', 'agility', 'stamina', 'intellect', 'spirit'] as const
+
 /**
- * The enchant in a few words, for the gear slot: its stats short ("9 Str · 4 Sta") when they are all
- * it does, else its own text ("Crusader", "+30 Armor").
+ * The enchant in a few words, for the gear slot: "+4 Stats" when it raises every primary stat alike,
+ * its stats short ("9 Str · 4 Sta") when they are all it does, else its own text ("Crusader", "+30 Armor").
  */
 export function enchantShort(enchant: Enchant): string {
   if (enchant.partial || enchant.armor) return enchant.text
+  const stats = enchant.stats ?? {}
+  const all = stats.strength ?? 0
+  const allStats =
+    all > 0 &&
+    !enchant.resistances &&
+    Object.keys(stats).length === PRIMARY_STATS.length &&
+    PRIMARY_STATS.every((k) => stats[k] === all)
+  if (allStats) return `+${all} Stats`
   return itemStatsShort(enchant) || enchant.text
 }
 
 /** Two-handed weapon subclasses: axes, maces and swords, polearms, staves and spears. */
 const TWO_HAND_SUBCLASSES = (1 << 1) | (1 << 5) | (1 << 6) | (1 << 8) | (1 << 10) | (1 << 17)
-/** Bows, guns and crossbows. */
-const RANGED_SUBCLASSES = (1 << 2) | (1 << 3) | (1 << 18)
+/** Bows, guns, thrown weapons, crossbows and wands. */
+const RANGED_SUBCLASSES = (1 << 2) | (1 << 3) | (1 << 16) | (1 << 18) | (1 << 19)
 const SHIELD_SUBCLASSES = (1 << 5) | (1 << 6)
+/** Librams, idols, totems and sigils. */
+const RELIC_SUBCLASSES = (1 << 7) | (1 << 8) | (1 << 9) | (1 << 10)
+/** Inventory types only weapons have (bows, thrown, guns and wands): armor masks that name them mean nothing. */
+const RANGED_INVENTORY_TYPES = new Set([15, 25, 26])
+const INVENTORY_TYPE_RELIC = 28
 
 /** The slots enchants go on, in the character sheet's order, for the item browser's filter. */
 export const ENCHANT_SLOTS = [
@@ -45,6 +60,7 @@ export const ENCHANT_SLOTS = [
   'Shield',
   'Off Hand',
   'Ranged',
+  'Relic',
   'Armor',
 ] as const
 
@@ -60,6 +76,9 @@ export function enchantSlots(enchant: Enchant): string[] {
     const names = new Set<string>()
     for (const [type, name] of Object.entries(INVENTORY_TYPES)) {
       if (!(enchant.inventoryTypeMask & (1 << Number(type)))) continue
+      // Cloak linings name the ranged and relic slots too, but only fit cloth: go by what fits.
+      if (RANGED_INVENTORY_TYPES.has(Number(type))) continue
+      if (Number(type) === INVENTORY_TYPE_RELIC && subclasses && !(subclasses & RELIC_SUBCLASSES)) continue
       // A robe is a chest; shields and held items are off hands.
       names.add(name === 'Robe' ? 'Chest' : name === 'Held In Off-hand' ? 'Off Hand' : name)
     }
@@ -67,6 +86,16 @@ export function enchantSlots(enchant: Enchant): string[] {
   }
   if (subclasses && !(subclasses & ~SHIELD_SUBCLASSES)) return ['Shield']
   return ['Armor']
+}
+
+/** The skill its recipe needs (300 for an Enchanting 300 recipe); 0 for enchants nobody crafts. */
+export function enchantRank(enchant: Enchant): number {
+  return Math.max(0, ...enchant.sources.map((s) => s.skillRank ?? 0), enchant.requiredSkill?.rank ?? 0)
+}
+
+/** The order enchants list in when nothing else sorts them: highest recipe skill first, then by name. */
+export function byEnchantRank(a: Enchant, b: Enchant): number {
+  return enchantRank(b) - enchantRank(a) || a.name.localeCompare(b.name)
 }
 
 /**
@@ -111,13 +140,7 @@ export function appliedEnchants(
   return out
 }
 
-/** Enchants in a share link: `wrist~20010;back~13882`, by slot and spell ID. */
-export function serializeEnchants(enchants: Record<string, number>): string {
-  return Object.entries(enchants)
-    .map(([slot, id]) => `${slot}~${id}`)
-    .join(';')
-}
-
+/** Enchants in links from before 2026-12-04: `wrist~20010;back~13882`, by slot and spell ID. */
 export function parseEnchants(text: string | null, slots: Set<string>): Record<string, number> | undefined {
   if (!text) return undefined
   const out: Record<string, number> = {}
