@@ -4,6 +4,7 @@
  * mana, regeneration). CoAC's classes follow stock 3.3.5's formulas; a few have attack power of
  * their own, and the rest borrow those of the standard class they're built on (`fallback`).
  */
+import type { SourcedEffect } from './talents.ts'
 import type { ClassInfo, Item, PrimaryStats, RaceInfo, RaceTrait, Resistance, StatKey, StatSource, TalentEffect } from '../data/schema.ts'
 import { dps } from '../browser/query.ts'
 
@@ -276,12 +277,12 @@ export function statTotals(
   cls: ClassInfo | undefined,
   race: RaceInfo | undefined,
   gear: Item[],
-  talents: TalentEffect[] = [],
+  talents: SourcedEffect[] = [],
   level = 60,
   wielded: Wielded = {},
 ): StatTotals {
   const racials = raceTraits(cls, race).flatMap((t) => t.effects.map((e) => ({ e, source: `${t.name} (racial)` })))
-  const effects = [...talents.map((e) => ({ e, source: 'Talents' })), ...racials].filter(
+  const effects = [...talents.map((e) => ({ e, source: e.source ?? 'Talents' })), ...racials].filter(
     ({ e }) => !e.notCounted && e.target !== 'other',
   )
 

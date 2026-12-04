@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ClassInfo } from '../data/schema.ts'
 import { statTotals } from './build.ts'
-import { parseTalents, serializeTalents, talentEffects, talentWield } from './talents.ts'
+import { cleanTalents, conditionalBuffs, parseTalents, serializeTalents, talentEffects, talentWield, visibleTalents } from './talents.ts'
 
 const cls = {
   id: 12,
@@ -100,6 +100,49 @@ describe('a debuff on the target', () => {
     expect(serializeTalents({ 30: 1, '30d': 1 })).toBe('30-1_30d-1')
     expect(parseTalents('30-1_30d-1')).toEqual({ 30: 1, '30d': 1 })
     expect(parseTalents('30-1_30d-2_xd-1')).toEqual({ 30: 1 })
+  })
+})
+
+describe('a conditional buff', () => {
+  // Protective Roar: cast, +10% health while it's up. Flourishing Growth: a track's buff alone in its tier.
+  const buffing = {
+    ...cls,
+    talents: [
+      { id: 40, name: 'Protective Roar', ranks: [{ spell: 40, text: '', effects: [{ target: 'health', value: 10, percent: true, notCounted: 'active' }] }] },
+      { id: 41, name: 'Savagery', ranks: [{ spell: 41, text: '', effects: [{ target: 'critMelee', value: 1 }] }] },
+      { id: 42, name: 'Flourishing Growth', spec: 7, choiceGroup: 5, level: 10, ranks: [{ spell: 42, text: '', effects: [{ target: 'spirit', value: 20, notCounted: 'active' }] }] },
+      { id: 43, name: 'Battle Prowess', spec: 7, choiceGroup: 6, level: 20, ranks: [{ spell: 43, text: '', effects: [{ target: 'strength', value: 5 }] }] },
+      { id: 44, name: 'Horn of War', spec: 7, choiceGroup: 6, level: 20, ranks: [{ spell: 44, text: '', effects: [{ target: 'agility', value: 5, notCounted: 'active' }] }] },
+    ],
+  } as unknown as ClassInfo
+
+  it('counts only while switched on, under Conditional', () => {
+    // Off: passed on as not counted, like a form's bonus.
+    expect(talentEffects(buffing, 7, { 40: 1 })).toEqual([{ target: 'health', value: 10, percent: true, notCounted: 'active' }])
+    expect(talentEffects(buffing, 7, { 40: 1, '40b': 1 })).toEqual([{ target: 'health', value: 10, percent: true, source: 'Conditional' }])
+    // Switched on without the talent: nothing.
+    expect(talentEffects(buffing, 7, { '40b': 1 })).toEqual([])
+    expect(statTotals(buffing, undefined, [], talentEffects(buffing, 7, { 40: 1, '40b': 1 })).parts.health).toContainEqual(
+      expect.objectContaining({ label: 'Conditional' }),
+    )
+  })
+
+  it("lists a track's tier of buffs with the conditional buffs, and a mixed tier in the track", () => {
+    const { track, trackBuffs } = visibleTalents(buffing, 7)
+    expect(track.map((t) => t.options.map((o) => o.id))).toEqual([[43, 44]])
+    expect(trackBuffs.map((t) => t.id)).toEqual([42])
+    // Offered whether or not picked; a mixed tier's buff once it's picked.
+    expect(conditionalBuffs(buffing, 7, { 40: 1 }).map(([t]) => t.id)).toEqual([40, 42])
+    expect(conditionalBuffs(buffing, 7, { 44: 1 }).map(([t]) => t.id)).toEqual([44, 42])
+    expect(conditionalBuffs(buffing, 7, {}).map(([t]) => t.id)).toEqual([42])
+    // Switching a track's buff on picks it.
+    expect(talentEffects(buffing, 7, { 42: 1, '42b': 1 })).toEqual([{ target: 'spirit', value: 20, source: 'Conditional' }])
+  })
+
+  it('goes through a share link and storage', () => {
+    expect(serializeTalents({ 40: 1, '40b': 1 })).toBe('40-1_40b-1')
+    expect(parseTalents('40-1_40b-1')).toEqual({ 40: 1, '40b': 1 })
+    expect(cleanTalents({ 40: 1, '40b': 1, '40x': 1 })).toEqual({ 40: 1, '40b': 1 })
   })
 })
 

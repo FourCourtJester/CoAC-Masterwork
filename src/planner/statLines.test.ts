@@ -105,17 +105,19 @@ describe('rating details', () => {
   it('names where talent and racial bonuses come from, and racials waiting for a weapon', () => {
     const t = {
       ...totals({}),
-      bonus: { hitMelee: 3, expertise: 3 },
+      bonus: { hitMelee: 4, expertise: 3 },
       bonusParts: {
         hitMelee: [
           { label: 'Talents', value: 2 },
           { label: 'Heroic Presence (racial)', value: 1 },
+          { label: 'Conditional', value: 1 },
         ],
         expertise: [{ label: 'Mace Specialization (racial)', value: 3 }],
       },
       unheld: [{ label: 'Sword Specialization (racial)', target: 'expertise', value: 3, weapons: (1 << 7) | (1 << 8), slot: 'mainHand' }],
     } as unknown as StatTotals
     expect(line('hit').detail!(t, { ratings, caster: false })?.tip?.rows).toEqual([
+      { label: 'Conditional', value: '1.00%' },
       { label: 'Talents', value: '2.00%' },
       { label: 'Racials', value: '1.00%', note: 'Heroic Presence' },
     ])

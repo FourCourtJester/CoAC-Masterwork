@@ -128,17 +128,17 @@ In order:
    of Ursoc: column 2, row 9). Checked in game for Grovekeeper's class and spec trees
    (2026-12-04); if another class looks off, `npm run data:probe-layout -- --class <id>` lists
    each tab in that order (`data/talent-layout-probe.txt`). The full trees need the same layout.
-3. Conditional buffs: abilities and talents that give stats for a while (a cooldown, a proc, a
-   form) get toggles in a "Conditional" section of the Talents view, off by default, counted
-   while on. Today a buff you cast is listed but not counted ("a buff you cast, not always on"),
-   and one that only adds health or armor isn't listed at all. Candidates, from Grovekeeper
-   (Primalist): Flourishing Growth, Primal Awakening, Golem Form (armor), the Ancients, and
-   Protective Roar and Rock Barrier (temporary health and armor) if players want them. Class
-   feedback from players will add more. When the section exists, move such buffs out of the
-   support track: Flourishing Growth and Primal Awakening sit in Grovekeeper's track today as
-   pick-one options, but they're temporary, so they belong under Conditional. Debuffs on the enemy that help the character (more
-   hit or crit against it, like Earthmother's Precision) already have their own toggle, on by
-   default: the planner assumes they're kept up.
+3. ~~Conditional buffs~~ (done 2026-12-04): every buff the character casts from its own talents
+   (Flourishing Growth, Primal Awakening, the Ancients, Golem Form, Protective Roar, Rock Barrier)
+   is listed under "Conditional buffs" in the Talents view, off by default. Switched on, it counts
+   in Stats under its own "Conditional" row in the tooltips; item scores leave it out. Choice key
+   `<id>b` (in links as `1003b-1`). A track tier holding only buffs leaves the track for that list
+   (switching one on picks it); a mixed tier (Ranger's Horn of War beside Battle Prowess) stays
+   in the track and its buff shows under Conditional once picked. Extraction keeps cast health
+   and armor buffs and drops what a cast spell does that isn't a buff: penalties it puts on
+   enemies (Witchblight's -100% hit) and guaranteed crits, parries or blocks for the next few
+   attacks (Annihilation, Counter Stance). Group and world buffs are out of scope. Debuffs on the
+   enemy that help the character (Earthmother's Precision) keep their own toggle, on by default.
 4. ~~Short share links~~ (done 2026-12-04): `n=name&c=..&r=..&s=..&g=item-roll+enchant.…&w=str2_hit1.5&t=1001-2`,
    gear in `GEAR_SLOTS` order (frozen: links depend on it), rolls by the game's ID, weights by the
    short codes in `WEIGHT_CODES` (also frozen). About 250 characters for a full character, down
@@ -226,8 +226,8 @@ Preset stat weights per spec are out of scope: weights are the player's own.
   defense...) list Talents, Racials (named in the note), any other source, and Gear (its rating in
   the note), via `bonusRows` and `gearRow` in `statLines.ts`; racials waiting for a weapon are
   dimmed rows. Totals worked out from parts (attributes, attack power, health, armor, avoidance,
-  mana regen) list their parts as they're worked out. Conditional buffs get a row above Talents
-  once that section exists. Waiting on the user's review pass.
+  mana regen) list their parts as they're worked out. Conditional buffs switched on get a row
+  above Talents. Waiting on the user's review pass.
 
 ## Parked
 

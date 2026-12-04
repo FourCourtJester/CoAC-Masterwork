@@ -37,7 +37,7 @@ import { deletePickerFilters } from './pickerFilters.ts'
 import { PanelVideo } from './PanelVideo.tsx'
 import { type StatView, StatSummary } from './StatSummary.tsx'
 import { SideBoxes } from './SideBoxes.tsx'
-import { talentEffects, talentWield, visibleTalents } from './talents.ts'
+import { conditionalBuffs, talentEffects, talentWield, visibleTalents } from './talents.ts'
 import { itemRolls, rollIds, withRoll } from './rolls.ts'
 import { appliedEnchants, enchantFits, enchantItem, enchantShort } from './enchants.ts'
 import { EnchantPicker } from './EnchantPicker.tsx'
@@ -348,6 +348,7 @@ export function Planner() {
                   }}
                   talents={{
                     ...visibleTalents(cls, active.specId),
+                    conditional: conditionalBuffs(cls, active.specId, active.talents),
                     racials: raceTraits(cls, race),
                     ...(spec && { specName: spec.name }),
                     ...(race && { raceName: race.name }),

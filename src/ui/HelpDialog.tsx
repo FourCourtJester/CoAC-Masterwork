@@ -78,7 +78,8 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
           </li>
           <li>
             <strong>Talents</strong> lists your class&rsquo;s talents that affect stats. Tick the ones you have and pick their rank;
-            supports pick one buff per tier of their track. Buffs you cast, and bonuses that need a form or a weapon type, are
+            supports pick one buff per tier of their track. Buffs you cast are listed under Conditional buffs, off until you
+            switch them on; Stats then counts them (item scores don&rsquo;t). Bonuses that need a form or a weapon type are
             listed but not counted.
           </li>
         </ul>

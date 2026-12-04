@@ -12,6 +12,17 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-04',
+    headline: 'Conditional buffs',
+    changes: [
+      'Buffs your character casts from its talents, like Flourishing Growth, Primal Awakening, the Ancients or a Barbarian’s War Cry, are listed under Conditional buffs in the Talents view. Switch one on and Stats counts it, with its own Conditional line in the stat tooltips. They’re off by default, and item scores leave them out.',
+      'Buffs that only add health or armor are in too: Golem Form, Protective Roar, Rock Barrier and the like.',
+      'A support track’s tier made only of buffs moved to Conditional buffs: switching one on picks it.',
+      'Spells that weaken enemies (Witchblight) or guarantee your next few crits, parries or blocks (Annihilation, Counter Stance) aren’t shown as buffs any more.',
+      'Share links carry which buffs are on.',
+    ],
+  },
+  {
+    date: '2026-12-04',
     headline: 'Now the Masterwork Gear Planner',
     changes: [
       'The planner has its name: Masterwork. The site moved to fourcourtjester.github.io/CoAC-Masterwork; your saved characters came with it, but update any bookmark or link to the old address, which no longer opens.',

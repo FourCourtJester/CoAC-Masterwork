@@ -27,6 +27,8 @@ interface Props {
     classTree: TalentInfo[]
     specTree: TalentInfo[]
     track: TrackTier[]
+    trackBuffs: TalentInfo[]
+    conditional: [TalentInfo, number][]
     racials: RaceTrait[]
     className?: string
     specName?: string

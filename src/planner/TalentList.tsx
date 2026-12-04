@@ -1,13 +1,13 @@
 import type { RaceTrait, TalentEffect, TalentInfo } from '../data/schema.ts'
 import { GameText } from '../items/GameText.tsx'
 import { ItemIcon } from '../items/ItemIcon.tsx'
-import { debuffKey, hasDebuff, type TalentChoices, type TrackTier } from './talents.ts'
+import { buffKey, debuffKey, hasDebuff, type TalentChoices, type TrackTier } from './talents.ts'
 
 const NOT_COUNTED: Record<NonNullable<TalentEffect['notCounted']>, string> = {
   form: 'only in a form',
   weapon: 'only with some weapons',
   school: 'only for one school of magic',
-  active: 'a buff you cast, not always on',
+  active: 'a buff you cast: switch it on under Conditional buffs',
   healing: 'only for healing',
   unmodelled: "a bonus the planner doesn't work out",
 }
@@ -17,6 +17,10 @@ interface Props {
   specTree: TalentInfo[]
   /** Free choices (a support's buffs), one option per tier. */
   track: TrackTier[]
+  /** The track's options that are buffs alone in their tier: switched on with the conditional buffs. */
+  trackBuffs: TalentInfo[]
+  /** The buffs the character casts, with the rank of each: off until switched on. */
+  conditional: [TalentInfo, number][]
   /** The race's passives that change stats, for the class: always on. */
   racials: RaceTrait[]
   /** The character's class, for the track's title. */
@@ -34,7 +38,7 @@ interface Props {
  * character has, and pick the rank of those with several. Spec passives granted without points
  * are always on. The Stats view counts what's ticked.
  */
-export function TalentList({ classTree, specTree, track, racials, className, specName, raceName, available, choices, onChoices }: Props) {
+export function TalentList({ classTree, specTree, track, trackBuffs, conditional, racials, className, specName, raceName, available, choices, onChoices }: Props) {
   if (!available) {
     return (
       <p className="talent-empty">
@@ -53,6 +57,22 @@ export function TalentList({ classTree, specTree, track, racials, className, spe
       if (rank > 0 && !choices[id]) next[debuffKey(id)] = 1
       if (rank === 0) delete next[debuffKey(id)]
     }
+    // A buff goes with its talent.
+    if (rank === 0) delete next[buffKey(id)]
+    onChoices(next)
+  }
+  const setBuff = (talent: TalentInfo, up: boolean) => {
+    const next = { ...choices }
+    // A track's buff is picked with it, and drops the other options of its tier.
+    if (trackBuffs.some((t) => t.id === talent.id)) {
+      for (const o of trackBuffs.filter((t) => t.choiceGroup === talent.choiceGroup)) {
+        delete next[o.id]
+        delete next[buffKey(o.id)]
+      }
+      if (up) next[talent.id] = 1
+    }
+    if (up) next[buffKey(talent.id)] = 1
+    else delete next[buffKey(talent.id)]
     onChoices(next)
   }
   const setDebuff = (id: number, up: boolean) => {
@@ -81,6 +101,7 @@ export function TalentList({ classTree, specTree, track, racials, className, spe
             for (const o of tier.options) {
               delete next[o.id]
               delete next[debuffKey(o.id)]
+              delete next[buffKey(o.id)]
             }
             if (!wasPicked) {
               next[id] = 1
@@ -91,6 +112,7 @@ export function TalentList({ classTree, specTree, track, racials, className, spe
           onDebuff={setDebuff}
         />
       )}
+      {conditional.length > 0 && <ConditionalBuffs buffs={conditional} choices={choices} onBuff={setBuff} />}
       {racials.length > 0 && (
         <TalentTree
           title={raceName ? `${raceName} racials` : 'Racials'}
@@ -291,6 +313,58 @@ function TalentRow({
         {on && hasDebuff(talent) && <DebuffToggle talent={talent} up={debuffUp} onChange={onDebuff} />}
       </div>
     </li>
+  )
+}
+
+/**
+ * The buffs the character casts (Protective Roar, Golem Form): each off until switched on, then
+ * counted in the Stats view under Conditional. Item scores leave them out.
+ */
+function ConditionalBuffs({
+  buffs,
+  choices,
+  onBuff,
+}: {
+  buffs: [TalentInfo, number][]
+  choices: TalentChoices
+  onBuff: (talent: TalentInfo, up: boolean) => void
+}) {
+  return (
+    <section className="talent-tree talent-wide">
+      <h3>
+        Conditional buffs <span className="talent-track-hint">switch on what&apos;s up; counted in Stats, not in item scores</span>
+      </h3>
+      <ul>
+        {buffs.map(([t, rank]) => {
+          const up = !!choices[buffKey(t.id)]
+          const shown = t.ranks[rank - 1]!
+          const reasons = [
+            ...new Set(shown.effects.flatMap((e) => (e.notCounted && e.notCounted !== 'active' ? [NOT_COUNTED[e.notCounted]] : []))),
+          ]
+          const id = `talent-${t.id}-buff`
+          return (
+            <li key={t.id} className={`talent${up ? ' on' : ''}`}>
+              <input id={id} type="checkbox" checked={up} onChange={(e) => onBuff(t, e.target.checked)} />
+              <label htmlFor={id} className="talent-icon">
+                <ItemIcon icon={t.icon} size="small" />
+              </label>
+              <div className="talent-body">
+                <div className="talent-head">
+                  <label htmlFor={id} className="talent-name">
+                    {t.name}
+                  </label>
+                  {t.ranks.length > 1 && <span className="talent-tag">Rank {rank}</span>}
+                </div>
+                <p className="talent-text">
+                  <GameText text={shown.text} />
+                </p>
+                {reasons.length > 0 && <p className="talent-note">Not counted: {reasons.join(', ')}</p>}
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
   )
 }
 

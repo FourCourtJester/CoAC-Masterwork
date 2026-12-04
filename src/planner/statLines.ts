@@ -6,6 +6,7 @@
 import { type CritCurve, type Item, RESISTANCES, type RatingKind, type Resistance, type StatKey } from '../data/schema.ts'
 import { dps } from '../browser/query.ts'
 import { WEAPON_SUBCLASSES } from '../data/labels.ts'
+import { CONDITIONAL } from './talents.ts'
 import { type BonusKey, joinList, type Part, type PartKey, type StatTotals } from './totals.ts'
 import { type RichTip, richTipText } from '../ui/richTip.ts'
 
@@ -98,7 +99,7 @@ const RACIAL = ' (racial)'
 /** "2% from talents and 1% from the Heroic Presence racial". */
 function fromSources(parts: Part[] | undefined, format: (n: number) => string): string {
   const name = (label: string) =>
-    label === 'Talents' ? 'talents' : label.endsWith(' (racial)') ? `the ${label.slice(0, -' (racial)'.length)} racial` : label
+    label === 'Talents' ? 'talents' : label === CONDITIONAL ? 'conditional buffs' : label.endsWith(' (racial)') ? `the ${label.slice(0, -' (racial)'.length)} racial` : label
   return joinList((parts ?? []).map((p) => `${format(p.value)} from ${name(p.label)}`))
 }
 
@@ -124,16 +125,18 @@ const tipRow = (label: string, value: number, format: Format, note?: string): Ti
 })
 
 /**
- * A bonus's sources as rows: Talents, then Racials (named in the note), then anything else under
- * its own name. Conditional buffs get a row of their own above Talents once the planner has them.
+ * A bonus's sources as rows: Conditional buffs switched on, Talents, then Racials (named in the
+ * note), then anything else under its own name.
  */
 function bonusRows(parts: Part[] | undefined, format: Format): TipRow[] {
   const list = parts ?? []
   const racials = list.filter((p) => p.label.endsWith(RACIAL))
+  const own = new Set(['Talents', CONDITIONAL])
   return [
+    tipRow(CONDITIONAL, sum(list.filter((p) => p.label === CONDITIONAL)), format),
     tipRow('Talents', sum(list.filter((p) => p.label === 'Talents')), format),
     tipRow('Racials', sum(racials), format, racials.map((p) => p.label.slice(0, -RACIAL.length)).join(', ')),
-    ...list.filter((p) => p.label !== 'Talents' && !p.label.endsWith(RACIAL)).map((p) => tipRow(p.label, p.value, format)),
+    ...list.filter((p) => !own.has(p.label) && !p.label.endsWith(RACIAL)).map((p) => tipRow(p.label, p.value, format)),
   ]
 }
 
