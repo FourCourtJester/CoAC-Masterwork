@@ -1,11 +1,11 @@
-# Helping check a class in the CoAC Gear Planner
+# Helping check a class in the Masterwork Gear Planner
 
 Thanks for helping! The planner reads every class's talents straight from the game client and
 works out which ones change your stats. That gets most of them right, but someone who plays the
 class knows things the game files don't say. This guide covers what to look at and how to send
 what you find.
 
-Planner: <https://fourcourtjester.github.io/CoAC-BiS/>
+Planner: <https://fourcourtjester.github.io/CoAC-Masterwork/>
 
 ## Before you start
 

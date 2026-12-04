@@ -1,4 +1,4 @@
-# CoAC Gear Planner
+# Masterwork Gear Planner
 
 A gear planner for Conquest of AzerothCore characters. Work in progress; see [PLAN.md](PLAN.md).
 
@@ -6,7 +6,7 @@ The planner is the home page: choose a class (CoAC's custom classes included) an
 slots, and see the stats. A build lives in the page's link, so sharing the link shares the build, and
 the last build is kept in the browser. The item browser is at `#/items`.
 
-Live at [fourcourtjester.github.io/CoAC-BiS](https://fourcourtjester.github.io/CoAC-BiS/). A fan
+Live at [fourcourtjester.github.io/CoAC-Masterwork](https://fourcourtjester.github.io/CoAC-Masterwork/). A fan
 project for [Conquest of AzerothCore](https://coa-core.cc/), not made or endorsed by Blizzard.
 
 If it's useful to you, you can support it through

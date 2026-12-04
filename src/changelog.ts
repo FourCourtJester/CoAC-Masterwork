@@ -12,6 +12,15 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-04',
+    headline: 'Now the Masterwork Gear Planner',
+    changes: [
+      'The planner has its name: Masterwork. The site moved to fourcourtjester.github.io/CoAC-Masterwork; your saved characters came with it, but update any bookmark or link to the old address, which no longer opens.',
+      'The help (?) opens with what Masterwork is and how it relates to Conquest of AzerothCore: a fan-made planner for CoAC’s classes, items and phases, built from the server’s own data.',
+      'Hourglass is in the top bar, marked Soon: the CoA Hourglass Raid Sim is on its way.',
+    ],
+  },
+  {
+    date: '2026-12-04',
     headline: 'Shorter share links, item filters and more enchants',
     changes: [
       'Share links are about half as long: the gear goes in one list in character-sheet order, each item with its roll and enchant, and stat weights use short names (“str2_hit1.5”). They carry the character’s name too, so saving a shared character starts with it filled in. Links shared before still open.',

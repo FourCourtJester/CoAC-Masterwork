@@ -1,4 +1,4 @@
-# CoAC Gear Planner
+# Masterwork Gear Planner
 
 A static gear planner for Conquest of AzerothCore, published to GitHub Pages from `main`. See
 `PLAN.md` for the project and `docs/updating-data.md` for the data pipeline.

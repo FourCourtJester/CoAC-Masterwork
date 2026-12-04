@@ -29,5 +29,8 @@ export const SUPPORT_LINKS = {
   kofi: 'https://ko-fi.com/fourcourtjester',
 } as const
 
+/** The planner's repository on GitHub. */
+export const REPO_URL = 'https://github.com/FourCourtJester/CoAC-Masterwork'
+
 /** Where to report a problem. */
-export const ISSUES_URL = 'https://github.com/FourCourtJester/CoAC-BiS/issues'
+export const ISSUES_URL = `${REPO_URL}/issues`

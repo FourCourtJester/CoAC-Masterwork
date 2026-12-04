@@ -1,4 +1,4 @@
-# CoAC Gear Planner: Project Plan
+# Masterwork Gear Planner: Project Plan
 
 A static single-page app for Conquest of AzerothCore (CoAC) characters: class and race selection, talents, gear slots, an item browser, an enchant browser, stat weights, and a stat summary. Based on the feature set of the BisBeard mirror (bisbeard-coa.pages.dev), rebuilt from data we extract ourselves.
 
@@ -179,16 +179,14 @@ Preset stat weights per spec are out of scope: weights are the player's own.
   server, CoAC's "Recipe: Enchant Weapon - …" items (Brutal Crusader and the like), the Held In
   Off-hand enchants and Enchant Bracer - Minor Health. Formulas teach through a learning spell
   (Spell.dbc effect 36), which `collectSources` follows.
-- Before launch: rename the repository to its final name, "Masterwork" (the site becomes the
-  Masterwork Gear Planner, after the item rank; a sim, here or in its own repository, is to be
-  Hourglass). Things that name it today: the GitHub
-  link in `src/App.tsx`, `ISSUES_URL` in `src/data/links.ts`, and the live link in `README.md`.
-  `package.json` and the Docker MySQL container (`docker-compose.yml`, `scripts/update.ts`) only
-  say `coa-bis` and can stay. GitHub redirects the repository and git remotes, but the Pages site
-  moves to the new path with no redirect, so links to the old site stop working; do it before
-  sharing the site. Saved characters live in the browser per site address
-  (`fourcourtjester.github.io`), so they survive the move. Leave the cache's IndexedDB name
-  (`coa-bis`) alone.
+- Renamed (2026-12-04): the repository is `CoAC-Masterwork` and the site the Masterwork Gear
+  Planner, after the item rank. The repository's address is `REPO_URL` in `src/data/links.ts`.
+  `package.json` and the Docker MySQL container (`docker-compose.yml`, `scripts/update.ts`) still
+  say `coa-bis` and can stay; leave the cache's IndexedDB name (`coa-bis`) alone too. The Pages
+  site moved with no redirect from `/CoAC-BiS/`. Saved characters live in the browser per site
+  address (`fourcourtjester.github.io`), so they survived the move.
+- Hourglass, the CoA Hourglass Raid Sim, here or in its own repository: the top bar has a
+  disabled "Hourglass · Soon" entry for it (`src/App.tsx`); make it a link when the sim exists.
 - Consumables: a fourth center panel beside Stats, Stat weights and Talents (`StatSummary`'s
   views) to pick the character's consumables (flask or elixirs, food, weapon oil or stone,
   scrolls, and the like). They count in the stats and stat tooltips like enchants, are saved with
