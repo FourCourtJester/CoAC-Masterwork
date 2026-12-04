@@ -34,6 +34,12 @@ const shield = enchant(4, { subclassMask: 1 << 6, stats: { stamina: 7 } })
 const twoHand = enchant(5, { itemClass: 2, subclassMask: 0x562, stats: { agility: 25 } })
 const weapon = enchant(6, { itemClass: 2, subclassMask: 0x2e5f3, stats: { strength: 15 } })
 const scope = enchant(7, { itemClass: 2, subclassMask: 0x4000c, partial: true })
+// CoAC's High-Risk crafts: a belt buckle, a relic polish, a scope for any ranged weapon and a cloak
+// lining whose mask also names the ranged and relic slots.
+const buckle = enchant(8, { subclassMask: 30, inventoryTypeMask: 64, stats: { stamina: 6 } })
+const polish = enchant(9, { subclassMask: 1920, inventoryTypeMask: 335544320, stats: { spellPower: 8 } })
+const rangedScope = enchant(17, { itemClass: 2, subclassMask: 851980, inventoryTypeMask: 100696064 })
+const lining = enchant(18, { subclassMask: 3, inventoryTypeMask: 335609856, stats: { strength: 5 } })
 
 const wrist = item(10, 4, 4, 9)
 const robe = item(11, 4, 1, 20)
@@ -57,6 +63,12 @@ describe('enchantFits', () => {
     expect(enchantFits(weapon, dagger)).toBe(true)
     expect(enchantFits(scope, bow)).toBe(true)
     expect(enchantFits(scope, greatsword)).toBe(false)
+    expect(enchantFits(buckle, item(19, 4, 4, 6))).toBe(true) // plate belt
+    expect(enchantFits(buckle, wrist)).toBe(false)
+    expect(enchantFits(polish, item(20, 4, 7, 28))).toBe(true) // libram
+    expect(enchantFits(rangedScope, item(21, 2, 19, 26))).toBe(true) // wand
+    expect(enchantFits(lining, item(22, 4, 1, 16))).toBe(true) // cloak
+    expect(enchantFits(lining, item(23, 4, 8, 28))).toBe(false) // idol
   })
 })
 
@@ -69,6 +81,10 @@ describe('enchantSlots', () => {
     expect(enchantSlots(twoHand)).toEqual(['Two-Hand'])
     expect(enchantSlots(weapon)).toEqual(['Weapon'])
     expect(enchantSlots(scope)).toEqual(['Ranged'])
+    expect(enchantSlots(buckle)).toEqual(['Waist'])
+    expect(enchantSlots(polish)).toEqual(['Relic'])
+    expect(enchantSlots(rangedScope)).toEqual(['Ranged'])
+    expect(enchantSlots(lining)).toEqual(['Back'])
   })
 })
 

@@ -34,9 +34,14 @@ export function enchantShort(enchant: Enchant): string {
 
 /** Two-handed weapon subclasses: axes, maces and swords, polearms, staves and spears. */
 const TWO_HAND_SUBCLASSES = (1 << 1) | (1 << 5) | (1 << 6) | (1 << 8) | (1 << 10) | (1 << 17)
-/** Bows, guns and crossbows. */
-const RANGED_SUBCLASSES = (1 << 2) | (1 << 3) | (1 << 18)
+/** Bows, guns, thrown weapons, crossbows and wands. */
+const RANGED_SUBCLASSES = (1 << 2) | (1 << 3) | (1 << 16) | (1 << 18) | (1 << 19)
 const SHIELD_SUBCLASSES = (1 << 5) | (1 << 6)
+/** Librams, idols, totems and sigils. */
+const RELIC_SUBCLASSES = (1 << 7) | (1 << 8) | (1 << 9) | (1 << 10)
+/** Inventory types only weapons have (bows, thrown, guns and wands): armor masks that name them mean nothing. */
+const RANGED_INVENTORY_TYPES = new Set([15, 25, 26])
+const INVENTORY_TYPE_RELIC = 28
 
 /** The slots enchants go on, in the character sheet's order, for the item browser's filter. */
 export const ENCHANT_SLOTS = [
@@ -55,6 +60,7 @@ export const ENCHANT_SLOTS = [
   'Shield',
   'Off Hand',
   'Ranged',
+  'Relic',
   'Armor',
 ] as const
 
@@ -70,6 +76,9 @@ export function enchantSlots(enchant: Enchant): string[] {
     const names = new Set<string>()
     for (const [type, name] of Object.entries(INVENTORY_TYPES)) {
       if (!(enchant.inventoryTypeMask & (1 << Number(type)))) continue
+      // Cloak linings name the ranged and relic slots too, but only fit cloth: go by what fits.
+      if (RANGED_INVENTORY_TYPES.has(Number(type))) continue
+      if (Number(type) === INVENTORY_TYPE_RELIC && subclasses && !(subclasses & RELIC_SUBCLASSES)) continue
       // A robe is a chest; shields and held items are off hands.
       names.add(name === 'Robe' ? 'Chest' : name === 'Held In Off-hand' ? 'Off Hand' : name)
     }
