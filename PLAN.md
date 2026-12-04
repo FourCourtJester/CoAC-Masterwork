@@ -256,6 +256,23 @@ To list them again after a server update: lift the cap for every vendor for one 
 `uncappedVendor` in `scripts/extract/main.ts` return true for any vendor), extract to a scratch
 folder, and compare its items with a normal run.
 
+### Enchants one point short of their name
+
+Level-scaled enchants work their value out like the server's `SpellInfo::CalcValue`: levels past the
+spell's level times its points per level, truncated. The points per level are 32-bit floats, so
+"+9 Spirit" (0.1333 a level from 30 to 60) comes to 3.999 and truncates to 3: the server's formula
+gives 8 Spirit, not 9. For now `ClientData.spellEffects` counts a value within 0.005 of a whole
+number as that number, so the planner shows what the name says. 11 enchantments are affected:
+Enchant Bracer - Superior Spirit, Strength and Stamina (1884-1886), Enchant 2H Weapon - Major Spirit
+and Major Intellect (1903, 1904), Enchant Cloak - Superior Defense (1889), Enchant Chest - Major
+Mana (1893) and Greater Health (850), the Heavy and Thick armor kits (17, 18), and the Yeti
+Gambeson's +10 Haste Rating (931).
+
+To settle it: check one in game (Enchant Bracer - Superior Spirit on a level 60 character: 8 or 9?).
+If it's 8, drop the snapping (`FLOAT_SLACK`) so the planner matches; if 9, the server rounds and
+we keep it. Not affected: enchants that scale up to 70 (+5 Health and Mana every 5 sec is 4 of each
+at 60, +7 mana is 6), which are lower at 60 by design.
+
 ### Settled
 
 - The reputation quartermasters sell their item level 67 and 71 gear in phase 1 (Meilosh checked in

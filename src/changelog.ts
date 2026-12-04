@@ -18,6 +18,8 @@ export const CHANGELOG: ChangelogEntry[] = [
       'The help (?) opens with what Masterwork is and how it relates to Conquest of AzerothCore: a fan-made planner for CoAC’s classes, items and phases, built from the server’s own data.',
       'Hourglass is in the top bar, marked Soon: the CoA Hourglass Raid Sim is on its way.',
       'Item and enchant tooltips no longer stay on screen after you pick something and its list closes. A click, a key or a scroll puts them away.',
+      'Some enchants showed one point less than their name: Superior Spirit, Strength and Stamina on bracers (+9), Major Spirit and Major Intellect on two-handers, Superior Defense on cloaks, Major Mana and Greater Health on chests, and the Heavy and Thick armor kits. They now give what the name says.',
+      'Recipes made from Outland and Northrend materials, such as Knothide Armor Kit and Enchant Gloves - Superior Agility, are gone: Lhara at the Darkmoon Faire seemed to sell Knothide Leather, Motes and other materials she doesn’t sell on CoAC.',
     ],
   },
   {
