@@ -3,6 +3,7 @@
  * each tree has its points (the class tree's, and the active spec's), a talent unlocks once enough
  * points are spent in its tree on talents that unlock sooner, and needs what it `requires` learned
  * first. The spec's signature talent comes with the spec at rank 1, out of the class tree's points.
+ * Two talents the game draws in one spot are a choice: a character learns one of them, not both.
  */
 import type { ClassInfo, TalentInfo } from '../data/schema.ts'
 import type { TalentChoices } from './talents.ts'
@@ -29,6 +30,27 @@ export function trees(cls: ClassInfo | undefined, specId: number | undefined): {
     classTree: all.filter((t) => t.spec === undefined && !t.choiceGroup),
     specTree: specId === undefined ? [] : all.filter((t) => t.spec === specId && !t.choiceGroup),
   }
+}
+
+/**
+ * The talents a tree draws two to a spot, each paired with the other: the player learns one of a
+ * pair, as the game's talent window lets them.
+ */
+export function choicePairs(tree: TalentInfo[]): Map<number, TalentInfo> {
+  const spots = new Map<string, TalentInfo[]>()
+  for (const t of tree) {
+    if (!isBought(t) || t.row === undefined || t.column === undefined) continue
+    const key = `${t.row},${t.column}`
+    spots.set(key, [...(spots.get(key) ?? []), t])
+  }
+  const pairs = new Map<number, TalentInfo>()
+  for (const spot of spots.values()) {
+    if (spot.length !== 2) continue
+    const [a, b] = spot as [TalentInfo, TalentInfo]
+    pairs.set(a.id, b)
+    pairs.set(b.id, a)
+  }
+  return pairs
 }
 
 /**
@@ -79,12 +101,14 @@ export type TalentBlock =
   | { kind: 'granted' }
   | { kind: 'signature' }
   | { kind: 'needed'; names: string[] }
+  | { kind: 'chosen'; name: string }
 
 /** A rule a saved build breaks: too many points in a tree, or a talent locked or missing what it needs. */
 export type TalentProblem =
   | { kind: 'points'; tree: 'class' | 'spec'; spent: number; points: number }
   | { kind: 'unlock'; talent: TalentInfo; missing: number }
   | { kind: 'requires'; talent: TalentInfo; names: string[] }
+  | { kind: 'choice'; talent: TalentInfo; other: TalentInfo }
 
 /** The talent trees of a class and spec, with the character's ranks and the rules on changing them. */
 export class TalentTree {
@@ -93,6 +117,7 @@ export class TalentTree {
   readonly points: { class: number; spec: number }
   readonly ranks: Map<number, number>
   private readonly byId: Map<number, TalentInfo>
+  private readonly pairs: Map<number, TalentInfo>
 
   constructor(
     private readonly cls: ClassInfo | undefined,
@@ -103,6 +128,12 @@ export class TalentTree {
     this.points = talentPoints(cls)
     this.ranks = learnedRanks(cls, specId, choices)
     this.byId = new Map([...this.classTree, ...this.specTree].map((t) => [t.id, t]))
+    this.pairs = new Map([...choicePairs(this.classTree), ...choicePairs(this.specTree)])
+  }
+
+  /** The talent drawn in the same spot, learned instead of this one; undefined when it has none. */
+  partner(t: TalentInfo): TalentInfo | undefined {
+    return this.pairs.get(t.id)
   }
 
   /** The rank the character has of a talent; 0 when it hasn't it. */
@@ -137,6 +168,8 @@ export class TalentTree {
     if (!isBought(t)) return { kind: 'granted' }
     const rank = this.rank(t)
     if (rank >= t.ranks.length) return { kind: 'max' }
+    const other = this.partner(t)
+    if (other && this.rank(other) > 0) return { kind: 'chosen', name: other.name }
     const names = this.missingRequired(t)
     if (names.length) return { kind: 'requires', names }
     const missing = this.missingToUnlock(t)
@@ -156,10 +189,29 @@ export class TalentTree {
     const rank = this.rank(t)
     if (rank <= 0) return { kind: 'max' }
     if (rank === 1 && isSignature(t, this.specId)) return { kind: 'signature' }
-    const after = learnedRanks(this.cls, this.specId, { ...this.choices, [t.id]: rank - 1 })
+    const names = this.breaks({ ...this.choices, [t.id]: rank - 1 })
+    return names.length ? { kind: 'needed', names } : undefined
+  }
+
+  /**
+   * Why the talent can't be chosen over the other of its pair, or undefined when it can: the other
+   * is given back and this one learned, so nothing may need the other that this one doesn't give.
+   */
+  chooseBlock(t: TalentInfo): TalentBlock | undefined {
+    const other = this.partner(t)
+    if (!other || !this.rank(other)) return this.addBlock(t)
+    if (this.rank(t)) return { kind: 'max' }
+    const block = new TalentTree(this.cls, this.specId, this.withRank(other, 0)).addBlock(t)
+    if (block) return block
+    const names = this.breaks(this.choose(t))
+    return names.length ? { kind: 'needed', names } : undefined
+  }
+
+  /** The talents that would break a rule with these choices and don't now. */
+  private breaks(choices: TalentChoices): string[] {
     const before = new Set(this.problems().map(problemKey))
-    const names = this.problems(after).flatMap((p) => (p.kind !== 'points' && !before.has(problemKey(p)) ? [p.talent.name] : []))
-    return names.length ? { kind: 'needed', names: [...new Set(names)] } : undefined
+    const after = this.problems(learnedRanks(this.cls, this.specId, choices))
+    return [...new Set(after.flatMap((p) => (p.kind !== 'points' && !before.has(problemKey(p)) ? [p.talent.name] : [])))]
   }
 
   /** The rules the build breaks (a saved build, or one made with older data). */
@@ -176,6 +228,8 @@ export class TalentTree {
       if (names.length) out.push({ kind: 'requires', talent: t, names })
       const missing = this.missingToUnlock(t, ranks)
       if (missing) out.push({ kind: 'unlock', talent: t, missing })
+      const other = this.partner(t)
+      if (other && ranks.has(other.id) && t.id < other.id) out.push({ kind: 'choice', talent: t, other })
     }
     return out
   }
@@ -185,6 +239,14 @@ export class TalentTree {
     const next = { ...this.choices }
     if (rank > 0) next[t.id] = rank
     else delete next[t.id]
+    return next
+  }
+
+  /** The choices with the talent learned in place of the other of its pair. */
+  choose(t: TalentInfo): TalentChoices {
+    const next: TalentChoices = { ...this.choices, [t.id]: Math.max(this.rank(t), 1) }
+    const other = this.partner(t)
+    if (other) delete next[other.id]
     return next
   }
 
@@ -198,16 +260,19 @@ export class TalentTree {
 
 const problemKey = (p: TalentProblem): string => (p.kind === 'points' ? `points:${p.tree}` : `${p.kind}:${p.talent.id}`)
 
-/** A talent's cell in its tree's grid. */
+/** A talent's cell in its tree's grid; a choice's cell holds both of its pair. */
 export interface TreeCell {
   talent: TalentInfo
+  /** The other talent of a choice, drawn in the same spot. */
+  choice?: TalentInfo
   row: number
   column: number
 }
 
 /**
  * Where each talent of a tree goes in its grid, from 0 at the top left: where the game places it
- * (two in one place side by side), or, in data without places, four to a row in order.
+ * (a choice's pair in one cell, any other two in one place side by side), or, in data without
+ * places, four to a row in order.
  */
 export function gridLayout(tree: TalentInfo[]): { cells: TreeCell[]; rows: number; columns: number } {
   const placed = tree.every((t) => t.row !== undefined && t.column !== undefined)
@@ -218,7 +283,13 @@ export function gridLayout(tree: TalentInfo[]): { cells: TreeCell[]; rows: numbe
     const top = Math.min(...tree.map((t) => t.row!))
     const left = Math.min(...tree.map((t) => t.column!))
     const taken = new Set<string>()
+    const pairs = choicePairs(tree)
     for (const talent of tree) {
+      const first = cells.find((c) => c.talent.id === pairs.get(talent.id)?.id)
+      if (first) {
+        first.choice = talent
+        continue
+      }
       const row = talent.row! - top
       let column = talent.column! - left
       while (taken.has(`${row},${column}`)) column++

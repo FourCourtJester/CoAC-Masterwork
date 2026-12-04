@@ -1666,6 +1666,128 @@ button.enchant-row:hover {
   color: var(--accent);
 }
 
+/* A choice of two talents in one spot: rounder, both icons halved until one is chosen. */
+.talent-node.choice {
+  border-radius: 50%;
+}
+
+.talent-node.choice .item-icon {
+  border-radius: 50%;
+}
+
+.talent-node.choice.picking {
+  box-shadow: 0 0 0 2px var(--focus);
+}
+
+.talent-split {
+  position: relative;
+  display: block;
+  width: 34px;
+  height: 34px;
+  overflow: hidden;
+  border-radius: 50%;
+}
+
+.talent-half {
+  position: absolute;
+  inset: 0;
+}
+
+.talent-half:first-child {
+  clip-path: inset(0 50% 0 0);
+}
+
+.talent-half:last-child {
+  clip-path: inset(0 0 0 50%);
+}
+
+/* The line between the halves. */
+.talent-split::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(50% - 1px);
+  width: 2px;
+  background: rgb(0 0 0 / 0.7);
+}
+
+/* A choice's two talents, opened from its icon. */
+.talent-choice-menu {
+  position: fixed;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 200px;
+  padding: 6px;
+  border: 1px solid var(--tooltip-border);
+  border-radius: 8px;
+  background: var(--tooltip-bg);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.5);
+}
+
+.talent-choice-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 10px 4px 4px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.talent-choice-option:hover,
+.talent-choice-option:focus-visible {
+  border-color: var(--tooltip-green);
+  background: color-mix(in srgb, var(--tooltip-green) 8%, transparent);
+}
+
+.talent-choice-option.chosen {
+  border-color: var(--accent);
+  cursor: default;
+}
+
+.talent-choice-option.blocked {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.talent-choice-option.blocked:hover,
+.talent-choice-option.blocked:focus-visible {
+  border-color: var(--tooltip-red);
+  background: transparent;
+}
+
+.talent-choice-name {
+  flex: 1;
+}
+
+.talent-choice-tag {
+  color: var(--accent);
+  font-size: 0.75em;
+}
+
+/* Both talents of a choice not yet made, one above the other. */
+.talent-choice-tooltip {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.talent-choice-head {
+  align-self: flex-start;
+  padding: 2px 8px;
+  border: 1px solid var(--tooltip-border);
+  border-radius: 4px;
+  background: var(--tooltip-bg);
+  color: var(--tooltip-yellow);
+  font-size: 0.8em;
+}
+
 /* A talent's tooltip: beside it, as in the game. */
 .talent-tooltip {
   max-width: 320px;

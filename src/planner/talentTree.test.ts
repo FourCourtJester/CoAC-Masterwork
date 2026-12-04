@@ -93,20 +93,65 @@ describe('the talent trees', () => {
   })
 })
 
+describe('a choice: two talents in one spot', () => {
+  const pair = {
+    id: 12,
+    name: 'Barbarian',
+    talentPoints: { class: 4, spec: 0 },
+    talents: [
+      talent({ id: 1, cost: 1, row: 0, column: 0 }),
+      talent({ id: 2, cost: 1, row: 0, column: 0 }),
+      talent({ id: 3, cost: 1, row: 0, column: 1, ranks: rank(2) }),
+      // The next row, unlocking after 1 point spent on the top row.
+      talent({ id: 4, cost: 1, row: 1, column: 0, unlock: 1 }),
+    ],
+  } as unknown as ClassInfo
+  const t = (id: number) => pair.talents!.find((x) => x.id === id)!
+
+  it('learns one of the two, not both', () => {
+    const tree = new TalentTree(pair, undefined, { 1: 1 })
+    expect(tree.partner(t(1))).toBe(t(2))
+    expect(tree.partner(t(3))).toBeUndefined()
+    expect(tree.addBlock(t(2))).toEqual({ kind: 'chosen', name: 'T1' })
+    expect(tree.chooseBlock(t(2))).toBeUndefined()
+    expect(tree.choose(t(2))).toEqual({ 2: 1 })
+    expect(tree.chooseBlock(t(1))).toEqual({ kind: 'max' })
+  })
+
+  it('swaps one for the other even when a row needs its point', () => {
+    const tree = new TalentTree(pair, undefined, { 1: 1, 4: 1 })
+    expect(tree.removeBlock(t(1))).toEqual({ kind: 'needed', names: ['T4'] })
+    expect(tree.chooseBlock(t(2))).toBeUndefined()
+    expect(new TalentTree(pair, undefined, tree.choose(t(2))).problems()).toEqual([])
+  })
+
+  it('says a saved build with both breaks the rules', () => {
+    expect(new TalentTree(pair, undefined, { 1: 1, 2: 1 }).problems()).toEqual([{ kind: 'choice', talent: t(1), other: t(2) }])
+  })
+})
+
 describe('gridLayout', () => {
-  it('places talents where the game does, from the top left, two in one place side by side', async () => {
+  it('places talents where the game does, from the top left, a choice in one cell', async () => {
     const { gridLayout } = await import('./talentTree.ts')
     const { cells, rows, columns } = gridLayout([
       talent({ id: 1, row: 1, column: 2 }),
       talent({ id: 2, row: 1, column: 2 }),
       talent({ id: 3, row: 3, column: 1 }),
     ])
-    expect(cells.map((c) => [c.talent.id, c.row, c.column])).toEqual([
-      [1, 0, 1],
-      [2, 0, 2],
-      [3, 2, 0],
+    expect(cells.map((c) => [c.talent.id, c.choice?.id, c.row, c.column])).toEqual([
+      [1, 2, 0, 1],
+      [3, undefined, 2, 0],
     ])
-    expect([rows, columns]).toEqual([3, 3])
+    expect([rows, columns]).toEqual([3, 2])
+  })
+
+  it('puts a granted talent beside a talent in its spot', async () => {
+    const { gridLayout } = await import('./talentTree.ts')
+    const { cells } = gridLayout([talent({ id: 1, row: 0, column: 0 }), talent({ id: 2, row: 0, column: 0, automatic: true })])
+    expect(cells.map((c) => [c.talent.id, c.choice?.id, c.column])).toEqual([
+      [1, undefined, 0],
+      [2, undefined, 1],
+    ])
   })
 
   it('lays out data without places four to a row', async () => {

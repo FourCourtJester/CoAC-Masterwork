@@ -1,10 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { ClassInfo, RaceTrait, TalentEffect, TalentInfo } from '../data/schema.ts'
 import { GameText } from '../items/GameText.tsx'
 import { placeBeside } from '../items/HoverTooltip.tsx'
 import { ItemIcon } from '../items/ItemIcon.tsx'
-import { gridLayout, isBought, isSignature, TalentTree, type TalentBlock, type TalentProblem } from './talentTree.ts'
+import { gridLayout, isBought, isSignature, TalentTree, type TalentBlock, type TalentProblem, type TreeCell } from './talentTree.ts'
 import { useTreeBackgrounds } from './treeBackgrounds.ts'
 import { buffKey, debuffKey, hasDebuff, isConditionalEffect, type TalentChoices, type TrackTier } from './talents.ts'
 
@@ -71,6 +71,17 @@ export function TalentList({ cls, specId, track, trackBuffs, conditional, racial
     if (rank === 0) delete next[buffKey(talent.id)]
     onChoices(next)
   }
+  // A choice: the talent in place of the other of its pair, whose buff and debuff go with it.
+  const choose = (talent: TalentInfo) => {
+    const next = tree.choose(talent)
+    const other = tree.partner(talent)
+    if (other) {
+      delete next[debuffKey(other.id)]
+      delete next[buffKey(other.id)]
+    }
+    if (hasDebuff(talent) && !tree.rank(talent)) next[debuffKey(talent.id)] = 1
+    onChoices(next)
+  }
   const setBuff = (talent: TalentInfo, up: boolean) => {
     const next = { ...choices }
     // A track's buff is picked with it, and drops the other options of its tier.
@@ -104,6 +115,7 @@ export function TalentList({ cls, specId, track, trackBuffs, conditional, racial
         tree={tree}
         specId={specId}
         onRank={setRank}
+        onChoose={choose}
         onReset={() => onChoices(tree.reset('class'))}
       />
       {specName ? (
@@ -115,6 +127,7 @@ export function TalentList({ cls, specId, track, trackBuffs, conditional, racial
           tree={tree}
           specId={specId}
           onRank={setRank}
+          onChoose={choose}
           onReset={() => onChoices(tree.reset('spec'))}
         />
       ) : (
@@ -178,7 +191,9 @@ function TalentProblems({ problems }: { problems: TalentProblem[] }) {
       ? `${p.spent} of ${p.points} points spent in the ${p.tree} tree`
       : p.kind === 'unlock'
         ? `${p.talent.name}: its row needs ${plural(p.missing, 'more point')} in the tree`
-        : `${p.talent.name} needs ${p.names.join(' and ')} first`
+        : p.kind === 'choice'
+          ? `${p.talent.name} and ${p.other.name} are a choice: keep one`
+          : `${p.talent.name} needs ${p.names.join(' and ')} first`
   return (
     <div className="talent-problems talent-wide" role="status">
       <strong>This build breaks the game&apos;s rules</strong> (saved before the full trees, or with other data). It still counts as
@@ -211,13 +226,26 @@ function blockText(block: TalentBlock): string {
       return 'Comes with the spec'
     case 'needed':
       return `${block.names.join(' and ')} ${block.names.length === 1 ? 'needs' : 'need'} it`
+    case 'chosen':
+      return `${block.name} is chosen in its place`
   }
+}
+
+/** How a talent's icon looks: learned, able to take a rank, locked or granted. */
+function nodeState(t: TalentInfo, tree: TalentTree): string {
+  const rank = tree.rank(t)
+  if (!isBought(t)) return rank > 0 ? 'granted' : 'locked'
+  if (rank >= t.ranks.length) return 'maxed'
+  const block = tree.partner(t) ? tree.chooseBlock(t) : tree.addBlock(t)
+  if (rank > 0) return block?.kind === 'points' ? 'learned' : 'learned open'
+  return block ? 'locked' : 'open'
 }
 
 /**
  * One tree as a grid of icons where the game places them, each with its rank: learned in gold,
- * one that can take a rank in green, locked ones dimmed. Lines run from a talent to what needs it.
- * Rows that unlock after points spent show how many on the left.
+ * one that can take a rank in green, locked ones dimmed. A choice shows both of its talents' icons
+ * halved until one is chosen; a click opens the two to pick from. Lines run from a talent to what
+ * needs it. Rows that unlock after points spent show how many on the left.
  */
 function TreeGrid({
   title,
@@ -227,6 +255,7 @@ function TreeGrid({
   tree,
   specId,
   onRank,
+  onChoose,
   onReset,
 }: {
   title: string
@@ -237,14 +266,18 @@ function TreeGrid({
   tree: TalentTree
   specId: number | undefined
   onRank: (talent: TalentInfo, rank: number) => void
+  onChoose: (talent: TalentInfo) => void
   onReset: () => void
 }) {
-  // The talent whose tooltip is up, and where it is on screen.
-  const [tip, setTip] = useState<{ id: number; rect: DOMRect }>()
+  // The talent whose tooltip is up, and where it is on screen; `pair` for a choice not yet made.
+  const [tip, setTip] = useState<{ id: number; rect: DOMRect; pair?: boolean }>()
+  // The choice whose two talents are open to pick from, by its first talent, and its icon.
+  const [menu, setMenu] = useState<{ id: number; node: HTMLElement }>()
   const { cells, rows, columns } = gridLayout(talents)
   const spent = tree.spent(which)
   const points = tree.points[which]
-  const byId = new Map(cells.map((c) => [c.talent.id, c]))
+  const byId = new Map(cells.flatMap((c) => [c.talent, ...(c.choice ? [c.choice] : [])].map((t) => [t.id, c] as const)))
+  const talentById = new Map(talents.map((t) => [t.id, t]))
   // The points each row unlocks after: the least of its bought talents'.
   const rowUnlock = new Map<number, TalentInfo>()
   for (const c of cells) {
@@ -253,7 +286,8 @@ function TreeGrid({
     if (!least || c.talent.unlock < least.unlock!) rowUnlock.set(c.row, c.talent)
   }
   const center = (c: { row: number; column: number }) => ({ x: c.column * CELL + NODE / 2, y: c.row * CELL + NODE / 2 })
-  const shown = tip && byId.get(tip.id)?.talent
+  const shown = tip && talentById.get(tip.id)
+  const menuCell = menu && byId.get(menu.id)
   const bought = talents.some((t) => isBought(t) && tree.rank(t) > 0 && !(isSignature(t, specId) && tree.rank(t) === 1))
   const add = (t: TalentInfo) => {
     if (!tree.addBlock(t)) onRank(t, tree.rank(t) + 1)
@@ -262,14 +296,20 @@ function TreeGrid({
     e?.preventDefault()
     if (!tree.removeBlock(t)) onRank(t, tree.rank(t) - 1)
   }
-  const showTip = (t: TalentInfo, el: Element) => setTip({ id: t.id, rect: el.getBoundingClientRect() })
+  const showTip = (t: TalentInfo, el: Element, pair = false) => setTip({ id: t.id, rect: el.getBoundingClientRect(), pair })
+  const pick = (t: TalentInfo) => {
+    if (!tree.rank(t) && !tree.chooseBlock(t)) onChoose(t)
+    menu?.node.focus()
+    setMenu(undefined)
+    setTip(undefined)
+  }
   // A scroll moves the talent from under its tooltip; a tap elsewhere (on a touch screen) puts it away.
   const open = !!tip
   useEffect(() => {
     if (!open) return
     const hide = () => setTip(undefined)
     const away = (e: PointerEvent) => {
-      if (!(e.target instanceof Element && e.target.closest('.talent-node'))) hide()
+      if (!(e.target instanceof Element && e.target.closest('.talent-node, .talent-choice-menu'))) hide()
     }
     window.addEventListener('scroll', hide, true)
     document.addEventListener('pointerdown', away, true)
@@ -278,6 +318,30 @@ function TreeGrid({
       document.removeEventListener('pointerdown', away, true)
     }
   }, [open])
+  // The open choice closes on a scroll, a tap away from it, or Escape (back to its icon).
+  const menuOpen = !!menu
+  useEffect(() => {
+    if (!menuOpen) return
+    const close = () => setMenu(undefined)
+    const away = (e: PointerEvent) => {
+      if (!(e.target instanceof Element && e.target.closest('.talent-choice-menu, .talent-node.choice'))) close()
+    }
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      setMenu((cur) => {
+        cur?.node.focus()
+        return undefined
+      })
+    }
+    window.addEventListener('scroll', close, true)
+    document.addEventListener('pointerdown', away, true)
+    document.addEventListener('keydown', key)
+    return () => {
+      window.removeEventListener('scroll', close, true)
+      document.removeEventListener('pointerdown', away, true)
+      document.removeEventListener('keydown', key)
+    }
+  }, [menuOpen])
   return (
     <section
       className={`talent-tree talent-grid-tree talent-grid-${which}${background ? ' has-background' : ''}`}
@@ -318,39 +382,48 @@ function TreeGrid({
             >
               <svg className="talent-links" width={columns * CELL - GAP} height={rows * CELL - GAP} aria-hidden="true">
                 {cells.flatMap((c) =>
-                  (c.talent.requires ?? []).flatMap((id) => {
-                    const from = byId.get(id)
-                    if (!from) return []
-                    const a = center(from)
-                    const b = center(c)
-                    return [
-                      <line
-                        key={`${id}-${c.talent.id}`}
-                        x1={a.x}
-                        y1={a.y}
-                        x2={b.x}
-                        y2={b.y}
-                        className={tree.rank(from.talent) > 0 ? 'met' : undefined}
-                      />,
-                    ]
-                  }),
+                  [c.talent, ...(c.choice ? [c.choice] : [])].flatMap((to) =>
+                    (to.requires ?? []).flatMap((id) => {
+                      const from = byId.get(id)
+                      if (!from) return []
+                      const a = center(from)
+                      const b = center(c)
+                      return [
+                        <line
+                          key={`${id}-${to.id}`}
+                          x1={a.x}
+                          y1={a.y}
+                          x2={b.x}
+                          y2={b.y}
+                          className={tree.rank(talentById.get(id)!) > 0 ? 'met' : undefined}
+                        />,
+                      ]
+                    }),
+                  ),
                 )}
               </svg>
-              {cells.map(({ talent: t, row, column }) => {
+              {cells.map((cell) => {
+                const { talent: t, row, column } = cell
+                if (cell.choice) {
+                  return (
+                    <ChoiceNode
+                      key={t.id}
+                      cell={cell}
+                      tree={tree}
+                      open={menu?.id === t.id}
+                      onOpen={(node) => {
+                        setTip(undefined)
+                        setMenu((cur) => (cur?.id === t.id ? undefined : { id: t.id, node }))
+                      }}
+                      onRemove={remove}
+                      onTip={showTip}
+                      onTipEnd={() => setTip((cur) => (cur && byId.get(cur.id) === cell ? undefined : cur))}
+                      tipId={tip?.id}
+                    />
+                  )
+                }
                 const rank = tree.rank(t)
-                const state = !isBought(t)
-                  ? rank > 0
-                    ? 'granted'
-                    : 'locked'
-                  : rank >= t.ranks.length
-                    ? 'maxed'
-                    : rank > 0
-                      ? tree.addBlock(t)?.kind === 'points'
-                        ? 'learned'
-                        : 'learned open'
-                      : tree.addBlock(t)
-                        ? 'locked'
-                        : 'open'
+                const state = nodeState(t, tree)
                 return (
                   <button
                     key={t.id}
@@ -378,10 +451,199 @@ function TreeGrid({
               })}
             </div>
           </div>
-          {shown && tip && <TalentTooltip talent={shown} title={title} rect={tip.rect} tree={tree} specId={specId} />}
+          {menuCell?.choice && menu && (
+            <ChoiceMenu
+              talents={[menuCell.talent, menuCell.choice]}
+              node={menu.node}
+              tree={tree}
+              onPick={pick}
+              onTip={showTip}
+              onTipEnd={() => setTip(undefined)}
+            />
+          )}
+          {shown && tip && !tip.pair && <TalentTooltip talent={shown} title={title} rect={tip.rect} tree={tree} specId={specId} />}
+          {shown && tip?.pair && tree.partner(shown) && (
+            <Floating rect={tip.rect} id={`talent-tip-${shown.id}`} watch={tree.ranks} className="talent-tooltip talent-choice-tooltip">
+              <div className="talent-choice-head">A choice: click to pick one</div>
+              <TalentTipBody talent={shown} title={title} tree={tree} specId={specId} />
+              <TalentTipBody talent={tree.partner(shown)!} title={title} tree={tree} specId={specId} />
+            </Floating>
+          )}
         </>
       )}
     </section>
+  )
+}
+
+/**
+ * A choice's icon: both talents' icons halved until one is chosen, then that one's. A click opens
+ * the two to pick from; a right-click gives back the one chosen.
+ */
+function ChoiceNode({
+  cell,
+  tree,
+  open,
+  onOpen,
+  onRemove,
+  onTip,
+  onTipEnd,
+  tipId,
+}: {
+  cell: TreeCell
+  tree: TalentTree
+  open: boolean
+  onOpen: (node: HTMLElement) => void
+  onRemove: (t: TalentInfo, e?: MouseEvent) => void
+  onTip: (t: TalentInfo, el: Element, pair?: boolean) => void
+  onTipEnd: () => void
+  tipId: number | undefined
+}) {
+  const pair = [cell.talent, cell.choice!] as const
+  const chosen = pair.find((t) => tree.rank(t) > 0)
+  const shown = chosen ?? cell.talent
+  const state = chosen ? nodeState(chosen, tree) : pair.some((t) => !tree.chooseBlock(t)) ? 'open' : 'locked'
+  const tip = (el: Element) => (chosen ? onTip(chosen, el) : onTip(cell.talent, el, true))
+  return (
+    <button
+      type="button"
+      className={`talent-node choice ${state}${open ? ' picking' : ''}`}
+      style={{ left: cell.column * CELL, top: cell.row * CELL }}
+      aria-label={`Choice of ${pair[0].name} or ${pair[1].name}${chosen ? `, ${chosen.name} chosen` : ''}`}
+      aria-haspopup="menu"
+      aria-expanded={open}
+      aria-describedby={tipId !== undefined && pair.some((t) => t.id === tipId) ? `talent-tip-${tipId}` : undefined}
+      onClick={(e) => (e.shiftKey && chosen ? onRemove(chosen, e) : onOpen(e.currentTarget))}
+      onContextMenu={(e) => (chosen ? onRemove(chosen, e) : e.preventDefault())}
+      onMouseEnter={(e) => !open && tip(e.currentTarget)}
+      onFocus={(e) => {
+        if (!open && e.currentTarget.matches(':focus-visible')) tip(e.currentTarget)
+      }}
+      onBlur={onTipEnd}
+    >
+      {chosen ? (
+        <ItemIcon icon={chosen.icon} size="medium" />
+      ) : (
+        <span className="talent-split" aria-hidden="true">
+          {pair.map((t) => (
+            <span key={t.id} className="talent-half">
+              <ItemIcon icon={t.icon} size="medium" />
+            </span>
+          ))}
+        </span>
+      )}
+      <span className="talent-node-rank">
+        {chosen ? tree.rank(chosen) : 0}/{shown.ranks.length}
+      </span>
+    </button>
+  )
+}
+
+/** A choice's two talents, opened from its icon: click one to learn it in place of the other. */
+function ChoiceMenu({
+  talents,
+  node,
+  tree,
+  onPick,
+  onTip,
+  onTipEnd,
+}: {
+  talents: readonly [TalentInfo, TalentInfo]
+  node: HTMLElement
+  tree: TalentTree
+  onPick: (t: TalentInfo) => void
+  onTip: (t: TalentInfo, el: Element) => void
+  onTipEnd: () => void
+}) {
+  const box = useRef<HTMLDivElement>(null)
+  const [position, setPosition] = useState<{ left: number; top: number }>()
+  useLayoutEffect(() => {
+    if (!box.current) return
+    const r = box.current.getBoundingClientRect()
+    const at = node.getBoundingClientRect()
+    const left = Math.max(8, Math.min(at.left + at.width / 2 - r.width / 2, window.innerWidth - r.width - 8))
+    const below = at.bottom + 8
+    const top = below + r.height > window.innerHeight - 8 ? Math.max(8, at.top - 8 - r.height) : below
+    setPosition({ left, top })
+  }, [node])
+  // The keyboard starts on the talent chosen, or the first.
+  useEffect(() => {
+    box.current?.querySelector<HTMLElement>('[aria-checked="true"], [role="menuitemradio"]')?.focus()
+  }, [])
+  return createPortal(
+    <div
+      ref={box}
+      className="talent-choice-menu"
+      role="menu"
+      aria-label="Choose one"
+      style={position ?? { left: 0, top: 0, visibility: 'hidden' }}
+      onMouseLeave={onTipEnd}
+      onKeyDown={(e) => {
+        if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+        e.preventDefault()
+        const items = [...(box.current?.querySelectorAll<HTMLElement>('[role="menuitemradio"]') ?? [])]
+        const i = items.indexOf(document.activeElement as HTMLElement)
+        items[(i + 1) % items.length]?.focus()
+      }}
+    >
+      {talents.map((t) => {
+        const rank = tree.rank(t)
+        const block = rank ? undefined : tree.chooseBlock(t)
+        return (
+          <button
+            key={t.id}
+            type="button"
+            role="menuitemradio"
+            aria-checked={rank > 0}
+            aria-disabled={!!block}
+            aria-describedby={`talent-tip-${t.id}`}
+            className={`talent-choice-option${rank ? ' chosen' : ''}${block ? ' blocked' : ''}`}
+            onClick={() => onPick(t)}
+            onMouseEnter={(e) => onTip(t, e.currentTarget)}
+            onFocus={(e) => onTip(t, e.currentTarget)}
+          >
+            <ItemIcon icon={t.icon} size="medium" />
+            <span className="talent-choice-name">{t.name}</span>
+            {rank > 0 && <span className="talent-choice-tag">Chosen</span>}
+          </button>
+        )
+      })}
+    </div>,
+    document.body,
+  )
+}
+
+/** A box floating beside what it's about, kept on screen; placed again when `watch` changes. */
+function Floating({
+  rect,
+  id,
+  watch,
+  className,
+  children,
+}: {
+  rect: DOMRect
+  id: string
+  watch: unknown
+  className: string
+  children: ReactNode
+}) {
+  const box = useRef<HTMLDivElement>(null)
+  const [position, setPosition] = useState<{ left: number; top: number }>()
+  useLayoutEffect(() => {
+    if (!box.current) return
+    const r = box.current.getBoundingClientRect()
+    setPosition(placeBeside(rect, 'right', { width: r.width, height: r.height }, { width: window.innerWidth, height: window.innerHeight }))
+  }, [rect, watch])
+  return createPortal(
+    <div
+      ref={box}
+      className={`hover-tooltip ${className}`}
+      role="tooltip"
+      id={id}
+      style={position ? { left: position.left, top: position.top } : { left: 0, top: 0, visibility: 'hidden' }}
+    >
+      {children}
+    </div>,
+    document.body,
   )
 }
 
@@ -391,7 +653,7 @@ function TreeGrid({
  * the rank in it changes as it's learned.
  */
 function TalentTooltip({
-  talent: t,
+  talent,
   title,
   rect,
   tree,
@@ -404,86 +666,98 @@ function TalentTooltip({
   tree: TalentTree
   specId: number | undefined
 }) {
-  const box = useRef<HTMLDivElement>(null)
-  const [position, setPosition] = useState<{ left: number; top: number }>()
+  return (
+    <Floating rect={rect} id={`talent-tip-${talent.id}`} watch={tree.rank(talent)} className="talent-tooltip">
+      <TalentTipBody talent={talent} title={title} tree={tree} specId={specId} />
+    </Floating>
+  )
+}
+
+/** What a talent's tooltip says. */
+function TalentTipBody({
+  talent: t,
+  title,
+  tree,
+  specId,
+}: {
+  talent: TalentInfo
+  title: string
+  tree: TalentTree
+  specId: number | undefined
+}) {
   const rank = tree.rank(t)
   const shown = t.ranks[Math.max(rank, 1) - 1]!
   const next = rank > 0 && rank < t.ranks.length ? t.ranks[rank] : undefined
   const reasons = [...new Set(shown.effects.flatMap((e) => (e.notCounted ? [NOT_COUNTED[e.notCounted]] : [])))]
   const counted = shown.effects.some((e) => !e.notCounted)
   const bought = isBought(t)
-  const addBlock = bought ? tree.addBlock(t) : undefined
+  const other = tree.partner(t)
+  const addBlock = bought ? (other ? tree.chooseBlock(t) : tree.addBlock(t)) : undefined
   const removeBlock = bought && rank > 0 ? tree.removeBlock(t) : undefined
   const required = tree.missingRequired(t)
   const missing = tree.missingToUnlock(t)
-
-  useLayoutEffect(() => {
-    if (!box.current) return
-    const r = box.current.getBoundingClientRect()
-    setPosition(placeBeside(rect, 'right', { width: r.width, height: r.height }, { width: window.innerWidth, height: window.innerHeight }))
-  }, [rect, rank])
-
-  return createPortal(
-    <div
-      ref={box}
-      className="hover-tooltip talent-tooltip"
-      role="tooltip"
-      id={`talent-tip-${t.id}`}
-      style={position ? { left: position.left, top: position.top } : { left: 0, top: 0, visibility: 'hidden' }}
-    >
-      <div className="tooltip">
-        <div className="tooltip-name">{t.name}</div>
-        <div>
-          Rank {rank}/{t.ranks.length}
-        </div>
-        {bought && missing > 0 && (
-          <div className="tooltip-red">
-            Requires {plural(t.unlock!, 'point')} in {title} talents
-          </div>
-        )}
-        {required.length > 0 && <div className="tooltip-red">Requires {required.join(' and ')}</div>}
-        {!bought ? (
-          <div className="tooltip-muted">{rank > 0 ? 'Granted' : 'Granted once what it needs is learned'}</div>
-        ) : (
-          <div className="tooltip-muted">
-            {plural(t.cost ?? 0, 'point')} per rank{isSignature(t, specId) ? '; rank 1 comes with the spec' : ''}
-          </div>
-        )}
-        <div className="tooltip-desc tooltip-gap">
-          <GameText text={shown.text} />
-        </div>
-        {next && (
-          <>
-            <div className="tooltip-gap">Next rank:</div>
-            <div className="tooltip-desc">
-              <GameText text={next.text} />
-            </div>
-          </>
-        )}
-        {reasons.length > 0 && (
-          <div className="tooltip-muted tooltip-gap">
-            {counted ? 'Partly counted: ' : 'Not counted: '}
-            {reasons.join(', ')}
-          </div>
-        )}
-        {bought && (
-          <div className="tooltip-gap">
-            {!addBlock ? (
-              <div className="tooltip-green">Click to learn</div>
-            ) : (
-              addBlock.kind === 'points' && <div className="tooltip-red">{blockText(addBlock)}</div>
-            )}
-            {rank > 0 &&
-              (removeBlock ? (
-                <div className="tooltip-muted">Can&apos;t unlearn: {blockText(removeBlock).toLowerCase()}</div>
-              ) : (
-                <div className="tooltip-green">Right-click to unlearn</div>
-              ))}
-          </div>
-        )}
+  return (
+  <div className="tooltip">
+    <div className="tooltip-name">{t.name}</div>
+    <div>
+      Rank {rank}/{t.ranks.length}
+    </div>
+    {bought && missing > 0 && (
+      <div className="tooltip-red">
+        Requires {plural(t.unlock!, 'point')} in {title} talents
       </div>
-    </div>,
-    document.body,
+    )}
+    {required.length > 0 && <div className="tooltip-red">Requires {required.join(' and ')}</div>}
+    {other && <div className="tooltip-muted">A choice: learn this or {other.name}</div>}
+    {!bought ? (
+      <div className="tooltip-muted">{rank > 0 ? 'Granted' : 'Granted once what it needs is learned'}</div>
+    ) : (
+      <div className="tooltip-muted">
+        {plural(t.cost ?? 0, 'point')} per rank{isSignature(t, specId) ? '; rank 1 comes with the spec' : ''}
+      </div>
+    )}
+    <div className="tooltip-desc tooltip-gap">
+      <GameText text={shown.text} />
+    </div>
+    {next && (
+      <>
+        <div className="tooltip-gap">Next rank:</div>
+        <div className="tooltip-desc">
+          <GameText text={next.text} />
+        </div>
+      </>
+    )}
+    {reasons.length > 0 && (
+      <div className="tooltip-muted tooltip-gap">
+        {counted ? 'Partly counted: ' : 'Not counted: '}
+        {reasons.join(', ')}
+      </div>
+    )}
+    {bought && (
+      <div className="tooltip-gap">
+        {other ? (
+          rank === 0 &&
+          (!addBlock ? (
+            <div className="tooltip-green">{tree.rank(other) ? 'Click to choose it instead' : 'Click to choose'}</div>
+          ) : (
+            (addBlock.kind === 'points' || addBlock.kind === 'needed') && (
+              <div className="tooltip-red">{blockText(addBlock)}</div>
+            )
+          ))
+        ) : !addBlock ? (
+          <div className="tooltip-green">Click to learn</div>
+        ) : (
+          addBlock.kind === 'points' && <div className="tooltip-red">{blockText(addBlock)}</div>
+        )}
+        {rank > 0 &&
+          (removeBlock ? (
+            <div className="tooltip-muted">Can&apos;t unlearn: {blockText(removeBlock).toLowerCase()}</div>
+          ) : (
+            <div className="tooltip-green">Right-click to unlearn</div>
+          ))}
+      </div>
+    )}
+  </div>
   )
 }
 
