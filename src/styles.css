@@ -1501,7 +1501,12 @@ button.enchant-row:hover {
     linear-gradient(rgb(8 8 12 / 0.5), rgb(8 8 12 / 0.72)),
     var(--tree-background);
   background-size: cover;
-  background-position: center top;
+  background-position: left top;
+}
+
+/* The class scene is wider than a tree: the spec tree shows its right side. */
+.talent-grid-spec.has-background {
+  background-position: right top;
 }
 
 /* A talent tree: its points in the head, the grid of icons. */

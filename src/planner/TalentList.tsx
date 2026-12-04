@@ -110,7 +110,7 @@ export function TalentList({ cls, specId, track, trackBuffs, conditional, racial
         <TreeGrid
           title={specName}
           which="spec"
-          background={specId !== undefined ? background(`spec-${specId}`) : undefined}
+          background={(specId !== undefined ? background(`spec-${specId}`) : undefined) ?? (cls && background(`class-${cls.id}`))}
           talents={tree.specTree}
           tree={tree}
           specId={specId}
@@ -280,7 +280,7 @@ function TreeGrid({
   }, [open])
   return (
     <section
-      className={`talent-tree talent-grid-tree${background ? ' has-background' : ''}`}
+      className={`talent-tree talent-grid-tree talent-grid-${which}${background ? ' has-background' : ''}`}
       style={background ? ({ '--tree-background': `url("${background}")` } as CSSProperties) : undefined}
     >
       <h3 className="talent-grid-head">
