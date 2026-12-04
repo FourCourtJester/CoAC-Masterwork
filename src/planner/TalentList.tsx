@@ -94,6 +94,7 @@ export function TalentList({ classTree, specTree, track, racials, className, spe
       {racials.length > 0 && (
         <TalentTree
           title={raceName ? `${raceName} racials` : 'Racials'}
+          wide
           // A racial is one always-on rank: the talent rows show it as such.
           talents={racials.map((r) => ({
             id: -r.spell,
@@ -192,15 +193,18 @@ function TalentTree({
   choices,
   onSet,
   onDebuff,
+  wide,
 }: {
   title: string
   talents: TalentInfo[]
   choices: TalentChoices
   onSet: (id: number, rank: number) => void
   onDebuff: (id: number, up: boolean) => void
+  /** Spans both columns, like the support track. */
+  wide?: boolean
 }) {
   return (
-    <section className="talent-tree">
+    <section className={wide ? 'talent-tree talent-wide' : 'talent-tree'}>
       <h3>{title}</h3>
       {talents.length === 0 ? (
         <p className="talent-empty">No talents here change stats.</p>

@@ -1360,7 +1360,8 @@ button.enchant-row:hover {
 }
 
 /* A support's track: under both trees, a row per tier, its options side by side. */
-.talent-track {
+.talent-track,
+.talent-wide {
   grid-column: 1 / -1;
 }
 
