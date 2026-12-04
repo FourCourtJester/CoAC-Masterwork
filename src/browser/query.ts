@@ -2,7 +2,7 @@
  * Item browser query: the filters and sort order, how they map to the URL, and how they apply to
  * the item list. Kept free of React so it can be tested directly.
  */
-import { ARMOR_TYPES, LEGACY_SLOTS, SLOTS, WEAPON_TYPES } from '../data/labels.ts'
+import { ARMOR_TYPES, LEGACY_SLOTS, SLOTS, WEAPON_TYPES, itemTypeGroup } from '../data/labels.ts'
 import { RESISTANCES, SPELL_STAT_KEYS, STAT_KEYS, type Item, type MapInfo, type Resistance, type StatKey } from '../data/schema.ts'
 import { SOURCE_CATEGORIES, type SourceCategory } from '../items/sourceCategory.ts'
 
@@ -33,7 +33,7 @@ export function filterStatValue(item: Pick<Item, 'stats' | 'resistances'>, key: 
 }
 
 /** `score` is the planner's: items scored by the character's stat weights (sorted by the picker). */
-export type SortKey = 'itemLevel' | 'tier' | 'name' | 'requiredLevel' | 'quality' | 'dps' | 'source' | 'score' | StatKey
+export type SortKey = 'itemLevel' | 'tier' | 'name' | 'type' | 'requiredLevel' | 'quality' | 'dps' | 'source' | 'score' | StatKey
 
 /**
  * Quality's weight in the "tier" sort. Item level alone misleads at the cap: quality decides the
@@ -102,11 +102,11 @@ export const DEFAULT_QUERY: ItemQuery = {
 
 const STAT_KEY_SET = new Set<string>([...Object.values(STAT_KEYS), ...SPELL_STAT_KEYS])
 const FILTER_STAT_SET = new Set<string>([...STAT_KEY_SET, ...RESISTANCE_STATS])
-const SORT_KEYS = new Set<string>(['itemLevel', 'tier', 'name', 'requiredLevel', 'quality', 'dps', 'source', ...STAT_KEY_SET])
+const SORT_KEYS = new Set<string>(['itemLevel', 'tier', 'name', 'type', 'requiredLevel', 'quality', 'dps', 'source', ...STAT_KEY_SET])
 
 /** Sorts where low-to-high reads naturally (A to Z) start ascending; numbers start high to low. */
 export function defaultDescending(key: SortKey): boolean {
-  return key !== 'name' && key !== 'source'
+  return key !== 'name' && key !== 'source' && key !== 'type'
 }
 const CATEGORY_KEYS = new Set<string>(SOURCE_CATEGORIES)
 
@@ -232,6 +232,8 @@ function sortValue(item: Item, key: SortKey, sourceLabel: (item: Item) => string
       return item.name.toLowerCase()
     case 'source':
       return sourceLabel(item).toLowerCase()
+    case 'type':
+      return itemTypeGroup(item).rank
     case 'itemLevel':
       return item.itemLevel
     case 'tier':

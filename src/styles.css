@@ -2117,6 +2117,37 @@ button.enchant-row:hover {
   justify-content: flex-end;
 }
 
+.sort-pair {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sort-pair-sep {
+  color: var(--muted);
+  font-size: 0.8em;
+}
+
+/* A heading over each type when the list is sorted by type. */
+.item-group-row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 0 16px 6px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  font-weight: 600;
+  font-size: 0.9em;
+}
+
+.item-group-count {
+  color: var(--muted);
+  font-weight: 400;
+}
+
 .sort-arrow {
   font-size: 0.8em;
   color: var(--accent);

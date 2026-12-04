@@ -22,6 +22,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       'Spells that weaken enemies (Witchblight) or guarantee your next few crits, parries or blocks (Annihilation, Counter Stance) aren’t shown as buffs any more.',
       'Share links carry which buffs are on, and your consumables.',
       'The Items page’s location list only offers places something comes from: Deeprun Tram is gone.',
+      'Item lists sort by Type too (beside Name): weapons group under headings by hand and kind, one-hand axes, maces and swords before two-hand axes and maces, and armor by slot and armor type.',
     ],
   },
   {
