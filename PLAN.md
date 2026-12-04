@@ -125,9 +125,9 @@ In order:
    then by the points spent in the tree to unlock them, level and name. The row and column are
    two floats that start two bytes into CharacterAdvancement field 99 (column first): the fields
    there aren't all 4 bytes wide. Read from the probe dump (Frenzied Roar: column 5, row 8; Son
-   of Ursoc: column 2, row 9), not yet checked against a tree in game: `npm run
-   data:probe-layout` lists each tab of a class in that order to compare (`data/talent-layout-
-   probe.txt`, `--class <id>`). The full trees need the same layout.
+   of Ursoc: column 2, row 9). Checked in game for Grovekeeper's class and spec trees
+   (2026-12-04); if another class looks off, `npm run data:probe-layout -- --class <id>` lists
+   each tab in that order (`data/talent-layout-probe.txt`). The full trees need the same layout.
 3. Conditional buffs: abilities and talents that give stats for a while (a cooldown, a proc, a
    form) get toggles in a "Conditional" section of the Talents view, off by default, counted
    while on. Today a buff you cast is listed but not counted ("a buff you cast, not always on"),
