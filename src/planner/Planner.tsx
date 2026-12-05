@@ -203,7 +203,7 @@ export function Planner() {
   const shareLink = async () => {
     if (!active) return
     const url = new URL(window.location.href)
-    url.hash = `#/?${serializeBuild(characterBuild(active), ids)}`
+    url.hash = `#/?${serializeBuild(characterBuild(active), ids, file.dataVersion)}`
     try {
       await navigator.clipboard.writeText(url.toString())
       setCopied(true)

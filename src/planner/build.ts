@@ -101,7 +101,9 @@ export const NAME_MAX = 24
 
 /**
  * Reads a build from a share link's parameters: n (name), c (class), r (race), s (spec), g (gear), w
- * (weights), t (talents), k (consumables), and x for rolls the data has no ID for. `g` lists the slots in
+ * (weights), t (talents), k (consumables), and x for rolls the data has no ID for. v is the data
+ * version the link was made with (`ItemDataFile.dataVersion`), for other tools reading the link;
+ * the planner itself doesn't need it. `g` lists the slots in
  * `GEAR_SLOTS` order, split by dots, each as `item-roll+enchant` with the roll and enchant left out
  * when there are none: `g=19372.19377..19436-1095+2621`. Rolls go by the game's ID, which `rollIds`
  * turns back into a suffix; without it they're dropped.
@@ -172,7 +174,7 @@ export function parseBuild(params: URLSearchParams, rollIds?: RollIds): Build {
  * escape the `+` between an item and its enchant. A roll with no ID in `rollIds` (or none given)
  * goes in x by name.
  */
-export function serializeBuild(build: Build, rollIds?: RollIds): string {
+export function serializeBuild(build: Build, rollIds?: RollIds, dataVersion?: string): string {
   const parts: string[] = []
   const name = build.name?.trim()
   if (name) parts.push(`n=${encodeURIComponent(name)}`)
@@ -199,6 +201,7 @@ export function serializeBuild(build: Build, rollIds?: RollIds): string {
   if (build.talents && Object.keys(build.talents).length) parts.push(`t=${serializeTalents(build.talents)}`)
   if (build.consumables && Object.keys(build.consumables).length) parts.push(`k=${serializeConsumables(build.consumables)}`)
   if (Object.keys(named).length) parts.push(`x=${encodeURIComponent(serializeRolls(named))}`)
+  if (dataVersion) parts.push(`v=${encodeURIComponent(dataVersion)}`)
   return parts.join('&')
 }
 

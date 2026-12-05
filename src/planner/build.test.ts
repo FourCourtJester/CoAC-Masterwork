@@ -32,6 +32,13 @@ describe('builds in the URL', () => {
     expect(linked('g=..300-1100 2606')).toEqual({ gear: { shoulder: 300 }, rolls: { shoulder: 'of the Bear' }, enchants: { shoulder: 2606 } })
   })
 
+  it('ends with the data version it was made with, which reading ignores', () => {
+    const build = { classId: 12, gear: { head: 100 } }
+    const text = serializeBuild(build, undefined, 'ac842f3ea785ec6e')
+    expect(text).toBe('c=12&g=100&v=ac842f3ea785ec6e')
+    expect(linked(text)).toEqual(build)
+  })
+
   it('carries the character name', () => {
     const build = { name: 'Grom & Co', classId: 12, gear: {} }
     const text = serializeBuild(build)
