@@ -1766,7 +1766,7 @@ button.enchant-row:hover {
 }
 
 /* The octagon's edge is a layer under the icon, as a border can't follow a clip. */
-.talent-node.choice {
+.talent-node.talent-octagon {
   --octagon: polygon(29% 0, 71% 0, 100% 29%, 100% 71%, 71% 100%, 29% 100%, 0 71%, 0 29%);
   --edge: var(--border);
   border-color: transparent;
@@ -1774,7 +1774,7 @@ button.enchant-row:hover {
   background: none;
 }
 
-.talent-node.choice::before {
+.talent-node.talent-octagon::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -1782,26 +1782,26 @@ button.enchant-row:hover {
   clip-path: var(--octagon);
 }
 
-.talent-node.choice.open {
+.talent-node.talent-octagon.open {
   --edge: var(--tooltip-green);
 }
 
-.talent-node.choice.learned,
-.talent-node.choice.maxed {
+.talent-node.talent-octagon.learned,
+.talent-node.talent-octagon.maxed {
   --edge: var(--accent);
 }
 
-.talent-node.choice .item-icon {
+.talent-node.talent-octagon .item-icon {
   position: relative;
 }
 
-.talent-node.choice .item-icon,
-.talent-node.choice .talent-split {
+.talent-node.talent-octagon .item-icon,
+.talent-node.talent-octagon .talent-split {
   border-radius: 0;
   clip-path: var(--octagon);
 }
 
-.talent-node.choice .talent-node-rank {
+.talent-node.talent-octagon .talent-node-rank {
   z-index: 1;
 }
 
@@ -1941,7 +1941,7 @@ button.enchant-row:hover {
   cursor: default;
 }
 
-.talent-track-spot .talent-node.choice {
+.talent-track-spot .talent-node.talent-octagon {
   cursor: pointer;
 }
 

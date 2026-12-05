@@ -444,7 +444,7 @@ function TreeGrid({
   // A scroll moves the talent from under its tooltip; a tap elsewhere (on a touch screen) puts it away.
   useDismiss(!!tip, () => setTip(undefined), '.talent-node, .talent-port, .talent-choice-menu')
   // The open choice closes on a scroll, a tap away from it, or Escape (back to its icon).
-  useDismiss(!!menu, () => setMenu(undefined), '.talent-choice-menu, .talent-node.choice', () =>
+  useDismiss(!!menu, () => setMenu(undefined), '.talent-choice-menu, .talent-node.talent-octagon', () =>
     setMenu((cur) => {
       cur?.node.focus()
       return undefined
@@ -637,7 +637,7 @@ function ChoiceNode({
   return (
     <button
       type="button"
-      className={`talent-node choice ${state}${open ? ' picking' : ''}`}
+      className={`talent-node talent-octagon ${state}${open ? ' picking' : ''}`}
       style={spotAt(cell.row, cell.column)}
       aria-label={`Choice of ${pair[0].name} or ${pair[1].name}${chosen ? `, ${chosen.name} chosen` : ''}`}
       aria-haspopup="menu"
@@ -831,7 +831,7 @@ function SpecTrack({
   const [tip, setTip] = useState<{ id: number; rect: DOMRect; pair?: boolean }>()
   const [menu, setMenu] = useState<{ group: number; node: HTMLElement; hover?: boolean }>()
   useDismiss(!!tip, () => setTip(undefined), '.talent-node, .talent-choice-menu')
-  useDismiss(!!menu, () => setMenu(undefined), '.talent-choice-menu, .talent-node.choice', () =>
+  useDismiss(!!menu, () => setMenu(undefined), '.talent-choice-menu, .talent-node.talent-octagon', () =>
     setMenu((cur) => {
       cur?.node.focus()
       return undefined
@@ -888,7 +888,7 @@ function SpecTrack({
             <li key={tier.group} className="talent-track-spot">
               <button
                 type="button"
-                className={`talent-node choice ${picked ? 'learned' : 'open'}${open ? ' picking' : ''}`}
+                className={`talent-node talent-octagon ${picked ? 'learned' : 'open'}${open ? ' picking' : ''}`}
                 aria-label={`Pick ${tier.options.map((t) => t.name).join(' or ')}${picked ? `, ${picked.name} picked` : ''}`}
                 aria-haspopup="menu"
                 aria-expanded={open}
