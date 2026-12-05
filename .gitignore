@@ -13,6 +13,7 @@ data/local.json
 data/talent-layout-probe.txt
 # Output of npm run data:probe-lines: the game's own talent window code
 data/talent-lines-probe.txt
+data/talent-connections-probe.txt
 data/client-ui/
 data/cache/
 data/server/
