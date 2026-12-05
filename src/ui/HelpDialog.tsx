@@ -106,7 +106,7 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
         <h3>What&rsquo;s included</h3>
         <ul>
           <li>
-            Items come from the CoAC server&rsquo;s own data, limited to the live phase (shown in the top bar): Mythic dungeons
+            Items come from the CoAC server&rsquo;s own data, limited to the live phase (shown in the top bar): Heroic dungeons
             now, with raids added as they open.
           </li>
           <li>
