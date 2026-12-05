@@ -1487,16 +1487,25 @@ button.enchant-row:hover {
   color: #f0b45e;
 }
 
-/* Whether a talent's debuff on enemies is kept up on the target. */
+/* Whether a talent's debuff on enemies is kept up on the target: top right, like a tag. */
 .talent-debuff {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin: 4px 0 0;
-  font-size: 0.82em;
+  margin-left: auto;
+  font-size: 0.75em;
+  color: var(--accent);
 }
 
-.talent-debuff input {
+.talent-tag + .talent-debuff {
+  margin-left: 8px;
+}
+
+.talent-debuff label {
+  cursor: pointer;
+}
+
+.talent .talent-debuff input {
   margin: 0;
 }
 
@@ -1666,11 +1675,6 @@ button.enchant-row:hover {
   font-size: 0.66em;
   font-variant-numeric: tabular-nums;
   cursor: help;
-}
-
-.talent-row-lock.open {
-  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
-  color: var(--accent);
 }
 
 .talent-grid {

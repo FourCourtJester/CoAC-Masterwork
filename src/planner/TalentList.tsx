@@ -240,19 +240,33 @@ export function ConditionalList({ cls, specId, track, trackBuffs, conditional, r
             Debuffs on the target <span className="talent-track-hint">counted while kept up</span>
           </h3>
           <ul>
-            {debuffs.map((t) => (
-              <li key={t.id} className="talent on talent-static">
-                <span className="talent-icon">
-                  <ItemIcon icon={t.icon} size="small" />
-                </span>
-                <div className="talent-body">
-                  <div className="talent-head">
-                    <span className="talent-name">{t.name}</span>
+            {debuffs.map((t) => {
+              const up = !!choices[debuffKey(t.id)]
+              const id = `talent-${t.id}-debuff`
+              const shown = t.ranks[Math.max(1, tree.rank(t)) - 1] ?? t.ranks[0]!
+              return (
+                <li key={t.id} className={`talent talent-static${up ? ' on' : ''}`}>
+                  <label htmlFor={id} className="talent-icon">
+                    <ItemIcon icon={t.icon} size="small" />
+                  </label>
+                  <div className="talent-body">
+                    <div className="talent-head">
+                      <label htmlFor={id} className="talent-name">
+                        {t.name}
+                      </label>
+                      {t.ranks.length > 1 && <span className="talent-tag">Rank {tree.rank(t)}</span>}
+                      <span className="talent-debuff">
+                        <input id={id} type="checkbox" checked={up} onChange={(e) => setDebuff(t.id, e.target.checked)} />
+                        <label htmlFor={id}>Kept up on the target</label>
+                      </span>
+                    </div>
+                    <p className="talent-text">
+                      <GameText text={shown.text} />
+                    </p>
                   </div>
-                  <DebuffToggle talent={t} up={!!choices[debuffKey(t.id)]} onChange={(up) => setDebuff(t.id, up)} />
-                </div>
-              </li>
-            ))}
+                </li>
+              )
+            })}
           </ul>
         </section>
       )}
@@ -322,7 +336,7 @@ function nodeState(t: TalentInfo, tree: TalentTree): string {
  * One tree as a grid of icons where the game places them, each with its rank: learned in gold,
  * one that can take a rank in green, locked ones dimmed. A choice shows both of its talents' icons
  * halved until one is chosen; a click opens the two to pick from. Lines run from a talent to what
- * needs it. Rows that unlock after points spent show how many on the left.
+ * needs it. Rows still locked show how many more points they need on the left.
  */
 function TreeGrid({
   title,
@@ -436,16 +450,21 @@ function TreeGrid({
         <>
           <div className="talent-grid-scroll">
             <div className="talent-grid-rows" style={{ height: span(rows) }}>
-              {[...rowUnlock].map(([row, least]) => (
-                <span
-                  key={row}
-                  className={`talent-row-lock${tree.missingToUnlock(least) ? '' : ' open'}`}
-                  style={{ top: `calc(var(--cell) * ${row} + var(--node) / 2)` }}
-                  data-tip={`This row unlocks after ${plural(least.unlock!, 'point')} spent in the tree on the rows above.`}
-                >
-                  {least.unlock}
-                </span>
-              ))}
+              {[...rowUnlock].map(([row, least]) => {
+                const missing = tree.missingToUnlock(least)
+                return (
+                  missing > 0 && (
+                    <span
+                      key={row}
+                      className="talent-row-lock"
+                      style={{ top: `calc(var(--cell) * ${row} + var(--node) / 2)` }}
+                      data-tip={`Spend ${plural(missing, 'more point')} in the tree to unlock this row: it needs ${least.unlock} on the rows above.`}
+                    >
+                      {missing}
+                    </span>
+                  )
+                )
+              })}
             </div>
             <div
               className="talent-grid"
@@ -1212,19 +1231,5 @@ function ConditionalBuffs({
         })}
       </ul>
     </section>
-  )
-}
-
-/**
- * Whether the debuff a talent puts on enemies (a better chance to hit or crit them) is kept up on
- * the target: counted only while it is.
- */
-function DebuffToggle({ talent, up, onChange }: { talent: TalentInfo; up: boolean; onChange: (up: boolean) => void }) {
-  const id = `talent-${talent.id}-debuff`
-  return (
-    <p className="talent-debuff">
-      <input id={id} type="checkbox" checked={up} onChange={(e) => onChange(e.target.checked)} />
-      <label htmlFor={id}>Debuff kept up on the target</label>
-    </p>
   )
 }
