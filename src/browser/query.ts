@@ -33,7 +33,7 @@ export function filterStatValue(item: Pick<Item, 'stats' | 'resistances'>, key: 
 }
 
 /** `score` is the planner's: items scored by the character's stat weights (sorted by the picker). */
-export type SortKey = 'itemLevel' | 'tier' | 'name' | 'type' | 'requiredLevel' | 'quality' | 'dps' | 'source' | 'score' | StatKey
+export type SortKey = 'itemLevel' | 'tier' | 'name' | 'requiredLevel' | 'quality' | 'dps' | 'source' | 'score' | StatKey
 
 /**
  * Quality's weight in the "tier" sort. Item level alone misleads at the cap: quality decides the
@@ -76,6 +76,8 @@ export interface ItemQuery {
   /** Items must have every included stat and none of the excluded, in the order they were added. */
   stats: StatFilter[]
   effect: EffectFilter | ''
+  /** `type`: items under a heading per slot and weapon or armor type, sorted within each. */
+  group: '' | 'type'
   sort: SortKey
   descending: boolean
 }
@@ -95,6 +97,7 @@ export const DEFAULT_QUERY: ItemQuery = {
   category: '',
   stats: [],
   effect: '',
+  group: '',
   // Quality first, then item level: at the cap an epic of a lower item level beats a blue.
   sort: 'tier',
   descending: true,
@@ -102,11 +105,11 @@ export const DEFAULT_QUERY: ItemQuery = {
 
 const STAT_KEY_SET = new Set<string>([...Object.values(STAT_KEYS), ...SPELL_STAT_KEYS])
 const FILTER_STAT_SET = new Set<string>([...STAT_KEY_SET, ...RESISTANCE_STATS])
-const SORT_KEYS = new Set<string>(['itemLevel', 'tier', 'name', 'type', 'requiredLevel', 'quality', 'dps', 'source', ...STAT_KEY_SET])
+const SORT_KEYS = new Set<string>(['itemLevel', 'tier', 'name', 'requiredLevel', 'quality', 'dps', 'source', ...STAT_KEY_SET])
 
 /** Sorts where low-to-high reads naturally (A to Z) start ascending; numbers start high to low. */
 export function defaultDescending(key: SortKey): boolean {
-  return key !== 'name' && key !== 'source' && key !== 'type'
+  return key !== 'name' && key !== 'source'
 }
 const CATEGORY_KEYS = new Set<string>(SOURCE_CATEGORIES)
 
@@ -179,6 +182,7 @@ export function parseQuery(params: URLSearchParams): ItemQuery {
     maxSpeed: weapon ? optionalNumber(params.get('speed_max')) : undefined,
     stats: parseStatFilters(params.get('stats')),
     effect: (EFFECT_FILTERS as readonly string[]).includes(effect) ? (effect as EffectFilter) : '',
+    group: params.get('group') === 'type' ? 'type' : '',
     sort: (SORT_KEYS.has(sort) ? sort : DEFAULT_QUERY.sort) as SortKey,
     descending: params.get('dir') !== 'asc',
   }
@@ -214,6 +218,7 @@ export function serializeQuery(query: ItemQuery): URLSearchParams {
   range('speed_max', query.maxSpeed)
   if (query.stats.length) p.set('stats', query.stats.map((f) => (f.exclude ? '-' : '') + f.key).join(','))
   if (query.effect) p.set('effect', query.effect)
+  if (query.group) p.set('group', query.group)
   if (query.sort !== DEFAULT_QUERY.sort) p.set('sort', query.sort)
   if (!query.descending) p.set('dir', 'asc')
   return p
@@ -232,8 +237,6 @@ function sortValue(item: Item, key: SortKey, sourceLabel: (item: Item) => string
       return item.name.toLowerCase()
     case 'source':
       return sourceLabel(item).toLowerCase()
-    case 'type':
-      return itemTypeGroup(item).rank
     case 'itemLevel':
       return item.itemLevel
     case 'tier':
@@ -281,9 +284,9 @@ export function hasFilters(query: ItemQuery): boolean {
   )
 }
 
-/** Keeps the sort and clears every filter. */
+/** Keeps the grouping and sort and clears every filter. */
 export function clearFilters(query: ItemQuery): ItemQuery {
-  return { ...DEFAULT_QUERY, sort: query.sort, descending: query.descending }
+  return { ...DEFAULT_QUERY, group: query.group, sort: query.sort, descending: query.descending }
 }
 
 function inRange(value: number, min: number | undefined, max: number | undefined): boolean {
@@ -344,7 +347,15 @@ export function filterItems(items: Item[], query: ItemQuery, ctx: FilterContext 
     if (v === undefined) labels.set(item, (v = sortValue(item, query.sort, sourceLabel)))
     return v
   }
+  const groups = new Map<Item, number>()
+  const group = (item: Item) => {
+    let g = groups.get(item)
+    if (g === undefined) groups.set(item, (g = itemTypeGroup(item).rank))
+    return g
+  }
   return result.sort((a, b) => {
+    // Grouped, each type keeps together, in the order of the slots: one-hand before two-hand.
+    if (query.group === 'type' && group(a) !== group(b)) return group(a) - group(b)
     const va = value(a)
     const vb = value(b)
     if (va < vb) return -dir

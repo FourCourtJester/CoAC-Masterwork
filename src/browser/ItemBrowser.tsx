@@ -145,6 +145,7 @@ export function ItemBrowser() {
           // The Item level column sorts by tier (quality, then item level).
           sort={query.sort === 'tier' ? 'itemLevel' : query.sort}
           descending={query.descending}
+          grouped={query.group === 'type'}
           onSort={(clicked: SortKey) => {
             const key = clicked === 'itemLevel' ? 'tier' : clicked
             update({ ...query, sort: key, descending: key === query.sort ? !query.descending : defaultDescending(key) })

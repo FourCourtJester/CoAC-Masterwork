@@ -256,6 +256,10 @@ export function ItemFilters({ query, onChange, options, weapons, browser = false
             </optgroup>
           ))}
         </select>
+        <select value={query.group} onChange={(e) => set('group', e.target.value as ItemQuery['group'])} aria-label="Group items">
+          <option value="">No grouping</option>
+          <option value="type">Group by type</option>
+        </select>
         {effects.length > 0 && (
           <select value={query.effect} onChange={(e) => set('effect', e.target.value as EffectFilter | '')} aria-label="Special effects">
             <option value="">Special effects: any</option>

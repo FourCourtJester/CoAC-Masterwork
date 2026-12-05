@@ -70,6 +70,8 @@ interface Props {
   sourceOf: (item: Item) => SourceSummary
   sort: SortKey
   descending: boolean
+  /** Items come grouped by type: each group starts under a heading with its count. */
+  grouped?: boolean
   /** Called when a column header is clicked. */
   onSort: (key: SortKey) => void
   /** False to leave out the stats line under the item level (the planner's slot picker). */
@@ -98,6 +100,7 @@ export function ItemList({
   sourceOf,
   sort,
   descending,
+  grouped = false,
   onSort,
   showStats = true,
   externalLinks = false,
@@ -129,10 +132,10 @@ export function ItemList({
   }, [items, tooltip])
 
   // The rows: each item, then its versions when it's expanded.
-  // Sorted by type, each type starts under a heading with its count.
+  // Grouped by type, each type starts under a heading with its count.
   const rows = useMemo(() => {
     const out: Row[] = []
-    const groups = sort === 'type' ? items.map((item) => itemTypeGroup(item).label) : []
+    const groups = grouped ? items.map((item) => itemTypeGroup(item).label) : []
     items.forEach((item, i) => {
       if (groups.length && groups[i] !== groups[i - 1]) {
         let count = 1
@@ -143,7 +146,7 @@ export function ItemList({
       if (variants && expanded.has(item.id)) out.push(...variants(item).map((variant) => ({ item, variant })))
     })
     return out
-  }, [items, variants, expanded, sort])
+  }, [items, variants, expanded, grouped])
   const toggle = (id: number) =>
     setExpanded((prev) => {
       const next = new Set(prev)
@@ -186,18 +189,6 @@ export function ItemList({
             return (
               <span key={c.label} className={`sort-button ${c.className}`}>
                 {c.label}
-              </span>
-            )
-          }
-          // Name shares its column with Type, the line under it ("Two-Hand · Axe").
-          if (c.key === 'name') {
-            return (
-              <span key="name" className={`sort-pair ${c.className}`}>
-                {sortButton('name', 'Name')}
-                <span className="sort-pair-sep" aria-hidden="true">
-                  ·
-                </span>
-                {sortButton('type', 'Type')}
               </span>
             )
           }

@@ -51,7 +51,7 @@ export function readPickerFilters(raw: string | null, characterId: string, slot:
 export function writePickerFilters(raw: string | null, characterId: string, slot: string, filters: PickerFilters): string {
   const saved = parseSaved(raw)
   const slots = { ...saved[characterId] }
-  if (hasFilters(filters.query) || filters.hand) {
+  if (hasFilters(filters.query) || filters.query.group || filters.hand) {
     const params = serializeQuery(filters.query)
     if (filters.hand) params.set('hand', filters.hand)
     slots[slot] = params.toString()

@@ -1479,7 +1479,24 @@ button.enchant-row:hover {
   grid-column: 1 / -1;
 }
 
-/* Consumables: an icon, then the slot's name and its pick in line, the game text below. */
+/* Consumables: two columns, the flask and elixirs down the first, food and the weapons the second. */
+.consumable-list ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(3, auto);
+  grid-auto-flow: column;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .consumable-list ul {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-auto-flow: row;
+  }
+}
+
+/* Each: an icon, then the slot's name and its pick in line, the game text below. */
 .consumable {
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
@@ -2694,18 +2711,7 @@ button.enchant-row:hover {
   justify-content: flex-end;
 }
 
-.sort-pair {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.sort-pair-sep {
-  color: var(--muted);
-  font-size: 0.8em;
-}
-
-/* A heading over each type when the list is sorted by type. */
+/* A heading over each type when the list is grouped by type. */
 .item-group-row {
   position: absolute;
   left: 0;

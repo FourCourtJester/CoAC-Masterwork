@@ -239,17 +239,22 @@ describe('tier sort', () => {
   })
 })
 
-describe('type sort', () => {
-  it('groups one-handers before two-handers, each by weapon type, best item level first', () => {
+describe('group by type', () => {
+  it('groups one-handers before two-handers, each by weapon type, sorted within each', () => {
     const w = (id: number, inventoryType: number, subclass: number, itemLevel: number) =>
       item({ id, inventoryType, class: 2, subclass, itemLevel })
     const items = [w(1, 17, 1, 60), w(2, 13, 4, 55), w(3, 13, 0, 50), w(4, 17, 5, 60), w(5, 13, 0, 58)]
-    expect(ids(filterItems(items, q({ sort: 'type', descending: false })))).toEqual([5, 3, 2, 1, 4])
+    expect(ids(filterItems(items, q({ group: 'type' })))).toEqual([5, 3, 2, 1, 4])
+    // Within each type, the sort: lowest item level first.
+    expect(ids(filterItems(items, q({ group: 'type', sort: 'itemLevel', descending: false })))).toEqual([3, 5, 2, 1, 4])
     expect(itemTypeGroup(items[0]!).label).toBe('Two-Hand · Axe')
     expect(itemTypeGroup(helm).label).toBe('Head · Plate')
   })
 
   it('reads from a link', () => {
-    expect(parseQuery(new URLSearchParams('sort=type')).sort).toBe('type')
+    expect(parseQuery(new URLSearchParams('group=type')).group).toBe('type')
+    expect(serializeQuery(q({ group: 'type' })).toString()).toBe('group=type')
+    // Clearing the filters keeps it.
+    expect(clearFilters(q({ group: 'type', minDps: 10 })).group).toBe('type')
   })
 })

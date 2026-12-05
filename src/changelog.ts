@@ -21,7 +21,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       'Talents are shaped as in the game: a square for an ability you cast, a circle for a passive, an octagon for a choice. Lines run between talents as the game draws them, each with an arrow pointing at the talent it opens; a line lights up once the talent above it is learned. Ranks sit under the middle of each icon, clear of most lines.',
       'The trees sit over their class’s background from the game, one scene across both trees as in the game, and size themselves to fit beside each other with no scrollbar. On wide screens (1080p and up) both trees and the spec’s track fit the panel without scrolling. A toggle in the bar shows one tree alone, larger, with the spec’s track in a column beside the spec tree; the planner remembers your pick.',
       'Each spec’s track, the column the game draws at the right of the spec tree, sits in a strip under both trees: the passives the spec grants as you level, and for supports the pairs to pick from, each one icon split in two with the level it opens at. Click one to pick, right-click to clear it. A talent that needs one of the track’s passives is linked to a small icon of it at the tree’s right edge, where the column used to be; hover it for the passive.',
-      'A Consumables view beside Conditionals: pick a flask or a battle and a guardian elixir, a food, and an oil or stone for each weapon, stacking as they do on the server. Each list puts the best for your stat weights first. Stats counts them, with a Consumables line in the stat tooltips; item scores leave them out.',
+      'A Consumables view beside Conditionals: pick a flask or a battle and a guardian elixir, a food, and an oil or stone for each weapon, stacking as they do on the server. Each list puts the best for your stat weights first, two to a row, and a flask of the same resistance to every school reads “25 All Res”. Stats counts them, with a Consumables line in the stat tooltips; item scores leave them out.',
       'Oils and stones only go on a weapon they fit: a sharpening stone needs a blade, a weightstone a blunt weapon, and none of them fit an empty hand.',
       'Buffs your character casts from its talents, like Flourishing Growth, Primal Awakening, the Ancients or a Barbarian’s War Cry, are listed in a Conditionals view of their own, beside Talents, with the debuffs your talents put on the target and your race’s passives. Switch one on and Stats counts it, with its own Conditional line in the stat tooltips. They’re off by default, and item scores leave them out.',
       'Buffs that only add health or armor are in too: Golem Form, Protective Roar, Rock Barrier and the like.',
@@ -31,7 +31,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       'Spells that weaken enemies (Witchblight) or guarantee your next few crits, parries or blocks (Annihilation, Counter Stance) aren’t shown as buffs any more.',
       'Share links carry which buffs are on, and your consumables.',
       'The Items page’s location list only offers places something comes from: Deeprun Tram is gone.',
-      'Item lists sort by Type too (beside Name): weapons group under headings by hand and kind, one-hand axes, maces and swords before two-hand axes and maces, and armor by slot and armor type.',
+      'A “Group by type” choice after “Add a stat…” puts items under headings by hand and kind, one-hand axes, maces and swords before two-hand axes and maces, and armor by slot and armor type, each group in the order you sort by (score, DPS, item level…).',
     ],
   },
   {
