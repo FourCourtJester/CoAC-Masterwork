@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { ClassInfo, Consumable, Item, RaceTrait, TalentInfo } from '../data/schema.ts'
 import type { StatTotals } from './build.ts'
 import { MANA_LINE, type RatingContext, STAT_GROUPS, type StatLine, type Weights, hasWeights } from './statLines.ts'
-import { TalentList } from './TalentList.tsx'
+import { ConditionalList, TalentList } from './TalentList.tsx'
 import { ConsumableList } from './ConsumableList.tsx'
 import type { ConsumableChoices, ConsumableSlot } from './consumables.ts'
 import type { TalentChoices, TrackTier } from './talents.ts'
@@ -11,12 +11,13 @@ const POWER_NAMES: Record<number, string> = { 0: 'Mana', 1: 'Rage', 2: 'Focus', 
 
 const fmt = (n: number, decimals = 0) => n.toLocaleString(undefined, { maximumFractionDigits: decimals, minimumFractionDigits: decimals && n ? decimals : 0 })
 
-export type StatView = 'stats' | 'weights' | 'talents' | 'consumables'
+export type StatView = 'stats' | 'weights' | 'talents' | 'conditionals' | 'consumables'
 
 const VIEW_LABELS: Record<StatView, string> = {
   stats: 'Stats',
   weights: 'Stat weights',
   talents: 'Talents',
+  conditionals: 'Conditionals',
   consumables: 'Consumables',
 }
 
@@ -78,7 +79,7 @@ export function StatSummary({
     <section className={`stat-summary${weighting ? ' weighting' : ''}`} aria-label="Character stats">
       <div className="stat-summary-bar">
         <div className="segmented" role="group" aria-label="Show">
-          {(['stats', 'weights', 'talents', 'consumables'] as const).map((v) => (
+          {(['stats', 'weights', 'talents', 'conditionals', 'consumables'] as const).map((v) => (
             <button key={v} type="button" aria-pressed={view === v} onClick={() => onView(v)}>
               {VIEW_LABELS[v]}
             </button>
@@ -114,6 +115,14 @@ export function StatSummary({
             )}
           </>
         )}
+        {view === 'conditionals' && (
+          <span
+            className="stat-summary-hint"
+            data-tip="Buffs your talents cast, procs and forms, debuffs kept up on the target, and your race's passives. Switch on what's up: the Stats view counts it; item scores leave it out."
+          >
+            Switch on what&apos;s up: counted in Stats, not in item scores.
+          </span>
+        )}
         {view === 'consumables' && (
           <>
             <span
@@ -141,6 +150,8 @@ export function StatSummary({
         />
       ) : view === 'talents' ? (
         <TalentList {...talents} choices={talentChoices} onChoices={onTalentChoices} />
+      ) : view === 'conditionals' ? (
+        <ConditionalList {...talents} choices={talentChoices} onChoices={onTalentChoices} />
       ) : (
       /* Three rows of three, each row's panels the same height. */
       <div className="stat-groups">

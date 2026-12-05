@@ -68,7 +68,7 @@ interface Props {
  * give one back, within each tree's points, its rows' locks and what each talent needs first. The
  * Stats view counts what's learned.
  */
-export function TalentList({ cls, specId, track, trackBuffs, conditional, racials, className, specName, raceName, available, choices, onChoices }: Props) {
+export function TalentList({ cls, specId, track, className, specName, available, choices, onChoices }: Props) {
   const background = useTreeBackgrounds()
   if (!available) {
     return (
@@ -101,26 +101,6 @@ export function TalentList({ cls, specId, track, trackBuffs, conditional, racial
     if (hasDebuff(talent) && !tree.rank(talent)) next[debuffKey(talent.id)] = 1
     onChoices(next)
   }
-  const setBuff = (talent: TalentInfo, up: boolean) => {
-    const next = { ...choices }
-    // A track's buff is picked with it, and drops the other options of its tier.
-    if (trackBuffs.some((t) => t.id === talent.id)) {
-      for (const o of trackBuffs.filter((t) => t.choiceGroup === talent.choiceGroup)) {
-        delete next[o.id]
-        delete next[buffKey(o.id)]
-      }
-      if (up) next[talent.id] = 1
-    }
-    if (up) next[buffKey(talent.id)] = 1
-    else delete next[buffKey(talent.id)]
-    onChoices(next)
-  }
-  const setDebuff = (id: number, up: boolean) => {
-    const next = { ...choices }
-    if (up) next[debuffKey(id)] = 1
-    else delete next[debuffKey(id)]
-    onChoices(next)
-  }
   // One option per tier: picking one clears the others; picking it again clears it.
   const pick = (tier: TrackTier, id: number) => {
     const next = { ...choices }
@@ -138,11 +118,6 @@ export function TalentList({ cls, specId, track, trackBuffs, conditional, racial
   }
   const problems = tree.problems()
   const spec = specTrack(tree.specTree)
-  const picked = track.flatMap((tier) => tier.options.filter((t) => choices[t.id]))
-  const debuffs = [
-    ...[...tree.classTree, ...tree.specTree].filter((t) => tree.rank(t) > 0 && hasDebuff(t)),
-    ...picked.filter(hasDebuff),
-  ]
   // Both trees' spots the same size: as many as the wider tree has across (and its ports), and the
   // taller has down.
   const classGrid = gridLayout(tree.classTree)
@@ -195,6 +170,55 @@ export function TalentList({ cls, specId, track, trackBuffs, conditional, racial
         />
       )}
       </div>
+    </div>
+  )
+}
+
+/**
+ * What the character has that isn't always on, apart from the trees: the conditionals its talents
+ * give (switched on to count), the debuffs its talents put on the target (counted while kept up),
+ * and its race's passives. The Stats view counts what's on; item scores leave it out.
+ */
+export function ConditionalList({ cls, specId, track, trackBuffs, conditional, racials, raceName, choices, onChoices }: Props) {
+  const tree = new TalentTree(cls, specId, choices)
+  const setBuff = (talent: TalentInfo, up: boolean) => {
+    const next = { ...choices }
+    // A track's buff is picked with it, and drops the other options of its tier.
+    if (trackBuffs.some((t) => t.id === talent.id)) {
+      for (const o of trackBuffs.filter((t) => t.choiceGroup === talent.choiceGroup)) {
+        delete next[o.id]
+        delete next[buffKey(o.id)]
+      }
+      if (up) next[talent.id] = 1
+    }
+    if (up) next[buffKey(talent.id)] = 1
+    else delete next[buffKey(talent.id)]
+    onChoices(next)
+  }
+  const setDebuff = (id: number, up: boolean) => {
+    const next = { ...choices }
+    if (up) next[debuffKey(id)] = 1
+    else delete next[debuffKey(id)]
+    onChoices(next)
+  }
+  const picked = track.flatMap((tier) => tier.options.filter((t) => choices[t.id]))
+  const debuffs = [
+    ...[...tree.classTree, ...tree.specTree].filter((t) => tree.rank(t) > 0 && hasDebuff(t)),
+    ...picked.filter(hasDebuff),
+  ]
+  if (!conditional.length && !debuffs.length && !racials.length) {
+    return (
+      <p className="talent-empty">
+        Nothing conditional yet: buffs the character casts, procs, forms and debuffs on the target show here once their talents are
+        learned in Talents.
+      </p>
+    )
+  }
+  return (
+    <div className="talent-trees">
+      {!conditional.length && !debuffs.length && (
+        <p className="talent-empty">Buffs, procs, forms and debuffs from your talents show here once they&apos;re learned in Talents.</p>
+      )}
       {conditional.length > 0 && <ConditionalBuffs buffs={conditional} choices={choices} onBuff={setBuff} />}
       {debuffs.length > 0 && (
         <section className="talent-tree talent-wide">

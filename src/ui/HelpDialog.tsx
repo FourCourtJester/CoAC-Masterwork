@@ -81,9 +81,12 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
             rank, right-click (or shift-click) to give one back; point at one for its tooltip. Each tree has its own points (26 and 25 at level 60), and a row
             unlocks once enough points are spent in the tree above it; the number beside a row says how many. Your spec&rsquo;s
             signature talent comes with the spec, and talents a spec grants count by themselves. Supports pick one buff per
-            tier of their track. Talents that aren&rsquo;t always on (buffs you cast, buffs from a proc at their
-            most stacks, bonuses in a form) are listed under Conditionals, off until you switch them on; Stats then counts
-            them (item scores don&rsquo;t). Bonuses for a weapon type count with a fitting weapon; ones needing a shield are listed but not counted.
+            tier of their track. Bonuses for a weapon type count with a fitting weapon; ones needing a shield are listed but not counted.
+          </li>
+          <li>
+            <strong>Conditionals</strong> lists what your talents give only some of the time (buffs you cast, buffs from a proc at
+            their most stacks, bonuses in a form), off until you switch them on; Stats then counts them (item scores don&rsquo;t).
+            Debuffs your talents put on the target count while kept up, and your race&rsquo;s passives are listed there too.
           </li>
           <li>
             <strong>Consumables</strong>: a flask or a battle and a guardian elixir, a food, and an oil or stone for each weapon,
