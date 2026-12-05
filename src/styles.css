@@ -1279,9 +1279,39 @@ button.enchant-row:hover {
 /* Talents: the class tree beside the spec's, the spec's track under both, then the lists. */
 .talent-trees {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
-  align-items: start;
+}
+
+.talent-fit {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+/*
+ * Wide screens, where the panel's height is set: the trees and the track fill what shows of it
+ * under the bar (12px of padding, then the bar's 36px and 8px under it), the lists below.
+ */
+@media (min-width: 1201px) {
+  .stat-summary {
+    container: summary / size;
+  }
+
+  .talent-fit {
+    height: calc(100cqh - 44px);
+    min-height: 340px;
+  }
+
+  .talent-fit .talent-grid-tree {
+    container-type: size;
+    overflow: auto;
+  }
+
+  /* As tall as the box holds, under the head and the grid's padding. */
+  .talent-fit .talent-grid-scroll {
+    --cell-down: calc((100cqh - 1.375rem - 12px) / (var(--rows) - 1 + var(--node-share)));
+  }
 }
 
 .talent-tree {
@@ -1461,8 +1491,10 @@ button.enchant-row:hover {
 }
 
 /*
- * A tree's grid fits its box: a spot (an icon and the gap after it) is --cell wide, as many across
- * as the wider tree has (--cols, with --node-share of the last for its icon alone), within limits.
+ * A tree's grid fits its box: a spot (an icon and the gap after it) is --cell wide and tall, as
+ * many across as the wider tree has (--cols, with --node-share of the last for its icon alone, and
+ * --rail-share for the track's ports) and, on wide screens, as many down as the taller has, within
+ * limits.
  */
 .talent-grid-tree {
   container-type: inline-size;
@@ -1470,7 +1502,8 @@ button.enchant-row:hover {
 }
 
 .talent-grid-scroll {
-  --cell: clamp(28px, calc((100cqw - 1.3rem - 16px) / (var(--cols) - 1 + var(--node-share))), 54px);
+  --cell-across: calc((100cqw - 1.3rem - 16px) / (var(--cols) - 1 + var(--node-share) + var(--rail-share)));
+  --cell: clamp(28px, min(var(--cell-across), var(--cell-down, 54px)), 54px);
   --node: calc(var(--cell) * var(--node-share));
 }
 
@@ -1490,10 +1523,13 @@ button.enchant-row:hover {
 }
 
 /* A talent tree: its points in the head, the grid of icons. */
-.talent-grid-head {
+.talent-tree h3.talent-grid-head {
   display: flex;
   align-items: baseline;
   gap: 10px;
+  height: 1.375rem;
+  margin: 0;
+  line-height: 1.375rem;
 }
 
 .talent-points {
@@ -1699,19 +1735,70 @@ button.enchant-row:hover {
   background: rgb(0 0 0 / 0.7);
 }
 
-/* The spec's track under both trees: its spots in a row, each an icon and its name. */
+/* The spec's track under both trees: its name, then its spots in a row, each an icon and its name. */
 .talent-spec-track {
-  padding: 8px 10px 10px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 12px;
+}
+
+.talent-tree.talent-spec-track h3 {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 2px;
+  width: 8rem;
+  margin: 0;
+}
+
+.talent-spec-track .talent-track-hint {
+  margin: 0;
+  text-transform: none;
+  letter-spacing: 0;
 }
 
 .talent-track-spots {
-  --node: 40px;
+  --node: 36px;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  flex: 1;
+  min-width: 0;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
   gap: 8px 12px;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* A passive of the track a talent needs, at the tree's right edge, linked to the talent. */
+.talent-port {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  width: calc(var(--cell) * 0.46);
+  height: calc(var(--cell) * 0.46);
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--accent) 70%, transparent);
+  border-radius: 50%;
+  background: var(--surface);
+  cursor: help;
+}
+
+.talent-port .item-icon {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+}
+
+.talent-port.locked {
+  border-color: var(--border);
+  filter: grayscale(1) brightness(0.6);
+}
+
+.talent-port:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
 }
 
 .talent-track-spot {

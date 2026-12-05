@@ -20,9 +20,18 @@ const NOT_COUNTED: Record<NonNullable<TalentEffect['notCounted']>, string> = {
 
 /**
  * A talent's icon, as a share of its spot in the grid; the rest is the gap to the next. A spot is
- * `--cell` wide (styles.css), sized so the widest tree fits its box.
+ * `--cell` wide and tall (styles.css), sized so both trees fit their boxes across and down.
  */
-const NODE_SHARE = 0.75
+const NODE_SHARE = 0.8
+
+/**
+ * The spots' share at the spec tree's right edge for the track's ports, when a talent needs one of
+ * its passives: the track was the tree's last column, so its links run right, to a port there.
+ */
+const RAIL_SHARE = 0.6
+
+/** A port's icon, as a share of a spot. */
+const PORT_SHARE = 0.46
 
 /** Where a spot in the grid is, from 0 at the top left. */
 const spotAt = (row: number, column: number): CSSProperties => ({
@@ -134,11 +143,19 @@ export function TalentList({ cls, specId, track, trackBuffs, conditional, racial
     ...[...tree.classTree, ...tree.specTree].filter((t) => tree.rank(t) > 0 && hasDebuff(t)),
     ...picked.filter(hasDebuff),
   ]
-  // Both trees' spots the same size: as many as the wider tree has across.
-  const columns = Math.max(gridLayout(tree.classTree).columns, gridLayout(spec.grid).columns, 1)
+  // Both trees' spots the same size: as many as the wider tree has across (and its ports), and the
+  // taller has down.
+  const classGrid = gridLayout(tree.classTree)
+  const specGrid = gridLayout(spec.grid)
+  const columns = Math.max(classGrid.columns, specGrid.columns, 1)
+  const rows = Math.max(classGrid.rows, specGrid.rows, 1)
+  const trackIds = new Set(spec.track.map((t) => t.id))
+  const linked = spec.grid.some((t) => t.requires?.some((id) => trackIds.has(id)))
+  const sizes = { '--cols': columns, '--rows': rows, '--node-share': NODE_SHARE, '--rail-share': linked ? RAIL_SHARE : 0 }
   return (
-    <div className="talent-trees" style={{ '--cols': columns, '--node-share': NODE_SHARE } as CSSProperties}>
+    <div className="talent-trees">
       {problems.length > 0 && <TalentProblems problems={problems} />}
+      <div className="talent-fit" style={sizes as CSSProperties}>
       <TreeGrid
         title={className ?? 'Class'}
         which="class"
@@ -156,6 +173,7 @@ export function TalentList({ cls, specId, track, trackBuffs, conditional, racial
           which="spec"
           background={(specId !== undefined ? background(`spec-${specId}`) : undefined) ?? (cls && background(`class-${cls.id}`))}
           talents={spec.grid}
+          ports={linked ? spec.track : []}
           tree={tree}
           specId={specId}
           onRank={setRank}
@@ -176,6 +194,7 @@ export function TalentList({ cls, specId, track, trackBuffs, conditional, racial
           onPick={pick}
         />
       )}
+      </div>
       {conditional.length > 0 && <ConditionalBuffs buffs={conditional} choices={choices} onBuff={setBuff} />}
       {debuffs.length > 0 && (
         <section className="talent-tree talent-wide">
@@ -272,6 +291,7 @@ function TreeGrid({
   which,
   background,
   talents,
+  ports = [],
   tree,
   specId,
   onRank,
@@ -283,6 +303,11 @@ function TreeGrid({
   /** The tree's background from the game, if the data has it. */
   background?: string | undefined
   talents: TalentInfo[]
+  /**
+   * The track's passives its talents need, shown in the strip under the trees: each is a port at
+   * the tree's right edge, beside the talents needing it, linked to them.
+   */
+  ports?: TalentInfo[]
   tree: TalentTree
   specId: number | undefined
   onRank: (talent: TalentInfo, rank: number) => void
@@ -297,7 +322,25 @@ function TreeGrid({
   const spent = tree.spent(which)
   const points = tree.points[which]
   const byId = new Map(cells.flatMap((c) => [c.talent, ...(c.choice ? [c.choice] : [])].map((t) => [t.id, c] as const)))
-  const talentById = new Map(talents.map((t) => [t.id, t]))
+  const talentById = new Map([...talents, ...ports].map((t) => [t.id, t]))
+  // A port in each row with a talent needing a passive of the track: one per passive, side by side
+  // from the right edge if a row has two.
+  const rowPorts: { row: number; port: TalentInfo; slot: number }[] = []
+  for (const c of cells) {
+    for (const t of [c.talent, ...(c.choice ? [c.choice] : [])]) {
+      for (const id of t.requires ?? []) {
+        const port = ports.find((p) => p.id === id)
+        if (!port || rowPorts.some((r) => r.row === c.row && r.port === port)) continue
+        rowPorts.push({ row: c.row, port, slot: rowPorts.filter((r) => r.row === c.row).length })
+      }
+    }
+  }
+  const rail = rowPorts.length ? RAIL_SHARE : 0
+  // A port's centre, in spots: in the rail right of the last column, a row's second further in.
+  const portCenter = (row: number, slot: number) => ({
+    x: columns - 1 + NODE_SHARE + RAIL_SHARE / 2 - slot * PORT_SHARE * 1.1,
+    y: row + NODE_SHARE / 2,
+  })
   // The points each row unlocks after: the least of its bought talents'.
   const rowUnlock = new Map<number, TalentInfo>()
   for (const c of cells) {
@@ -325,7 +368,7 @@ function TreeGrid({
     setTip(undefined)
   }
   // A scroll moves the talent from under its tooltip; a tap elsewhere (on a touch screen) puts it away.
-  useDismiss(!!tip, () => setTip(undefined), '.talent-node, .talent-choice-menu')
+  useDismiss(!!tip, () => setTip(undefined), '.talent-node, .talent-port, .talent-choice-menu')
   // The open choice closes on a scroll, a tap away from it, or Escape (back to its icon).
   useDismiss(!!menu, () => setMenu(undefined), '.talent-choice-menu, .talent-node.choice', () =>
     setMenu((cur) => {
@@ -368,16 +411,17 @@ function TreeGrid({
             </div>
             <div
               className="talent-grid"
-              style={{ width: span(columns), height: span(rows) }}
+              style={{ width: `calc(${span(columns)} + var(--cell) * ${rail})`, height: span(rows) }}
               onMouseLeave={() => setTip(undefined)}
             >
-              <svg className="talent-links" viewBox={`0 0 ${columns - 1 + NODE_SHARE} ${rows - 1 + NODE_SHARE}`} aria-hidden="true">
+              <svg className="talent-links" viewBox={`0 0 ${columns - 1 + NODE_SHARE + rail} ${rows - 1 + NODE_SHARE}`} aria-hidden="true">
                 {cells.flatMap((c) =>
                   [c.talent, ...(c.choice ? [c.choice] : [])].flatMap((to) =>
                     (to.requires ?? []).flatMap((id) => {
                       const from = byId.get(id)
-                      if (!from) return []
-                      const a = center(from)
+                      const port = from ? undefined : rowPorts.find((r) => r.row === c.row && r.port.id === id)
+                      if (!from && !port) return []
+                      const a = from ? center(from) : portCenter(port!.row, port!.slot)
                       const b = center(c)
                       return [
                         <line
@@ -393,6 +437,29 @@ function TreeGrid({
                   ),
                 )}
               </svg>
+              {rowPorts.map(({ row, port, slot }) => {
+                const granted = tree.rank(port) > 0
+                const at = portCenter(row, slot)
+                return (
+                  <span
+                    key={`${row}-${port.id}`}
+                    className={`talent-port ${granted ? 'granted' : 'locked'}`}
+                    style={{
+                      left: `calc(var(--cell) * ${at.x - PORT_SHARE / 2})`,
+                      top: `calc(var(--cell) * ${at.y - PORT_SHARE / 2})`,
+                    }}
+                    tabIndex={0}
+                    role="img"
+                    aria-label={`Needs ${port.name}, from the track${granted ? '' : ': not granted yet'}`}
+                    aria-describedby={tip?.id === port.id ? `talent-tip-${port.id}` : undefined}
+                    onMouseEnter={(e) => showTip(port, e.currentTarget)}
+                    onFocus={(e) => showTip(port, e.currentTarget)}
+                    onBlur={() => setTip((cur) => (cur?.id === port.id ? undefined : cur))}
+                  >
+                    <ItemIcon icon={port.icon} size="small" />
+                  </span>
+                )
+              })}
               {cells.map((cell) => {
                 const { talent: t, row, column } = cell
                 if (cell.choice) {
