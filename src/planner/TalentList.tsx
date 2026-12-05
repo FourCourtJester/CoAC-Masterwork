@@ -359,7 +359,7 @@ function TreeGrid({
   // The talent whose tooltip is up, and where it is on screen; `pair` for a choice not yet made.
   const [tip, setTip] = useState<{ id: number; rect: DOMRect; pair?: boolean }>()
   // The choice whose two talents are open to pick from, by its first talent, and its icon.
-  const [menu, setMenu] = useState<{ id: number; node: HTMLElement }>()
+  const [menu, setMenu] = useState<{ id: number; node: HTMLElement; hover?: boolean }>()
   const { cells, rows, columns } = gridLayout(talents)
   const spent = tree.spent(which)
   const points = tree.points[which]
@@ -526,10 +526,11 @@ function TreeGrid({
                       cell={cell}
                       tree={tree}
                       open={menu?.id === t.id}
-                      onOpen={(node) => {
+                      onOpen={(node, hover) => {
                         setTip(undefined)
-                        setMenu((cur) => (cur?.id === t.id ? undefined : { id: t.id, node }))
+                        setMenu((cur) => nextMenu(cur, { id: t.id, node, hover }, hover))
                       }}
+                      onLeave={(to) => setMenu((cur) => (cur?.id === t.id && cur.hover && !inChoiceMenu(to) ? undefined : cur))}
                       onRemove={remove}
                       onTip={showTip}
                       onTipEnd={() => setTip((cur) => (cur && byId.get(cur.id) === cell ? undefined : cur))}
@@ -575,6 +576,8 @@ function TreeGrid({
               onPick={pick}
               onTip={showTip}
               onTipEnd={() => setTip(undefined)}
+              hover={menu.hover}
+              onLeave={() => setMenu((cur) => (cur?.hover ? undefined : cur))}
             />
           )}
           {shown && tip && !tip.pair && <TalentTooltip talent={shown} title={title} rect={tip.rect} tree={tree} specId={specId} />}
@@ -600,6 +603,7 @@ function ChoiceNode({
   tree,
   open,
   onOpen,
+  onLeave,
   onRemove,
   onTip,
   onTipEnd,
@@ -608,7 +612,10 @@ function ChoiceNode({
   cell: TreeCell
   tree: TalentTree
   open: boolean
-  onOpen: (node: HTMLElement) => void
+  /** Opens its talents: on a hover, until the pointer leaves them; on a click, until put away. */
+  onOpen: (node: HTMLElement, hover: boolean) => void
+  /** The pointer left its icon, for `to`. */
+  onLeave: (to: EventTarget | null) => void
   onRemove: (t: TalentInfo, e?: MouseEvent) => void
   onTip: (t: TalentInfo, el: Element, pair?: boolean) => void
   onTipEnd: () => void
@@ -628,9 +635,10 @@ function ChoiceNode({
       aria-haspopup="menu"
       aria-expanded={open}
       aria-describedby={tipId !== undefined && pair.some((t) => t.id === tipId) ? `talent-tip-${tipId}` : undefined}
-      onClick={(e) => (e.shiftKey && chosen ? onRemove(chosen, e) : onOpen(e.currentTarget))}
+      onClick={(e) => (e.shiftKey && chosen ? onRemove(chosen, e) : onOpen(e.currentTarget, false))}
       onContextMenu={(e) => (chosen ? onRemove(chosen, e) : e.preventDefault())}
-      onMouseEnter={(e) => !open && tip(e.currentTarget)}
+      onMouseEnter={(e) => onOpen(e.currentTarget, true)}
+      onMouseLeave={(e) => onLeave(e.relatedTarget)}
       onFocus={(e) => {
         if (!open && e.currentTarget.matches(':focus-visible')) tip(e.currentTarget)
       }}
@@ -655,7 +663,23 @@ function ChoiceNode({
   )
 }
 
-/** A choice's talents, opened from its icon: click one to take it in place of the other. */
+/** Whether the pointer moved onto a choice's open talents. */
+const inChoiceMenu = (to: EventTarget | null) => to instanceof Element && !!to.closest('.talent-choice-menu')
+
+/**
+ * The choice open after a hover or click on a choice's icon: a hover opens it (or keeps it open); a
+ * click keeps one a hover opened, and puts away one a click opened.
+ */
+function nextMenu<M extends { node: HTMLElement; hover?: boolean }>(cur: M | undefined, open: NoInfer<M>, hover: boolean): M | undefined {
+  if (cur?.node !== open.node) return open
+  if (hover) return cur
+  return cur.hover ? { ...cur, hover: false } : undefined
+}
+
+/**
+ * A choice's talents, as the game shows them: two round icons popping out over its octagon, each
+ * with its tooltip. Click one to take it in place of the other.
+ */
 function ChoiceMenu({
   talents,
   node,
@@ -664,6 +688,8 @@ function ChoiceMenu({
   onPick,
   onTip,
   onTipEnd,
+  hover = false,
+  onLeave,
 }: {
   talents: readonly TalentInfo[]
   node: HTMLElement
@@ -673,22 +699,27 @@ function ChoiceMenu({
   onPick: (t: TalentInfo) => void
   onTip: (t: TalentInfo, el: Element) => void
   onTipEnd: () => void
+  /** Opened by a hover: it closes once the pointer leaves it and the icon. */
+  hover?: boolean
+  onLeave?: () => void
 }) {
   const box = useRef<HTMLDivElement>(null)
-  const [position, setPosition] = useState<{ left: number; top: number }>()
+  const [position, setPosition] = useState<CSSProperties>()
   useLayoutEffect(() => {
     if (!box.current) return
-    const r = box.current.getBoundingClientRect()
     const at = node.getBoundingClientRect()
+    // Each a little bigger than the octagon, side by side over its top half.
+    const size = Math.round(at.width * 1.1)
+    box.current.style.setProperty('--choice-size', `${size}px`)
+    const r = box.current.getBoundingClientRect()
     const left = Math.max(8, Math.min(at.left + at.width / 2 - r.width / 2, window.innerWidth - r.width - 8))
-    const below = at.bottom + 8
-    const top = below + r.height > window.innerHeight - 8 ? Math.max(8, at.top - 8 - r.height) : below
-    setPosition({ left, top })
+    const top = Math.max(8, at.top + at.height * 0.3 - r.height)
+    setPosition({ left, top, '--choice-size': `${size}px` } as CSSProperties)
   }, [node])
-  // The keyboard starts on the talent chosen, or the first.
+  // A click or the keyboard starts on the talent chosen, or the first; a hover leaves the focus.
   useEffect(() => {
-    box.current?.querySelector<HTMLElement>('[aria-checked="true"], [role="menuitemradio"]')?.focus()
-  }, [])
+    if (!hover) box.current?.querySelector<HTMLElement>('[aria-checked="true"], [role="menuitemradio"]')?.focus()
+  }, [hover])
   return createPortal(
     <div
       ref={box}
@@ -696,7 +727,10 @@ function ChoiceMenu({
       role="menu"
       aria-label="Choose one"
       style={position ?? { left: 0, top: 0, visibility: 'hidden' }}
-      onMouseLeave={onTipEnd}
+      onMouseLeave={(e) => {
+        onTipEnd()
+        if (!(e.relatedTarget instanceof Node && node.contains(e.relatedTarget))) onLeave?.()
+      }}
       onKeyDown={(e) => {
         if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
         e.preventDefault()
@@ -715,6 +749,7 @@ function ChoiceMenu({
             role="menuitemradio"
             aria-checked={on}
             aria-disabled={block}
+            aria-label={t.name}
             aria-describedby={`talent-tip-${t.id}`}
             className={`talent-choice-option${on ? ' chosen' : ''}${block ? ' blocked' : ''}`}
             onClick={() => onPick(t)}
@@ -722,8 +757,6 @@ function ChoiceMenu({
             onFocus={(e) => onTip(t, e.currentTarget)}
           >
             <ItemIcon icon={t.icon} size="medium" />
-            <span className="talent-choice-name">{t.name}</span>
-            {on && <span className="talent-choice-tag">Chosen</span>}
           </button>
         )
       })}
@@ -788,7 +821,7 @@ function SpecTrack({
   onPick: (tier: TrackTier, id: number) => void
 }) {
   const [tip, setTip] = useState<{ id: number; rect: DOMRect; pair?: boolean }>()
-  const [menu, setMenu] = useState<{ group: number; node: HTMLElement }>()
+  const [menu, setMenu] = useState<{ group: number; node: HTMLElement; hover?: boolean }>()
   useDismiss(!!tip, () => setTip(undefined), '.talent-node, .talent-choice-menu')
   useDismiss(!!menu, () => setMenu(undefined), '.talent-choice-menu, .talent-node.choice', () =>
     setMenu((cur) => {
@@ -856,13 +889,21 @@ function SpecTrack({
                   if (e.shiftKey && picked) return onPick(tier, picked.id)
                   const node = e.currentTarget
                   setTip(undefined)
-                  setMenu((cur) => (cur?.group === tier.group ? undefined : { group: tier.group, node }))
+                  setMenu((cur) => nextMenu(cur, { group: tier.group, node }, false))
                 }}
                 onContextMenu={(e) => {
                   e.preventDefault()
                   if (picked) onPick(tier, picked.id)
                 }}
-                onMouseEnter={(e) => !open && tipOn(e.currentTarget)}
+                onMouseEnter={(e) => {
+                  const node = e.currentTarget
+                  setTip(undefined)
+                  setMenu((cur) => nextMenu(cur, { group: tier.group, node, hover: true }, true))
+                }}
+                onMouseLeave={(e) => {
+                  const to = e.relatedTarget
+                  setMenu((cur) => (cur?.group === tier.group && cur.hover && !inChoiceMenu(to) ? undefined : cur))
+                }}
                 onFocus={(e) => {
                   if (!open && e.currentTarget.matches(':focus-visible')) tipOn(e.currentTarget)
                 }}
@@ -903,6 +944,8 @@ function SpecTrack({
           }}
           onTip={showTip}
           onTipEnd={() => setTip(undefined)}
+          hover={menu.hover}
+          onLeave={() => setMenu((cur) => (cur?.hover ? undefined : cur))}
         />
       )}
       {shown && tip && !tierOf.has(shown.id) && (

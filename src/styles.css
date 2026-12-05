@@ -1780,10 +1780,6 @@ button.enchant-row:hover {
   clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
 
-.talent-node.choice.picking {
-  box-shadow: 0 0 0 2px var(--focus);
-}
-
 .talent-split {
   position: relative;
   display: block;
@@ -1924,62 +1920,65 @@ button.enchant-row:hover {
 }
 
 /* A choice's two talents, opened from its icon. */
+/* A choice open, as in the game: its talents as round icons side by side over its octagon. */
 .talent-choice-menu {
+  --choice-size: 44px;
   position: fixed;
   z-index: 90;
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 200px;
-  padding: 6px;
-  border: 1px solid var(--tooltip-border);
-  border-radius: 8px;
-  background: var(--tooltip-bg);
-  box-shadow: 0 6px 24px rgb(0 0 0 / 0.5);
+  gap: 8px;
+  padding: 4px;
 }
 
 .talent-choice-option {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 4px 10px 4px 4px;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--text);
-  text-align: left;
+  justify-content: center;
+  width: var(--choice-size);
+  height: var(--choice-size);
+  min-height: 0;
+  padding: 0;
+  border: 2px solid var(--tooltip-green);
+  border-radius: 50%;
+  background: var(--tooltip-bg);
+  box-shadow: 0 3px 10px rgb(0 0 0 / 0.6);
   cursor: pointer;
+}
+
+.talent-choice-option .item-icon {
+  width: calc(var(--choice-size) - 6px);
+  height: calc(var(--choice-size) - 6px);
+  border: 0;
+  border-radius: 50%;
 }
 
 .talent-choice-option:hover,
 .talent-choice-option:focus-visible {
-  border-color: var(--tooltip-green);
-  background: color-mix(in srgb, var(--tooltip-green) 8%, transparent);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--tooltip-green) 45%, transparent),
+    0 0 12px color-mix(in srgb, var(--tooltip-green) 60%, transparent);
+  outline: none;
 }
 
 .talent-choice-option.chosen {
   border-color: var(--accent);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent),
+    0 0 12px color-mix(in srgb, var(--accent) 55%, transparent);
   cursor: default;
 }
 
 .talent-choice-option.blocked {
-  opacity: 0.5;
+  border-color: var(--border);
+  filter: grayscale(1);
+  opacity: 0.7;
   cursor: not-allowed;
 }
 
 .talent-choice-option.blocked:hover,
 .talent-choice-option.blocked:focus-visible {
   border-color: var(--tooltip-red);
-  background: transparent;
-}
-
-.talent-choice-name {
-  flex: 1;
-}
-
-.talent-choice-tag {
-  color: var(--accent);
-  font-size: 0.75em;
+  box-shadow: 0 3px 10px rgb(0 0 0 / 0.6);
 }
 
 /* Both talents of a choice not yet made, one above the other. */
