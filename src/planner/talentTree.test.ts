@@ -182,6 +182,29 @@ describe('treeLinks', () => {
   })
 })
 
+describe('treeLinks from the game', () => {
+  it("draws the game's lines, a choice's from either option, each pair once", async () => {
+    const { gridLayout, treeLinks } = await import('./talentTree.ts')
+    const { cells } = gridLayout([
+      talent({ id: 1, row: 0, column: 4 }),
+      talent({ id: 2, row: 0, column: 6 }),
+      // A choice: its options share a cell, and either one's lines are the cell's.
+      talent({ id: 3, row: 1, column: 4, connects: [1] }),
+      talent({ id: 4, row: 1, column: 4, connects: [1, 2] }),
+      // Far from what it connects to, and naming itself and a talent not in the tree.
+      talent({ id: 5, row: 4, column: 0, connects: [2, 5, 77] }),
+      talent({ id: 6, row: 4, column: 2, connects: [5] }),
+      talent({ id: 7, row: 4, column: 4 }),
+    ])
+    expect(treeLinks(cells).map(([a, b]) => [a.talent.id, b.talent.id])).toEqual([
+      [1, 3],
+      [2, 3],
+      [2, 5],
+      [5, 6],
+    ])
+  })
+})
+
 describe('specTrack', () => {
   it('takes the last column out of the grid when the spec grants all of it', async () => {
     const { specTrack } = await import('./talentTree.ts')

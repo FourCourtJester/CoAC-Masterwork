@@ -136,6 +136,13 @@ In order:
    of Ursoc: column 2, row 9). Checked in game for Grovekeeper's class and spec trees
    (2026-12-04); if another class looks off, `npm run data:probe-layout -- --class <id>` lists
    each tab in that order (`data/talent-layout-probe.txt`). The full trees need the same layout.
+   Lines (2026-12-05): the game draws a line to each talent from its ConnectedNodes
+   (Descension_TalentUI's TalentTreeBase.lua; the lower talent names the ones above it), a
+   uint32 array that starts 3 bytes into field 103 (byte 415), read as up to 8 ids until a 0.
+   The extraction keeps the ones in the same tree as `connects`. Found by
+   `npm run data:probe-connections` (`data/talent-connections-probe.txt`). Each line is straight,
+   with an arrowhead at the edge of the talent it opens (CALineConnectionMixin). Data without
+   `connects` falls back to guessed lines (the next row down, two columns either side).
    Tooltips and backgrounds (2026-12-04): a talent's details are a WoW-style tooltip beside its
    icon (no side panel). Each tree has the game's background, found by name in the client's
    textures by `scripts/icons/treeBackgrounds.ts` during the icon step (no DBC names them):

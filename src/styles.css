@@ -1604,15 +1604,31 @@ button.enchant-row:hover {
   pointer-events: none;
 }
 
-/* Drawn in spots, scaled with them; the lines stay 2px. */
+/* Drawn in spots, scaled with them; the lines stay 2px on a 4px dark edge, as in the game. */
+.talent-links g {
+  --link: color-mix(in srgb, var(--muted) 55%, transparent);
+}
+
+.talent-links g.met {
+  --link: var(--accent);
+}
+
 .talent-links line {
-  stroke: color-mix(in srgb, var(--muted) 45%, transparent);
+  stroke: var(--link);
   stroke-width: 2;
   vector-effect: non-scaling-stroke;
 }
 
-.talent-links line.met {
-  stroke: color-mix(in srgb, var(--accent) 75%, transparent);
+.talent-links line.under {
+  stroke: rgb(0 0 0 / 0.55);
+  stroke-width: 4;
+}
+
+.talent-links polygon {
+  fill: var(--link);
+  stroke: rgb(0 0 0 / 0.55);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
 }
 
 /* An icon: green while it can take a rank, gold once learned, dimmed while locked. */

@@ -23,6 +23,24 @@ const NOT_COUNTED: Record<NonNullable<TalentEffect['notCounted']>, string> = {
  * `--cell` wide and tall (styles.css), sized so both trees fit their boxes across and down.
  */
 const NODE_SHARE = 0.8
+/** A line's arrowhead, in spots: how long, and how far out to each side. */
+const ARROW_LENGTH = 0.2
+const ARROW_WIDTH = 0.12
+
+/**
+ * How far from a talent's middle its edge is, in spots, toward the direction (ux, uy) a line comes
+ * in from: a circle for a passive, a square for an ability, an octagon for a choice.
+ */
+function edgeOf(c: TreeCell, ux: number, uy: number): number {
+  const half = NODE_SHARE / 2
+  if (c.choice) {
+    // Flat sides facing straight and diagonally out: off a side's middle by up to 22.5°.
+    const angle = Math.atan2(Math.abs(uy), Math.abs(ux)) % (Math.PI / 4)
+    return half / Math.cos(Math.min(angle, Math.PI / 4 - angle))
+  }
+  if (c.talent.ability) return half / Math.max(Math.abs(ux), Math.abs(uy))
+  return half
+}
 
 /**
  * The spots' share at the spec tree's right edge for the track's ports, when a talent needs one of
@@ -377,6 +395,27 @@ function TreeGrid({
   const learnedIn = (c: TreeCell) => tree.rank(c.talent) > 0 || (!!c.choice && tree.rank(c.choice) > 0)
   // In spots: the SVG's units are spots, scaled with them.
   const center = (c: { row: number; column: number }) => ({ x: c.column + NODE_SHARE / 2, y: c.row + NODE_SHARE / 2 })
+  // A line as the game draws one: dark under a coloured line, with an arrowhead at the edge of the
+  // talent it opens, pointing in. It runs between the icons' edges, not through a dimmed one.
+  const drawLink = (key: string, from: TreeCell | { x: number; y: number }, to: TreeCell, met: boolean) => {
+    const a = 'talent' in from ? center(from) : from
+    const b = center(to)
+    const length = Math.hypot(b.x - a.x, b.y - a.y) || 1
+    const [ux, uy] = [(b.x - a.x) / length, (b.y - a.y) / length]
+    const out = 'talent' in from ? edgeOf(from, ux, uy) : 0
+    const start = { x: a.x + ux * out, y: a.y + uy * out }
+    const tip = edgeOf(to, ux, uy)
+    const at = { x: b.x - ux * tip, y: b.y - uy * tip }
+    const back = { x: at.x - ux * ARROW_LENGTH, y: at.y - uy * ARROW_LENGTH }
+    const arrow = [at, { x: back.x - uy * ARROW_WIDTH, y: back.y + ux * ARROW_WIDTH }, { x: back.x + uy * ARROW_WIDTH, y: back.y - ux * ARROW_WIDTH }]
+    return (
+      <g key={key} className={met ? 'met' : undefined}>
+        <line className="under" x1={start.x} y1={start.y} x2={back.x} y2={back.y} />
+        <line x1={start.x} y1={start.y} x2={back.x} y2={back.y} />
+        <polygon points={arrow.map((p) => `${p.x},${p.y}`).join(' ')} />
+      </g>
+    )
+  }
   const shown = tip && talentById.get(tip.id)
   const menuCell = menu && byId.get(menu.id)
   const bought = talents.some((t) => isBought(t) && tree.rank(t) > 0 && !(isSignature(t, specId) && tree.rank(t) === 1))
@@ -442,20 +481,7 @@ function TreeGrid({
               onMouseLeave={() => setTip(undefined)}
             >
               <svg className="talent-links" viewBox={`0 0 ${columns - 1 + NODE_SHARE + rail} ${rows - 1 + NODE_SHARE}`} aria-hidden="true">
-                {links.map(([from, to]) => {
-                  const a = center(from)
-                  const b = center(to)
-                  return (
-                    <line
-                      key={`${from.talent.id}-${to.talent.id}`}
-                      x1={a.x}
-                      y1={a.y}
-                      x2={b.x}
-                      y2={b.y}
-                      className={learnedIn(from) ? 'met' : undefined}
-                    />
-                  )
-                })}
+                {links.map(([from, to]) => drawLink(`${from.talent.id}-${to.talent.id}`, from, to, learnedIn(from)))}
                 {cells.flatMap((c) =>
                   [c.talent, ...(c.choice ? [c.choice] : [])].flatMap((to) =>
                     (to.requires ?? []).flatMap((id) => {
@@ -463,18 +489,7 @@ function TreeGrid({
                       if (from && links.some(([a, b]) => (a === from && b === c) || (a === c && b === from))) return []
                       const port = from ? undefined : rowPorts.find((r) => r.row === c.row && r.port.id === id)
                       if (!from && !port) return []
-                      const a = from ? center(from) : portCenter(port!.row, port!.slot)
-                      const b = center(c)
-                      return [
-                        <line
-                          key={`${id}-${to.id}`}
-                          x1={a.x}
-                          y1={a.y}
-                          x2={b.x}
-                          y2={b.y}
-                          className={tree.rank(talentById.get(id)!) > 0 ? 'met' : undefined}
-                        />,
-                      ]
+                      return [drawLink(`${id}-${to.id}`, from ?? portCenter(port!.row, port!.slot), c, tree.rank(talentById.get(id)!) > 0)]
                     }),
                   ),
                 )}

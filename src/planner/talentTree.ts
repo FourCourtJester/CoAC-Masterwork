@@ -308,12 +308,29 @@ export function gridLayout(tree: TalentInfo[]): { cells: TreeCell[]; rows: numbe
 const BRANCH_REACH = 2
 
 /**
- * The branches drawn down a tree, as the game draws them: each talent links to the talents in the
- * next row down with one in reach (two columns either side), so the tree fans out from its top.
- * The game's own lines aren't in the data; this matches nearly all of them.
+ * The branches drawn down a tree, from each talent to the ones it opens: the game's own lines (each
+ * talent's `connects`, a choice's from either option). Data without them guesses: each talent
+ * links to the talents in the next row down with one in reach (two columns either side), so the
+ * tree still fans out from its top.
  */
 export function treeLinks(cells: TreeCell[]): [from: TreeCell, to: TreeCell][] {
+  const talentsOf = (c: TreeCell) => (c.choice ? [c.talent, c.choice] : [c.talent])
   const links: [TreeCell, TreeCell][] = []
+  if (cells.some((c) => talentsOf(c).some((t) => t.connects))) {
+    const cellOf = new Map(cells.flatMap((c) => talentsOf(c).map((t) => [t.id, c] as const)))
+    const drawn = new Set<string>()
+    for (const to of cells) {
+      for (const id of talentsOf(to).flatMap((t) => t.connects ?? [])) {
+        const from = cellOf.get(id)
+        if (!from || from === to) continue
+        const key = [from.talent.id, to.talent.id].sort((a, b) => a - b).join('-')
+        if (drawn.has(key)) continue
+        drawn.add(key)
+        links.push([from, to])
+      }
+    }
+    return links
+  }
   for (const from of cells) {
     const below = cells.filter((c) => c.row > from.row && Math.abs(c.column - from.column) <= BRANCH_REACH)
     const next = Math.min(...below.map((c) => c.row))
