@@ -304,6 +304,24 @@ export function gridLayout(tree: TalentInfo[]): { cells: TreeCell[]; rows: numbe
   }
 }
 
+/** How far across a branch reaches, in columns, from a talent to the talents under it. */
+const BRANCH_REACH = 2
+
+/**
+ * The branches drawn down a tree, as the game draws them: each talent links to the talents in the
+ * next row down with one in reach (two columns either side), so the tree fans out from its top.
+ * The game's own lines aren't in the data; this matches nearly all of them.
+ */
+export function treeLinks(cells: TreeCell[]): [from: TreeCell, to: TreeCell][] {
+  const links: [TreeCell, TreeCell][] = []
+  for (const from of cells) {
+    const below = cells.filter((c) => c.row > from.row && Math.abs(c.column - from.column) <= BRANCH_REACH)
+    const next = Math.min(...below.map((c) => c.row))
+    for (const to of below) if (to.row === next) links.push([from, to])
+  }
+  return links
+}
+
 /**
  * A spec tree's last column, when nothing in it is bought: the spec's track (the passives it
  * grants as it levels, and a support's free picks), drawn in a strip under the trees rather than

@@ -161,6 +161,27 @@ describe('gridLayout', () => {
   })
 })
 
+describe('treeLinks', () => {
+  it('links each talent to the talents in reach in the next row down with one', async () => {
+    const { gridLayout, treeLinks } = await import('./talentTree.ts')
+    const { cells } = gridLayout([
+      talent({ id: 1, row: 0, column: 4 }),
+      talent({ id: 2, row: 1, column: 3 }),
+      talent({ id: 3, row: 1, column: 5 }),
+      talent({ id: 4, row: 1, column: 8 }),
+      talent({ id: 5, row: 3, column: 8 }),
+      talent({ id: 6, row: 4, column: 6 }),
+    ])
+    expect(treeLinks(cells).map(([a, b]) => [a.talent.id, b.talent.id])).toEqual([
+      [1, 2],
+      [1, 3],
+      [3, 6],
+      [4, 5],
+      [5, 6],
+    ])
+  })
+})
+
 describe('specTrack', () => {
   it('takes the last column out of the grid when the spec grants all of it', async () => {
     const { specTrack } = await import('./talentTree.ts')

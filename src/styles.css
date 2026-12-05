@@ -1689,13 +1689,79 @@ button.enchant-row:hover {
   color: var(--accent);
 }
 
-/* A choice of two talents in one spot: rounder, both icons halved until one is chosen. */
-.talent-node.choice {
+/*
+ * Shapes, as the game draws them: a passive is round, an ability square, a choice of two an
+ * octagon with a marker either side.
+ */
+.talent-node,
+.talent-node .item-icon {
   border-radius: 50%;
 }
 
-.talent-node.choice .item-icon {
-  border-radius: 50%;
+.talent-node.ability {
+  border-radius: 6px;
+}
+
+.talent-node.ability .item-icon {
+  border-radius: 3px;
+}
+
+/* The octagon's edge is a layer under the icon, as a border can't follow a clip. */
+.talent-node.choice {
+  --octagon: polygon(29% 0, 71% 0, 100% 29%, 100% 71%, 71% 100%, 29% 100%, 0 71%, 0 29%);
+  --edge: var(--border);
+  border-color: transparent;
+  border-radius: 0;
+  background: none;
+}
+
+.talent-node.choice::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--edge);
+  clip-path: var(--octagon);
+}
+
+.talent-node.choice.open {
+  --edge: var(--tooltip-green);
+}
+
+.talent-node.choice.learned,
+.talent-node.choice.maxed {
+  --edge: var(--accent);
+}
+
+.talent-node.choice .item-icon,
+.talent-node.choice .talent-split {
+  position: relative;
+  border-radius: 0;
+  clip-path: var(--octagon);
+}
+
+.talent-node.choice .talent-node-rank {
+  z-index: 1;
+}
+
+.talent-choice-marks::before,
+.talent-choice-marks::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 4px;
+  height: 8px;
+  margin-top: -4px;
+  background: var(--edge);
+}
+
+.talent-choice-marks::before {
+  left: -5px;
+  clip-path: polygon(100% 0, 0 50%, 100% 100%);
+}
+
+.talent-choice-marks::after {
+  right: -5px;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
 
 .talent-node.choice.picking {

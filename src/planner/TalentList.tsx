@@ -4,7 +4,7 @@ import type { ClassInfo, RaceTrait, TalentEffect, TalentInfo } from '../data/sch
 import { GameText } from '../items/GameText.tsx'
 import { placeBeside } from '../items/HoverTooltip.tsx'
 import { ItemIcon } from '../items/ItemIcon.tsx'
-import { gridLayout, isBought, isSignature, specTrack, TalentTree, type TalentBlock, type TalentProblem, type TreeCell } from './talentTree.ts'
+import { gridLayout, isBought, isSignature, specTrack, TalentTree, treeLinks, type TalentBlock, type TalentProblem, type TreeCell } from './talentTree.ts'
 import { useTreeBackgrounds } from './treeBackgrounds.ts'
 import { buffKey, debuffKey, hasDebuff, isConditionalEffect, type TalentChoices, type TrackTier } from './talents.ts'
 
@@ -372,6 +372,9 @@ function TreeGrid({
     const least = rowUnlock.get(c.row)
     if (!least || c.talent.unlock < least.unlock!) rowUnlock.set(c.row, c.talent)
   }
+  // The branches down the tree, lit from a talent once it's learned.
+  const links = treeLinks(cells)
+  const learnedIn = (c: TreeCell) => tree.rank(c.talent) > 0 || (!!c.choice && tree.rank(c.choice) > 0)
   // In spots: the SVG's units are spots, scaled with them.
   const center = (c: { row: number; column: number }) => ({ x: c.column + NODE_SHARE / 2, y: c.row + NODE_SHARE / 2 })
   const shown = tip && talentById.get(tip.id)
@@ -439,10 +442,25 @@ function TreeGrid({
               onMouseLeave={() => setTip(undefined)}
             >
               <svg className="talent-links" viewBox={`0 0 ${columns - 1 + NODE_SHARE + rail} ${rows - 1 + NODE_SHARE}`} aria-hidden="true">
+                {links.map(([from, to]) => {
+                  const a = center(from)
+                  const b = center(to)
+                  return (
+                    <line
+                      key={`${from.talent.id}-${to.talent.id}`}
+                      x1={a.x}
+                      y1={a.y}
+                      x2={b.x}
+                      y2={b.y}
+                      className={learnedIn(from) ? 'met' : undefined}
+                    />
+                  )
+                })}
                 {cells.flatMap((c) =>
                   [c.talent, ...(c.choice ? [c.choice] : [])].flatMap((to) =>
                     (to.requires ?? []).flatMap((id) => {
                       const from = byId.get(id)
+                      if (from && links.some(([a, b]) => (a === from && b === c) || (a === c && b === from))) return []
                       const port = from ? undefined : rowPorts.find((r) => r.row === c.row && r.port.id === id)
                       if (!from && !port) return []
                       const a = from ? center(from) : portCenter(port!.row, port!.slot)
@@ -510,7 +528,7 @@ function TreeGrid({
                   <button
                     key={t.id}
                     type="button"
-                    className={`talent-node ${state}`}
+                    className={`talent-node ${state}${t.ability ? ' ability' : ''}`}
                     style={spotAt(row, column)}
                     aria-label={`${t.name}, rank ${rank} of ${t.ranks.length}`}
                     aria-describedby={tip?.id === t.id ? `talent-tip-${t.id}` : undefined}
@@ -614,6 +632,7 @@ function ChoiceNode({
           ))}
         </span>
       )}
+      <span className="talent-choice-marks" aria-hidden="true" />
       <span className="talent-node-rank">
         {chosen ? tree.rank(chosen) : 0}/{shown.ranks.length}
       </span>
@@ -786,7 +805,7 @@ function SpecTrack({
             return (
               <li key={t.id} className="talent-track-spot">
                 <span
-                  className={`talent-node ${rank > 0 ? 'granted' : 'locked'}`}
+                  className={`talent-node ${rank > 0 ? 'granted' : 'locked'}${t.ability ? ' ability' : ''}`}
                   tabIndex={0}
                   role="img"
                   aria-label={`${t.name}, ${rank > 0 ? 'granted' : 'not granted yet'}`}
@@ -845,6 +864,7 @@ function SpecTrack({
                     ))}
                   </span>
                 )}
+                <span className="talent-choice-marks" aria-hidden="true" />
               </button>
               <span className="talent-track-text">
                 <span className="talent-track-name">{picked ? picked.name : 'Pick one'}</span>
