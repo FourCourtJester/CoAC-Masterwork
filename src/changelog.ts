@@ -15,6 +15,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     headline: 'Ready for Hourglass',
     changes: [
       'Share links end with the version of the item data they were made with (v=), so tools that read them, like a simulator, can tell when their copy is different.',
+      'The planner can open a link copied in the game by the Masterwork Export add-on (coming soon): your class, race, spec, gear with its rolls and enchants, and learned talents, ready to save as a character.',
       'For simulators: the item data now says how often procs fire, as the server works them out: chance-on-hit items and enchants (procs per minute, a flat chance or the weapon-speed chance, and any cooldown), and equip effects and set bonuses that proc. The planner itself doesn’t change.',
       'Worldforged upgrades are listed where the Guardian of Time stands, in Stormwind and Orgrimmar, instead of in the raid whose boss opens them. The item level 64 ranks still wait for Zul’Gurub (Hakkar).',
       'For simulators: a second data file, spells.json, holds every spell your talents, race, gear, enchants and consumables lead to, as the game and the server define them. The planner itself doesn’t change.',

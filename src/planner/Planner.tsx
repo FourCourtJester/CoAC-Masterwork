@@ -14,6 +14,7 @@ import {
   equip,
   GEAR_SLOTS,
   isEmptyBuild,
+  linkIds,
   parseBuild,
   serializeBuild,
   raceTraits,
@@ -88,10 +89,12 @@ export function Planner() {
 
   // A shared build in the link: offer to save it as a character.
   const ids = useMemo(() => rollIds(itemsById, file), [itemsById, file])
+  const fromGame = useMemo(() => linkIds(file), [file])
   const shared = useMemo(() => {
-    const b = parseBuild(params, ids)
+    const b = parseBuild(params, ids, fromGame)
     return isEmptyBuild(b) ? undefined : b
-  }, [params, ids])
+  }, [params, ids, fromGame])
+  const sharedFromAddon = params.get('src') === 'addon'
   useEffect(() => {
     if (shared && !browserLink) setDialog({ mode: 'shared', build: shared })
   }, [shared, browserLink])
@@ -414,7 +417,9 @@ export function Planner() {
             creator.mode === 'edit'
               ? `Edit ${active?.name ?? 'character'}`
               : creator.mode === 'shared'
-                ? 'Save this shared character'
+                ? sharedFromAddon
+                  ? 'Save your character from the game'
+                  : 'Save this shared character'
                 : roster.characters.length === 0
                   ? 'Create your first character'
                   : 'New character'

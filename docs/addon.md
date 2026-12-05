@@ -151,11 +151,14 @@ ships (the import), not on each add-on release.
 
 ## Masterwork side
 
-1. **Import:**
-   - `parseBuild` accepts `*<enchantment>` in `g` and tokens in `c` and `r`.
-   - The extract writes `Enchant.enchantment`.
-   - The shared-character dialog notes `src=addon` ("From the game").
-   - Tests go in `build.test.ts`.
+1. **Import** (done on the dev branch):
+   - `parseBuild` accepts `*<enchantment>` in `g` and tokens in `c` and `r`, through `linkIds` in
+     `src/planner/build.ts`: classes by `ClassInfo.token`, races by the fixed `RACE_TOKENS` table,
+     enchants by `Enchant.enchantment` (the lowest spell ID wins where several share one).
+   - The extract writes `Enchant.enchantment`. Until the data is refreshed, add-on enchants are
+     dropped; the rest of the link still opens.
+   - With `src=addon` the dialog reads "Save your character from the game".
+   - Tests are in `build.test.ts`.
 2. **"Get the add-on"** link in the top bar or the Characters menu.
 3. **To Hourglass:** nothing new. The copy-link button's share link, `v=` included, is what
    Hourglass reads. It carries everything the planner has, conditionals and consumables too.
@@ -200,8 +203,8 @@ GitHub Pages site, `https://fourcourtjester.github.io/CoAC-Hourglass/`. Its depl
    hand; no release needed. Run it on a character to learn
    `C_CharacterAdvancement`'s functions, `UnitClass` and `UnitRace` tokens for custom classes and
    races, and a sample item link.
-2. **Planner import:** the Masterwork side's step 1, with tests, and the extract's
-   `Enchant.enchantment`. That needs a data refresh before merging.
+2. **Planner import:** done (the Masterwork side's step 1). The extract's `Enchant.enchantment`
+   needs a data refresh before merging.
 3. **Add-on export:** drafted; adjust it to what the probe shows.
 4. **Release workflow:** drafted. Tag `addon-v0.1.0`, check the zip unpacks into `Interface/AddOns`, and
    add the "Get the add-on" link.
