@@ -27,6 +27,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       'Buffs that only add health or armor are in too: Golem Form, Protective Roar, Rock Barrier and the like.',
       'Talents that buff you when they proc, like a Templar’s Parry Dance or a Cultist’s Entropic Retaliation, are conditionals too, counted at their most stacks once switched on. So are bonuses that only work in a form: the list says which is which.',
       'Talents that name a form but work out of it as well now count all the time, as they do in the game.',
+      'The Primalist’s Focus raises Strength too, as its tooltip says: the server adds it to the spell, so the planner missed it.',
       'A support track’s tier made only of buffs moved to Conditionals: switching one on picks it.',
       'Spells that weaken enemies (Witchblight) or guarantee your next few crits, parries or blocks (Annihilation, Counter Stance) aren’t shown as buffs any more.',
       'Share links carry which buffs are on, and your consumables.',

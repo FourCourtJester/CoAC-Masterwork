@@ -880,7 +880,7 @@ function SpecTrack({
       </h3>
       <ol className="talent-track-spots" onMouseLeave={() => setTip(undefined)}>
         {spots.map((spot, i) => (
-          <Fragment key={spot.talent?.id ?? `tier-${spot.tier.group}`}>
+          <Fragment key={spot.talent ? spot.talent.id : `tier-${spot.tier.group}`}>
             {i > 0 && <li className={`talent-track-arrow${held(spots[i - 1]!) && held(spot) ? ' met' : ''}`} aria-hidden="true" />}
             {spotItem(spot)}
           </Fragment>
