@@ -1682,10 +1682,12 @@ button.enchant-row:hover {
   outline-offset: 2px;
 }
 
+/* Under the icon's middle, clear of the lines that come in from above and leave at its sides. */
 .talent-node-rank {
   position: absolute;
-  right: -7px;
-  bottom: -7px;
+  bottom: -8px;
+  left: 50%;
+  transform: translateX(-50%);
   padding: 0 3px;
   border: 1px solid var(--border);
   border-radius: 4px;
@@ -1694,6 +1696,7 @@ button.enchant-row:hover {
   font-size: 0.66em;
   line-height: 1.4;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .talent-node.open .talent-node-rank {
@@ -1748,9 +1751,12 @@ button.enchant-row:hover {
   --edge: var(--accent);
 }
 
+.talent-node.choice .item-icon {
+  position: relative;
+}
+
 .talent-node.choice .item-icon,
 .talent-node.choice .talent-split {
-  position: relative;
   border-radius: 0;
   clip-path: var(--octagon);
 }
@@ -1781,10 +1787,9 @@ button.enchant-row:hover {
 }
 
 .talent-split {
-  position: relative;
+  position: absolute;
+  inset: 1px;
   display: block;
-  width: calc(var(--node, 40px) - 6px);
-  height: calc(var(--node, 40px) - 6px);
   overflow: hidden;
   border-radius: 50%;
 }
@@ -1919,7 +1924,6 @@ button.enchant-row:hover {
   font-size: 0.9em;
 }
 
-/* A choice's two talents, opened from its icon. */
 /* A choice open, as in the game: its talents as round icons side by side over its octagon. */
 .talent-choice-menu {
   --choice-size: 44px;
