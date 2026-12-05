@@ -1685,7 +1685,7 @@ button.enchant-row:hover {
 /* Under the icon's middle, clear of the lines that come in from above and leave at its sides. */
 .talent-node-rank {
   position: absolute;
-  bottom: -8px;
+  bottom: -3px;
   left: 50%;
   transform: translateX(-50%);
   padding: 0 3px;
