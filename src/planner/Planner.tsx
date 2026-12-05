@@ -27,12 +27,14 @@ import {
   type Character,
   characterBuild,
   loadRoster,
+  matchCharacter,
   newCharacterId,
   removeCharacter,
   type Roster,
   saveRoster,
   upsertCharacter,
 } from './characters.ts'
+import { hasWeights } from './statLines.ts'
 import { SlotPicker } from './SlotPicker.tsx'
 import { deletePickerFilters } from './pickerFilters.ts'
 import { PanelVideo } from './PanelVideo.tsx'
@@ -153,6 +155,17 @@ export function Planner() {
   // The first visit: a character is needed before anything else.
   const firstCharacter = roster.characters.length === 0 && !dialog
   const creator: Dialog | undefined = firstCharacter ? { mode: 'create' } : dialog
+  // A link back from a simulator is the player's own character with new weights: offer to put
+  // them on the saved one instead of making a copy.
+  const sharedMatch =
+    creator?.mode === 'shared' && hasWeights(creator.build.weights) ? matchCharacter(roster, creator.build) : undefined
+  const updateWeights = () => {
+    if (creator?.mode !== 'shared' || !sharedMatch || !creator.build.weights) return
+    setRoster(upsertCharacter(roster, { ...sharedMatch, weights: creator.build.weights }))
+    clearShared()
+    setDialog(undefined)
+    setPicking(undefined)
+  }
 
   const submit = (draft: CharacterDraft) => {
     if (!creator) return
@@ -417,14 +430,23 @@ export function Planner() {
             creator.mode === 'edit'
               ? `Edit ${active?.name ?? 'character'}`
               : creator.mode === 'shared'
-                ? sharedFromAddon
+                ? sharedMatch
+                  ? `New stat weights for ${sharedMatch.name}`
+                  : sharedFromAddon
                   ? 'Save your character from the game'
                   : 'Save this shared character'
                 : roster.characters.length === 0
                   ? 'Create your first character'
                   : 'New character'
           }
-          submitLabel={creator.mode === 'edit' ? 'Save' : 'Create'}
+          submitLabel={creator.mode === 'edit' ? 'Save' : sharedMatch ? 'Save as new' : 'Create'}
+          {...(sharedMatch && {
+            altAction: {
+              label: `Update ${sharedMatch.name}'s weights`,
+              tip: `Keep ${sharedMatch.name} as saved and take only the stat weights from this link`,
+              onClick: updateWeights,
+            },
+          })}
           initial={
             creator.mode === 'edit' && active
               ? active

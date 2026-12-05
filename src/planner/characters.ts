@@ -116,6 +116,19 @@ export function removeCharacter(roster: Roster, id: string): Roster {
   return { characters, ...(roster.activeId !== id && roster.activeId && { activeId: roster.activeId }) }
 }
 
+/**
+ * The saved character a shared build is for: the same name (ignoring case and spaces around it)
+ * and, when the build says, the same class. A link back from a simulator is nearly always for a
+ * character the player already has. Undefined when none matches.
+ */
+export function matchCharacter(roster: Roster, build: Pick<Build, 'name' | 'classId'>): Character | undefined {
+  const name = build.name?.trim().toLowerCase()
+  if (!name) return undefined
+  return roster.characters.find(
+    (c) => c.name.trim().toLowerCase() === name && (build.classId === undefined || c.classId === build.classId),
+  )
+}
+
 /** A character as a build (for the gear and stat helpers and for share links). */
 export function characterBuild(c: Character): Build {
   return {

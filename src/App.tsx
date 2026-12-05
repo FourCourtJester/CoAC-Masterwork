@@ -5,7 +5,7 @@ import { ItemDataProvider, RequireItemData, useItemData, useItemDataState } from
 import { HoverTooltipProvider } from './items/HoverTooltip.tsx'
 import { ItemDetail } from './items/ItemDetail.tsx'
 import { Planner } from './planner/Planner.tsx'
-import { COAC_CREST, COAC_SITE, REPO_URL } from './data/links.ts'
+import { COAC_CREST, COAC_SITE, HOURGLASS_URL, REPO_URL } from './data/links.ts'
 import { useState } from 'react'
 import { HelpDialog } from './ui/HelpDialog.tsx'
 import { Icon } from './ui/icons.tsx'
@@ -27,16 +27,15 @@ function Layout() {
           </NavLink>
           <NavLink to="/items">Items</NavLink>
           <NavLink to="/enchants">Enchants</NavLink>
-          {/* Not a link yet: the raid sim is still being made. Focusable so its tip shows by keyboard too. */}
-          <span
-            className="app-nav-soon"
-            role="link"
-            aria-disabled="true"
-            tabIndex={0}
-            data-tip={'CoA Hourglass Raid Sim\nComing soon: a raid simulator for Conquest of AzerothCore is on its way.'}
+          <a
+            className="app-nav-external"
+            href={HOURGLASS_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-tip={'CoA Hourglass Raid Sim\nA raid simulator for Conquest of AzerothCore, in a new tab. Paste a share link from here to sim your build.'}
           >
-            Hourglass <span className="app-nav-badge">Soon</span>
-          </span>
+            Hourglass <Icon name="external" size={12} />
+          </a>
         </nav>
         <div className="app-header-end">
           {info && (

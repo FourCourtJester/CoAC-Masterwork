@@ -191,28 +191,11 @@ button {
   background: var(--surface-2);
 }
 
-/* Hourglass, the raid sim: in the bar but not a page yet. */
-.app-nav-soon {
+/* Hourglass, the raid sim: another site, so it opens in a new tab and says so. */
+.app-nav a.app-nav-external {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 10px;
-  border-radius: 6px;
-  color: var(--muted);
-  font-weight: 600;
-  opacity: 0.6;
-  cursor: help;
-}
-
-.app-nav-badge {
-  padding: 1px 6px;
-  border: 1px solid var(--accent);
-  border-radius: 999px;
-  color: var(--accent);
-  font-size: 0.7em;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  gap: 4px;
 }
 
 .app-header-end {
@@ -256,7 +239,7 @@ button {
   }
 
   /* No room for the sim's entry beside the pages. */
-  .app-nav-soon {
+  .app-nav a.app-nav-external {
     display: none;
   }
 }

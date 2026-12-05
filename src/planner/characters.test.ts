@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { activeCharacter, parseRoster, removeCharacter, upsertCharacter, type Character } from './characters.ts'
+import { activeCharacter, matchCharacter, parseRoster, removeCharacter, upsertCharacter, type Character } from './characters.ts'
 
 const char = (id: string, name = id): Character => ({ id, name, classId: 12, raceId: 1, gear: {} })
 
@@ -47,5 +47,14 @@ describe('readableColor', () => {
     expect(r).toBeGreaterThan(0x8a)
     expect(r).toBeGreaterThan(g!)
     expect(g).toBeGreaterThan(b! - 1)
+  })
+
+  it('finds the character a shared build is for, by name and class', () => {
+    const roster = { characters: [char('a', 'Thrall'), { ...char('b', 'Jaina'), classId: 8 }] }
+    expect(matchCharacter(roster, { name: ' thrall ', classId: 12 })?.id).toBe('a')
+    expect(matchCharacter(roster, { name: 'Jaina' })?.id).toBe('b')
+    expect(matchCharacter(roster, { name: 'Jaina', classId: 12 })).toBeUndefined()
+    expect(matchCharacter(roster, { name: 'Arthas' })).toBeUndefined()
+    expect(matchCharacter(roster, {})).toBeUndefined()
   })
 })

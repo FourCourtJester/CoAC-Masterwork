@@ -53,13 +53,15 @@ interface Props {
   closable: boolean
   onSubmit: (draft: CharacterDraft) => void
   onCancel?: () => void
+  /** A second way out of the dialog beside the submit button, such as updating a saved character. */
+  altAction?: { label: string; tip?: string; onClick: () => void }
 }
 
 /**
  * The character creator: a name, then race, class and spec as icon grids, in the game's colours.
  * A modal: the page behind it can't be used until it is done (or cancelled, when allowed).
  */
-export function CharacterCreator({ classes, races, initial, title, submitLabel, closable, onSubmit, onCancel }: Props) {
+export function CharacterCreator({ classes, races, initial, title, submitLabel, closable, onSubmit, onCancel, altAction }: Props) {
   const titleId = useId()
   const [name, setName] = useState(initial?.name ?? '')
   const [raceId, setRaceId] = useState(initial?.raceId)
@@ -211,6 +213,11 @@ export function CharacterCreator({ classes, races, initial, title, submitLabel, 
           {closable && (
             <button type="button" className="button-secondary" onClick={onCancel}>
               Cancel
+            </button>
+          )}
+          {altAction && (
+            <button type="button" className="button-secondary" data-tip={altAction.tip} onClick={altAction.onClick}>
+              {altAction.label}
             </button>
           )}
           <button type="submit" className="button-primary" disabled={!valid}>

@@ -34,3 +34,6 @@ export const REPO_URL = 'https://github.com/FourCourtJester/CoAC-Masterwork'
 
 /** Where to report a problem. */
 export const ISSUES_URL = `${REPO_URL}/issues`
+
+/** Hourglass, the raid simulator that reads the planner's share links and sends weights back. */
+export const HOURGLASS_URL = 'https://fourcourtjester.github.io/CoAC-Hourglass/'

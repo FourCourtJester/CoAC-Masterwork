@@ -162,18 +162,19 @@ ships (the import), not on each add-on release.
 2. **"Get the add-on"** link in the top bar or the Characters menu.
 3. **To Hourglass:** nothing new. The copy-link button's share link, `v=` included, is what
    Hourglass reads. It carries everything the planner has, conditionals and consumables too.
-4. **Return links** (Hourglass's link back): the share link with updated weights in `w=`.
-   - `w=` already round-trips (`serializeWeights` and `parseWeights` in
-     `src/planner/statLines.ts`), so the link opens today as a shared character with those weights.
-   - When the link is for a character the player already has, the dialog should offer "Update
-     <name>'s weights" as well as "Save as new". The return trip is nearly always the same
-     character, so that keeps players from collecting copies.
+4. **Return links** (Hourglass's link back): done. The share link with updated weights in `w=`.
+   - `w=` round-trips (`serializeWeights` and `parseWeights` in `src/planner/statLines.ts`).
+   - When a shared link has weights and names a character the player already has (the same name,
+     ignoring case, and the same class when the link gives one: `matchCharacter` in
+     `src/planner/characters.ts`), the dialog is titled "New stat weights for <name>" and offers
+     "Update <name>'s weights" beside "Save as new". Updating keeps the saved character and takes
+     only the weights. The return trip is nearly always the same character, so that keeps players
+     from collecting copies.
    - The DPS stays in Hourglass for now. A result field may join the link later (`totaldps` or the
      like). The planner ignores unknown parameters, so adding one breaks nothing, and showing it
      is a small change when it comes.
-5. **Top bar:** turn the disabled "Hourglass · Soon" entry (`src/App.tsx`) into a link to
-   Hourglass's GitHub Pages site, `https://fourcourtjester.github.io/CoAC-Hourglass/`. Keep the
-   address as a constant beside `REPO_URL` in `src/data/links.ts`.
+5. **Top bar:** done. "Hourglass" links to `HOURGLASS_URL` (`src/data/links.ts`),
+   `https://fourcourtjester.github.io/CoAC-Hourglass/`, in a new tab.
 
 ## Hourglass side (its own repository; this repo only documents the contract)
 
@@ -208,8 +209,8 @@ GitHub Pages site, `https://fourcourtjester.github.io/CoAC-Hourglass/`. Its depl
 3. **Add-on export:** drafted; adjust it to what the probe shows.
 4. **Release workflow:** drafted. Tag `addon-v0.1.0`, check the zip unpacks into `Interface/AddOns`, and
    add the "Get the add-on" link.
-5. **Hourglass return:** "Update <name>'s weights" for a returning link. This can be built before
-   Hourglass sends links, with a hand-made one to test it.
+5. **Hourglass return:** done: "Update <name>'s weights" for a returning link, tested with a
+   hand-made one, and the top bar's link to Hourglass.
 
 ## Open questions
 
