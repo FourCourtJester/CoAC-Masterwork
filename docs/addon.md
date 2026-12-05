@@ -1,8 +1,8 @@
 # Masterwork Export add-on: plan
 
 A WoW add-on for CoAC's 3.3.5 client that copies the logged-in character as a Masterwork link:
-class, race, spec, gear (with rolls and enchants) and talents. It leaves out conditionals and
-consumables. It lives in this repository and ships as a GitHub Release. This is the plan; nothing here is built yet.
+race, the current spec (with its class and its learned talents) and gear (with rolls and
+enchants). It leaves out conditionals and consumables, and other saved specs. It lives in this repository and ships as a GitHub Release. This is the plan; nothing here is built yet.
 
 ## The round trip
 
@@ -15,8 +15,8 @@ consumables. It lives in this repository and ships as a GitHub Release. This is 
    Masterwork link into Hourglass as it is; there is no Hourglass-specific link.
 5. **Import into Hourglass**: Hourglass reads the Masterwork build from the link.
 6. **Choose a sim and run it** in Hourglass.
-7. **Back to Masterwork**: Hourglass reports the DPS and gives the player a link, which comes to
-   Masterwork: the same build, with the result added (see "Return links").
+7. **Back to Masterwork**: Hourglass shows the DPS and gives the player a Masterwork link: the
+   same build with updated stat weights in `w=` (see "Return links").
 
 Every hand-off is a link the player copies, so no step needs a server. Every link uses the same
 query string: the planner's share link (`serializeBuild` in `src/planner/build.ts`).
@@ -139,16 +139,15 @@ ships (the import), not on each add-on release.
 2. **"Get the add-on"** link in the top bar or the Characters menu.
 3. **To Hourglass:** nothing new. The copy-link button's share link, `v=` included, is what
    Hourglass reads. It carries everything the planner has, conditionals and consumables too.
-4. **Return links** (Hourglass's link back): the share link plus the DPS.
-   - The parameter is `dps=` for now (`dps=1234.5`). It may be renamed, or joined by fields such
-     as `totaldps`, so the planner reads it through one table of known result names
-     (`src/planner/simResult.ts`). A rename is then one line there, keeping the old name for old
-     links. Unknown parameters are ignored already.
-   - The planner shows it with the character, "Hourglass: 1,234.5 DPS", and keeps it with the
-     saved character until the build changes.
-   - When the link is for a character the player already has, the dialog offers "Apply to <name>"
-     as well as "Save as new". The return trip is nearly always the same character.
-   - A `w=` in the link still applies if Hourglass ever sends weights.
+4. **Return links** (Hourglass's link back): the share link with updated weights in `w=`.
+   - `w=` already round-trips (`serializeWeights` and `parseWeights` in
+     `src/planner/statLines.ts`), so the link opens today as a shared character with those weights.
+   - When the link is for a character the player already has, the dialog should offer "Update
+     <name>'s weights" as well as "Save as new". The return trip is nearly always the same
+     character, so that keeps players from collecting copies.
+   - The DPS stays in Hourglass for now. A result field may join the link later (`totaldps` or the
+     like). The planner ignores unknown parameters, so adding one breaks nothing, and showing it
+     is a small change when it comes.
 5. **Top bar:** turn the disabled "Hourglass · Soon" entry (`src/App.tsx`) into a link.
 
 ## Hourglass side (its own repository; this repo only documents the contract)
@@ -164,9 +163,11 @@ deflated protobuf in base64 after `#`, and the stock WotLK classes only. To take
      version the link was made with.
    - Map class and spec to a sim page. CoAC's custom classes need sims of their own, and that is
      the real work on the Hourglass side.
-2. **Report the DPS and give a link back:** `<masterwork>/#/?<the imported query>&dps=<result>`.
-   Keeping the query as it came means the player gets back exactly the build they simmed. If
-   Hourglass renames the field (`totaldps` or the like), Masterwork adds the name to its table.
+2. **Show the DPS and give a link back:** `<masterwork>/#/?<the imported query, with w= replaced>`.
+   - Keeping the rest of the query as it came gives the player back exactly the build they simmed.
+   - The weights use Masterwork's codes (`WEIGHT_CODES` in `src/planner/statLines.ts`, written
+     `hit1.5_crit0.8`). Masterwork can publish them as a small JSON file if Hourglass would rather
+     not copy the table.
 
 ## Order of work
 
@@ -178,14 +179,12 @@ deflated protobuf in base64 after `#`, and the stock WotLK classes only. To take
 3. **Add-on export:** the add-on proper, building the link.
 4. **Release workflow:** tag `addon-v0.1.0`, check the zip unpacks into `Interface/AddOns`, and
    add the "Get the add-on" link.
-5. **Hourglass return:** `dps=` and "Apply to <name>". This can be built before Hourglass sends
-   it, with a hand-made link to test it.
+5. **Hourglass return:** "Update <name>'s weights" for a returning link. This can be built before
+   Hourglass sends links, with a hand-made one to test it.
 
 ## Open questions
 
 - Does `C_CharacterAdvancement` list known entries, or does the add-on loop over IDs? (step 1)
 - What do `UnitClass` and `UnitRace` return for CoAC's custom classes and races, and do the tokens
   match `ClassInfo.token`? (step 1)
-- Should the add-on also export a second saved spec or loadout (CoAC keeps up to 20 slots)? The
-  plan exports only the active one.
 - Where does Hourglass live for players, and which address do Masterwork's links point at?
