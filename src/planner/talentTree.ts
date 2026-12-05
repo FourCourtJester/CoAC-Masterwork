@@ -2,7 +2,8 @@
  * The talent trees' rules, as CoAC's server checks a build (src/server/coa/AscensionCoATalentState.cpp):
  * each tree has its points (the class tree's, and the active spec's), a talent unlocks once enough
  * points are spent in its tree on talents that unlock sooner, and needs what it `requires` learned
- * first. The spec's signature talent comes with the spec at rank 1, out of the class tree's points.
+ * first. Past a gate's first row, as the game's talent window has it, a row also needs a point spent
+ * in the row above. The spec's signature talent comes with the spec at rank 1, out of the class tree's points.
  * Two talents the game draws in one spot are a choice: a character learns one of them, not both.
  */
 import type { ClassInfo, TalentInfo } from '../data/schema.ts'
@@ -97,6 +98,7 @@ export type TalentBlock =
   | { kind: 'max' }
   | { kind: 'points' }
   | { kind: 'unlock'; missing: number }
+  | { kind: 'row' }
   | { kind: 'requires'; names: string[] }
   | { kind: 'granted' }
   | { kind: 'signature' }
@@ -107,6 +109,7 @@ export type TalentBlock =
 export type TalentProblem =
   | { kind: 'points'; tree: 'class' | 'spec'; spent: number; points: number }
   | { kind: 'unlock'; talent: TalentInfo; missing: number }
+  | { kind: 'row'; talent: TalentInfo }
   | { kind: 'requires'; talent: TalentInfo; names: string[] }
   | { kind: 'choice'; talent: TalentInfo; other: TalentInfo }
 
@@ -158,6 +161,18 @@ export class TalentTree {
     return Math.max(0, t.unlock - investedBelow(this.treeOf(t).tree, ranks, t.unlock))
   }
 
+  /**
+   * Whether the talent's row still needs a point in the row above: a row behind a gate that isn't
+   * the gate's first (rows 6 to 8, and 10) opens only once the row above has one spent in it.
+   */
+  missingRowAbove(t: TalentInfo, ranks = this.ranks): boolean {
+    if (!t.unlock || t.row === undefined) return false
+    const tree = this.treeOf(t).tree
+    const above = tree.filter((o) => o.row === t.row! - 1 && isBought(o))
+    if (!above.some((o) => o.unlock === t.unlock)) return false
+    return !above.some((o) => (ranks.get(o.id) ?? 0) > 0)
+  }
+
   /** The names of what a talent needs that isn't learned. */
   missingRequired(t: TalentInfo, ranks = this.ranks): string[] {
     return (t.requires ?? []).filter((id) => !ranks.has(id)).map((id) => this.byId.get(id)?.name ?? `Talent ${id}`)
@@ -174,6 +189,7 @@ export class TalentTree {
     if (names.length) return { kind: 'requires', names }
     const missing = this.missingToUnlock(t)
     if (missing) return { kind: 'unlock', missing }
+    if (this.missingRowAbove(t)) return { kind: 'row' }
     const { key, points } = this.treeOf(t)
     if (this.spent(key) + (t.cost ?? 0) > points) return { kind: 'points' }
     return undefined
@@ -228,6 +244,7 @@ export class TalentTree {
       if (names.length) out.push({ kind: 'requires', talent: t, names })
       const missing = this.missingToUnlock(t, ranks)
       if (missing) out.push({ kind: 'unlock', talent: t, missing })
+      else if (this.missingRowAbove(t, ranks)) out.push({ kind: 'row', talent: t })
       const other = this.partner(t)
       if (other && ranks.has(other.id) && t.id < other.id) out.push({ kind: 'choice', talent: t, other })
     }

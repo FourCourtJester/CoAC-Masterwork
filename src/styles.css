@@ -1669,10 +1669,12 @@ button.enchant-row:hover {
   right: 0;
   transform: translateY(-50%);
   padding: 1px 4px;
-  border: 1px solid color-mix(in srgb, var(--border) 90%, transparent);
+  border: 1px solid color-mix(in srgb, #e5534b 70%, transparent);
   border-radius: 999px;
-  color: var(--muted);
+  background: color-mix(in srgb, #e5534b 14%, transparent);
+  color: #ff7b72;
   font-size: 0.66em;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   cursor: help;
 }

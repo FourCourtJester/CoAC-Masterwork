@@ -282,9 +282,11 @@ function TalentProblems({ problems }: { problems: TalentProblem[] }) {
       ? `${p.spent} of ${p.points} points spent in the ${p.tree} tree`
       : p.kind === 'unlock'
         ? `${p.talent.name}: its row needs ${plural(p.missing, 'more point')} in the tree`
-        : p.kind === 'choice'
-          ? `${p.talent.name} and ${p.other.name} are a choice: keep one`
-          : `${p.talent.name} needs ${p.names.join(' and ')} first`
+        : p.kind === 'row'
+          ? `${p.talent.name}: its row needs a point in the row above`
+          : p.kind === 'choice'
+            ? `${p.talent.name} and ${p.other.name} are a choice: keep one`
+            : `${p.talent.name} needs ${p.names.join(' and ')} first`
   return (
     <div className="talent-problems talent-wide" role="status">
       <strong>This build breaks the game&apos;s rules</strong> (saved before the full trees, or with other data). It still counts as
@@ -309,6 +311,8 @@ function blockText(block: TalentBlock): string {
       return 'No points left in this tree'
     case 'unlock':
       return `Spend ${plural(block.missing, 'more point')} in this tree to unlock its row`
+    case 'row':
+      return 'Spend a point in the row above to unlock its row'
     case 'requires':
       return `Learn ${block.names.join(' and ')} first`
     case 'granted':
@@ -460,7 +464,7 @@ function TreeGrid({
                       key={row}
                       className="talent-row-lock"
                       style={{ top: `calc(var(--cell) * ${row} + var(--node) / 2)` }}
-                      data-tip={`Rows from here unlock after ${plural(least.unlock!, 'point')} spent in the tree on the rows above: ${missing} more to go.`}
+                      data-tip={`This row unlocks after ${plural(least.unlock!, 'point')} spent in the tree on the rows above: ${missing} more to go. Each row after it also needs a point in the row above.`}
                     >
                       {missing}
                     </span>

@@ -55,6 +55,24 @@ describe('the talent trees', () => {
     expect(new TalentTree(cls, 7, { 11: 2 }).missingToUnlock(byId(3))).toBe(2)
   })
 
+  it('opens a row past a gate’s first only once the row above has a point in it', () => {
+    const gated = {
+      ...cls,
+      talents: [
+        talent({ id: 1, cost: 1, row: 0, ranks: rank(3) }),
+        talent({ id: 2, cost: 1, row: 1, unlock: 2, ranks: rank(2) }),
+        talent({ id: 3, cost: 1, row: 2, unlock: 2 }),
+      ],
+    } as unknown as ClassInfo
+    const t3 = gated.talents![2]!
+    expect(new TalentTree(gated, undefined, { 1: 2 }).addBlock(t3)).toEqual({ kind: 'row' })
+    expect(new TalentTree(gated, undefined, { 1: 2, 2: 1 }).addBlock(t3)).toBeUndefined()
+    // Giving back the row above's last point would leave the row below open without it.
+    const both = new TalentTree(gated, undefined, { 1: 2, 2: 1, 3: 1 })
+    expect(both.removeBlock(gated.talents![1]!)).toEqual({ kind: 'needed', names: ['T3'] })
+    expect(new TalentTree(gated, undefined, { 1: 2, 3: 1 }).problems()).toEqual([{ kind: 'row', talent: t3 }])
+  })
+
   it('needs what a talent requires learned first', () => {
     const tree = new TalentTree(cls, 7, { 2: 1 })
     expect(tree.addBlock(byId(3))).toEqual({ kind: 'requires', names: ['T1'] })
