@@ -1,7 +1,8 @@
 # Masterwork Export add-on: plan
 
-A WoW add-on for CoAC's 3.3.5 client that copies the logged-in character as a Masterwork link. It
-lives in this repository and ships as a GitHub Release. This is the plan; nothing here is built yet.
+A WoW add-on for CoAC's 3.3.5 client that copies the logged-in character as a Masterwork link:
+class, race, spec, gear (with rolls and enchants) and talents. It leaves out conditionals and
+consumables. It lives in this repository and ships as a GitHub Release. This is the plan; nothing here is built yet.
 
 ## The round trip
 
@@ -10,13 +11,12 @@ lives in this repository and ships as a GitHub Release. This is the plan; nothin
 2. **Import it into Masterwork**: the player opens the link. The planner's existing
    "Save this shared character" dialog appears, filled in from the link.
 3. **Adjust** in the planner as usual.
-4. **Export to Hourglass**: a "Sim in Hourglass" button copies a Hourglass link that carries the
-   planner's share link.
+4. **Export to Hourglass**: the planner's existing copy-link button. The player feeds that
+   Masterwork link into Hourglass as it is; there is no Hourglass-specific link.
 5. **Import into Hourglass**: Hourglass reads the Masterwork build from the link.
 6. **Choose a sim and run it** in Hourglass.
-7. **Export back to Masterwork**: Hourglass copies a Masterwork link. It is the same build with
-   the sim's stat weights in `w=`, plus the result, so the planner scores items by what the sim
-   found.
+7. **Back to Masterwork**: Hourglass reports the DPS and gives the player a link, which comes to
+   Masterwork: the same build, with the result added (see "Return links").
 
 Every hand-off is a link the player copies, so no step needs a server. Every link uses the same
 query string: the planner's share link (`serializeBuild` in `src/planner/build.ts`).
@@ -33,7 +33,7 @@ The add-on writes the planner's share link, `<site>/#/?<query>`, with one additi
 | `r` | race ID | `UnitRace("player")` gives the token; same |
 | `s` | spec ID (ChrSpecs) | `C_CharacterAdvancement.GetActiveChrSpec()` |
 | `g` | gear in `GEAR_SLOTS` order, dot-separated, `item-roll+enchant` | `GetInventoryItemLink("player", slot)` for slots 1–3, 15, 5, 9, 10, 6, 7, 8, 11–14, 16–18. Shirt (4) and tabard (19) are left out |
-| `t` | talents, `entry-rank_entry-rank` | CharacterAdvancement entry IDs and ranks; see "Talents" |
+| `t` | talents, `entry-rank_entry-rank` | CharacterAdvancement entry IDs and ranks; see "Talents". Learned ranks only: no `<id>b` or `<id>d` |
 | `v` | data version | left out. The add-on doesn't know it |
 | `src` | `addon`, new | tells the planner where the link came from, so it can say "from the game" in the dialog |
 
@@ -81,8 +81,9 @@ known-entries packet. The add-on still needs the list of entries to ask about:
 Granted entries (the spec's identity passive and level grants) are in the known set too. The
 planner already adds and checks those, so sending them is harmless; `cleanTalents` keeps ranks 1–5.
 
-Buffs, debuffs (`<id>b`, `<id>d`), weights and consumables aren't in the game's state. The add-on
-leaves them out, and the planner's defaults apply.
+The add-on ignores conditionals and consumables: no talent buffs or debuffs (`<id>b`, `<id>d`),
+no `k=`, and no weights (`w=`) either. The planner's defaults apply: conditionals off, no
+consumables, the spec's default weights.
 
 ### Level
 
@@ -136,18 +137,18 @@ ships (the import), not on each add-on release.
    - The shared-character dialog notes `src=addon` ("From the game").
    - Tests go in `build.test.ts`.
 2. **"Get the add-on"** link in the top bar or the Characters menu.
-3. **"Sim in Hourglass"** button beside the share button. It copies
-   `<hourglass>/<spec page>/?mw=<encodeURIComponent(share query)>`. The query keeps its `v=` so
-   Hourglass can check its data copy. Which Hourglass page a class and spec opens is a mapping
-   Hourglass owns (see Hourglass side).
-4. **Return links:**
-   - The weights in `w=` already round-trip.
-   - Add `sim=` for a short result (`sim=dps1234.5_n500`, the result and iteration count). It's
-     shown beside the weights as "From Hourglass: 1,234.5 DPS". Optional, and unknown parameters
-     are ignored already.
-   - When a shared link carries weights or a result for a character the player already has, offer
-     "Apply to <name>" as well as "Save as new". This matters most for the return trip, which is
-     the same character.
+3. **To Hourglass:** nothing new. The copy-link button's share link, `v=` included, is what
+   Hourglass reads. It carries everything the planner has, conditionals and consumables too.
+4. **Return links** (Hourglass's link back): the share link plus the DPS.
+   - The parameter is `dps=` for now (`dps=1234.5`). It may be renamed, or joined by fields such
+     as `totaldps`, so the planner reads it through one table of known result names
+     (`src/planner/simResult.ts`). A rename is then one line there, keeping the old name for old
+     links. Unknown parameters are ignored already.
+   - The planner shows it with the character, "Hourglass: 1,234.5 DPS", and keeps it with the
+     saved character until the build changes.
+   - When the link is for a character the player already has, the dialog offers "Apply to <name>"
+     as well as "Save as new". The return trip is nearly always the same character.
+   - A `w=` in the link still applies if Hourglass ever sends weights.
 5. **Top bar:** turn the disabled "Hourglass · Soon" entry (`src/App.tsx`) into a link.
 
 ## Hourglass side (its own repository; this repo only documents the contract)
@@ -155,18 +156,17 @@ ships (the import), not on each add-on release.
 Hourglass is a wowsims WotLK fork, still close to upstream: a page per spec, settings as a
 deflated protobuf in base64 after `#`, and the stock WotLK classes only. To take part:
 
-1. **Read `?mw=`:**
-   - Parse the Masterwork query: class, race, spec, gear with rolls and enchants, talents, and
-     consumables.
+1. **Read a Masterwork link** (pasted, or however Hourglass takes it in):
+   - Parse the query after `#/?`: class, race, spec, gear with rolls and enchants, talents with
+     their conditionals, and consumables.
    - Resolve items and spells from Masterwork's published `public/data/items.json` and
      `spells.json`. Masterwork's GitHub Pages serves them at `<site>/data/`. Its `v=` says which
      version the link was made with.
    - Map class and spec to a sim page. CoAC's custom classes need sims of their own, and that is
      the real work on the Hourglass side.
-2. **"Export to Masterwork" button:**
-   - Copies `<masterwork>/#/?<the imported query, with w= set to the sim's EP weights and sim= to the result>`.
-   - Uses Masterwork's weight codes (`WEIGHT_CODES` in `src/planner/statLines.ts`). Masterwork can
-     publish these in a small JSON file if Hourglass would rather not copy the table.
+2. **Report the DPS and give a link back:** `<masterwork>/#/?<the imported query>&dps=<result>`.
+   Keeping the query as it came means the player gets back exactly the build they simmed. If
+   Hourglass renames the field (`totaldps` or the like), Masterwork adds the name to its table.
 
 ## Order of work
 
@@ -178,8 +178,8 @@ deflated protobuf in base64 after `#`, and the stock WotLK classes only. To take
 3. **Add-on export:** the add-on proper, building the link.
 4. **Release workflow:** tag `addon-v0.1.0`, check the zip unpacks into `Interface/AddOns`, and
    add the "Get the add-on" link.
-5. **Hourglass hand-off:** the "Sim in Hourglass" button, `sim=`, and "Apply to <name>", each
-   once Hourglass can read `?mw=` and runs a CoAC class.
+5. **Hourglass return:** `dps=` and "Apply to <name>". This can be built before Hourglass sends
+   it, with a hand-made link to test it.
 
 ## Open questions
 
@@ -188,6 +188,4 @@ deflated protobuf in base64 after `#`, and the stock WotLK classes only. To take
   match `ClassInfo.token`? (step 1)
 - Should the add-on also export a second saved spec or loadout (CoAC keeps up to 20 slots)? The
   plan exports only the active one.
-- What should come back from Hourglass besides weights: the DPS number, or more (a breakdown, or
-  a link to the run)?
 - Where does Hourglass live for players, and which address do Masterwork's links point at?
