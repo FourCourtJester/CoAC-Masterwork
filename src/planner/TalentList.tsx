@@ -286,7 +286,9 @@ function TalentProblems({ problems }: { problems: TalentProblem[] }) {
           ? `${p.talent.name}: its row needs a point in the row above`
           : p.kind === 'choice'
             ? `${p.talent.name} and ${p.other.name} are a choice: keep one`
-            : `${p.talent.name} needs ${p.names.join(' and ')} first`
+            : p.kind === 'parent'
+              ? `${p.talent.name} needs ${p.names.join(' or ')} first`
+              : `${p.talent.name} needs ${p.names.join(' and ')} first`
   return (
     <div className="talent-problems talent-wide" role="status">
       <strong>This build breaks the game&apos;s rules</strong> (saved before the full trees, or with other data). It still counts as
@@ -315,6 +317,8 @@ function blockText(block: TalentBlock): string {
       return 'Spend a point in the row above to unlock its row'
     case 'requires':
       return `Learn ${block.names.join(' and ')} first`
+    case 'parent':
+      return `Learn ${block.names.join(' or ')} first`
     case 'granted':
       return 'Granted, not bought'
     case 'signature':
@@ -1070,6 +1074,7 @@ function TalentTipBody({
   const addBlock = bought ? (other ? tree.chooseBlock(t) : tree.addBlock(t)) : undefined
   const removeBlock = bought && rank > 0 ? tree.removeBlock(t) : undefined
   const required = tree.missingRequired(t)
+  const parents = bought && rank === 0 ? tree.missingParent(t) : []
   const missing = tree.missingToUnlock(t)
   return (
   <div className="tooltip">
@@ -1083,6 +1088,7 @@ function TalentTipBody({
       </div>
     )}
     {required.length > 0 && <div className="tooltip-red">Requires {required.join(' and ')}</div>}
+    {parents.length > 0 && <div className="tooltip-red">Requires {parents.join(' or ')}</div>}
     {other && <div className="tooltip-muted">A choice: learn this or {other.name}</div>}
     {!bought ? (
       <div className="tooltip-muted">{rank > 0 ? 'Granted' : 'Granted once what it needs is learned'}</div>

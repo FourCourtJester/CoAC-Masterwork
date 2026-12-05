@@ -3,7 +3,7 @@
  * each tree has its points (the class tree's, and the active spec's), a talent unlocks once enough
  * points are spent in its tree on talents that unlock sooner, and needs what it `requires` learned
  * first. Past a gate's first row, as the game's talent window has it, a row also needs a point spent
- * in the row above. The spec's signature talent comes with the spec at rank 1, out of the class tree's points.
+ * in the row above, and a talent a line joins to talents above it needs one of them learned. The spec's signature talent comes with the spec at rank 1, out of the class tree's points.
  * Two talents the game draws in one spot are a choice: a character learns one of them, not both.
  */
 import type { ClassInfo, TalentInfo } from '../data/schema.ts'
@@ -100,6 +100,7 @@ export type TalentBlock =
   | { kind: 'unlock'; missing: number }
   | { kind: 'row' }
   | { kind: 'requires'; names: string[] }
+  | { kind: 'parent'; names: string[] }
   | { kind: 'granted' }
   | { kind: 'signature' }
   | { kind: 'needed'; names: string[] }
@@ -111,6 +112,7 @@ export type TalentProblem =
   | { kind: 'unlock'; talent: TalentInfo; missing: number }
   | { kind: 'row'; talent: TalentInfo }
   | { kind: 'requires'; talent: TalentInfo; names: string[] }
+  | { kind: 'parent'; talent: TalentInfo; names: string[] }
   | { kind: 'choice'; talent: TalentInfo; other: TalentInfo }
 
 /** The talent trees of a class and spec, with the character's ranks and the rules on changing them. */
@@ -178,6 +180,19 @@ export class TalentTree {
     return (t.requires ?? []).filter((id) => !ranks.has(id)).map((id) => this.byId.get(id)?.name ?? `Talent ${id}`)
   }
 
+  /**
+   * The names of the talents above that a line joins the talent to (a choice's, from either of its
+   * pair), when none of them is learned; empty once one is, or for a tree's top talents. The game
+   * opens a talent only once a talent leading to it is learned.
+   */
+  missingParent(t: TalentInfo, ranks = this.ranks): string[] {
+    const ids = new Set([t, this.partner(t)].flatMap((o) => o?.connects ?? []))
+    const parents = [...ids].flatMap((id) => this.byId.get(id) ?? [])
+    const learned = (p: TalentInfo) => ranks.has(p.id) || (this.partner(p) !== undefined && ranks.has(this.partner(p)!.id))
+    if (!parents.length || parents.some(learned)) return []
+    return [...new Set(parents.map((p) => p.name))]
+  }
+
   /** Why the talent can't take another rank, or undefined when it can. */
   addBlock(t: TalentInfo): TalentBlock | undefined {
     if (!isBought(t)) return { kind: 'granted' }
@@ -187,6 +202,8 @@ export class TalentTree {
     if (other && this.rank(other) > 0) return { kind: 'chosen', name: other.name }
     const names = this.missingRequired(t)
     if (names.length) return { kind: 'requires', names }
+    const parents = this.missingParent(t)
+    if (parents.length) return { kind: 'parent', names: parents }
     const missing = this.missingToUnlock(t)
     if (missing) return { kind: 'unlock', missing }
     if (this.missingRowAbove(t)) return { kind: 'row' }
@@ -197,8 +214,9 @@ export class TalentTree {
 
   /**
    * Why the talent can't give back a rank, or undefined when it can: it's granted, or the spec's
-   * signature at rank 1, or another talent learned needs it (to unlock or as a requirement). A build
-   * that already breaks a rule may still give back a rank that breaks nothing new.
+   * signature at rank 1, or another talent learned needs it (to unlock, as a requirement, or as the
+   * one learned leading to it). A build that already breaks a rule may still give back a rank that
+   * breaks nothing new.
    */
   removeBlock(t: TalentInfo): TalentBlock | undefined {
     if (!isBought(t)) return { kind: 'granted' }
@@ -242,6 +260,8 @@ export class TalentTree {
       if (!isBought(t) || !ranks.has(t.id)) continue
       const names = this.missingRequired(t, ranks)
       if (names.length) out.push({ kind: 'requires', talent: t, names })
+      const parents = this.missingParent(t, ranks)
+      if (parents.length) out.push({ kind: 'parent', talent: t, names: parents })
       const missing = this.missingToUnlock(t, ranks)
       if (missing) out.push({ kind: 'unlock', talent: t, missing })
       else if (this.missingRowAbove(t, ranks)) out.push({ kind: 'row', talent: t })

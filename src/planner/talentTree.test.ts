@@ -113,6 +113,44 @@ describe('the talent trees', () => {
   })
 })
 
+describe('a talent a line leads to', () => {
+  const lines = {
+    id: 12,
+    name: 'Barbarian',
+    talentPoints: { class: 6, spec: 0 },
+    talents: [
+      talent({ id: 1, cost: 1, row: 0, column: 0 }),
+      talent({ id: 2, cost: 1, row: 0, column: 2 }),
+      // A choice below Talent 1, and one Talents 1 and 2 both lead to.
+      talent({ id: 3, cost: 1, row: 1, column: 0, connects: [1] }),
+      talent({ id: 4, cost: 1, row: 1, column: 0, connects: [1] }),
+      talent({ id: 5, cost: 1, row: 1, column: 1, connects: [1, 2] }),
+      // Below the choice: either of it leads on.
+      talent({ id: 6, cost: 1, row: 2, column: 0, connects: [3] }),
+    ],
+  } as unknown as ClassInfo
+  const t = (id: number) => lines.talents!.find((x) => x.id === id)!
+
+  it('needs a talent leading to it learned first', () => {
+    const none = new TalentTree(lines, undefined, {})
+    expect(none.addBlock(t(1))).toBeUndefined()
+    expect(none.addBlock(t(3))).toEqual({ kind: 'parent', names: ['T1'] })
+    expect(none.chooseBlock(t(4))).toEqual({ kind: 'parent', names: ['T1'] })
+    expect(none.addBlock(t(5))).toEqual({ kind: 'parent', names: ['T1', 'T2'] })
+    const two = new TalentTree(lines, undefined, { 2: 1 })
+    expect(two.addBlock(t(5))).toBeUndefined()
+    expect(two.addBlock(t(3))).toEqual({ kind: 'parent', names: ['T1'] })
+    // Either talent of a choice leads on from it.
+    expect(new TalentTree(lines, undefined, { 1: 1, 4: 1 }).addBlock(t(6))).toBeUndefined()
+  })
+
+  it('keeps the only talent leading to a learned one', () => {
+    expect(new TalentTree(lines, undefined, { 1: 1, 3: 1 }).removeBlock(t(1))).toEqual({ kind: 'needed', names: ['T3'] })
+    expect(new TalentTree(lines, undefined, { 1: 1, 2: 1, 5: 1 }).removeBlock(t(1))).toBeUndefined()
+    expect(new TalentTree(lines, undefined, { 3: 1 }).problems()).toEqual([{ kind: 'parent', talent: t(3), names: ['T1'] }])
+  })
+})
+
 describe('a choice: two talents in one spot', () => {
   const pair = {
     id: 12,
