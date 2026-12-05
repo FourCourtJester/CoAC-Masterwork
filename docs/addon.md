@@ -148,12 +148,17 @@ ships (the import), not on each add-on release.
    - The DPS stays in Hourglass for now. A result field may join the link later (`totaldps` or the
      like). The planner ignores unknown parameters, so adding one breaks nothing, and showing it
      is a small change when it comes.
-5. **Top bar:** turn the disabled "Hourglass · Soon" entry (`src/App.tsx`) into a link.
+5. **Top bar:** turn the disabled "Hourglass · Soon" entry (`src/App.tsx`) into a link to
+   Hourglass's GitHub Pages site, `https://fourcourtjester.github.io/CoAC-Hourglass/`. Keep the
+   address as a constant beside `REPO_URL` in `src/data/links.ts`.
 
 ## Hourglass side (its own repository; this repo only documents the contract)
 
 Hourglass is a wowsims WotLK fork, still close to upstream: a page per spec, settings as a
-deflated protobuf in base64 after `#`, and the stock WotLK classes only. To take part:
+deflated protobuf in base64 after `#`, and the stock WotLK classes only. Players use it at its
+GitHub Pages site, `https://fourcourtjester.github.io/CoAC-Hourglass/`. Its deploy publishes
+`dist/wotlk` to the `gh-pages` branch, built with Vite `base: "/wotlk/"`. That base has to become
+`/CoAC-Hourglass/` (or `./`) for the site to load there. To take part:
 
 1. **Read a Masterwork link** (pasted, or however Hourglass takes it in):
    - Parse the query after `#/?`: class, race, spec, gear with rolls and enchants, talents with
@@ -187,4 +192,3 @@ deflated protobuf in base64 after `#`, and the stock WotLK classes only. To take
 - Does `C_CharacterAdvancement` list known entries, or does the add-on loop over IDs? (step 1)
 - What do `UnitClass` and `UnitRace` return for CoAC's custom classes and races, and do the tokens
   match `ClassInfo.token`? (step 1)
-- Where does Hourglass live for players, and which address do Masterwork's links point at?
