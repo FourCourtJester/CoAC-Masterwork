@@ -4,7 +4,7 @@ import type { ClassInfo, RaceTrait, TalentEffect, TalentInfo } from '../data/sch
 import { GameText } from '../items/GameText.tsx'
 import { placeBeside } from '../items/HoverTooltip.tsx'
 import { ItemIcon } from '../items/ItemIcon.tsx'
-import { gridLayout, isBought, isSignature, TalentTree, type TalentBlock, type TalentProblem, type TreeCell } from './talentTree.ts'
+import { gridLayout, isBought, isSignature, specTrack, TalentTree, type TalentBlock, type TalentProblem, type TreeCell } from './talentTree.ts'
 import { useTreeBackgrounds } from './treeBackgrounds.ts'
 import { buffKey, debuffKey, hasDebuff, isConditionalEffect, type TalentChoices, type TrackTier } from './talents.ts'
 
@@ -18,10 +18,20 @@ const NOT_COUNTED: Record<NonNullable<TalentEffect['notCounted']>, string> = {
   unmodelled: "a bonus the planner doesn't work out",
 }
 
-/** A talent's place in the grid: icons this wide, this far apart (px). */
-const NODE = 40
-const GAP = 22
-const CELL = NODE + GAP
+/**
+ * A talent's icon, as a share of its spot in the grid; the rest is the gap to the next. A spot is
+ * `--cell` wide (styles.css), sized so the widest tree fits its box.
+ */
+const NODE_SHARE = 0.75
+
+/** Where a spot in the grid is, from 0 at the top left. */
+const spotAt = (row: number, column: number): CSSProperties => ({
+  left: `calc(var(--cell) * ${column})`,
+  top: `calc(var(--cell) * ${row})`,
+})
+
+/** How far `n` spots reach: the last one's icon, not the gap after it. */
+const span = (n: number) => `calc(var(--cell) * ${n - 1} + var(--node))`
 
 interface Props {
   cls?: ClassInfo
@@ -102,10 +112,32 @@ export function TalentList({ cls, specId, track, trackBuffs, conditional, racial
     else delete next[debuffKey(id)]
     onChoices(next)
   }
+  // One option per tier: picking one clears the others; picking it again clears it.
+  const pick = (tier: TrackTier, id: number) => {
+    const next = { ...choices }
+    const wasPicked = !!next[id]
+    for (const o of tier.options) {
+      delete next[o.id]
+      delete next[debuffKey(o.id)]
+      delete next[buffKey(o.id)]
+    }
+    if (!wasPicked) {
+      next[id] = 1
+      if (tier.options.some((o) => o.id === id && hasDebuff(o))) next[debuffKey(id)] = 1
+    }
+    onChoices(next)
+  }
   const problems = tree.problems()
-  const debuffs = [...tree.classTree, ...tree.specTree].filter((t) => tree.rank(t) > 0 && hasDebuff(t))
+  const spec = specTrack(tree.specTree)
+  const picked = track.flatMap((tier) => tier.options.filter((t) => choices[t.id]))
+  const debuffs = [
+    ...[...tree.classTree, ...tree.specTree].filter((t) => tree.rank(t) > 0 && hasDebuff(t)),
+    ...picked.filter(hasDebuff),
+  ]
+  // Both trees' spots the same size: as many as the wider tree has across.
+  const columns = Math.max(gridLayout(tree.classTree).columns, gridLayout(spec.grid).columns, 1)
   return (
-    <div className="talent-trees">
+    <div className="talent-trees" style={{ '--cols': columns, '--node-share': NODE_SHARE } as CSSProperties}>
       {problems.length > 0 && <TalentProblems problems={problems} />}
       <TreeGrid
         title={className ?? 'Class'}
@@ -123,7 +155,7 @@ export function TalentList({ cls, specId, track, trackBuffs, conditional, racial
           title={specName}
           which="spec"
           background={(specId !== undefined ? background(`spec-${specId}`) : undefined) ?? (cls && background(`class-${cls.id}`))}
-          talents={tree.specTree}
+          talents={spec.grid}
           tree={tree}
           specId={specId}
           onRank={setRank}
@@ -133,27 +165,15 @@ export function TalentList({ cls, specId, track, trackBuffs, conditional, racial
       ) : (
         <p className="talent-empty">Choose a spec for the character (the pencil above) to see its talents.</p>
       )}
-      {track.length > 0 && (
-        <TalentTrack
-          title={className ? `Support track for ${className}` : 'Support track'}
+      {specName && (spec.track.length > 0 || track.length > 0) && (
+        <SpecTrack
+          title={`${specName} track`}
+          granted={spec.track}
           tiers={track}
+          tree={tree}
+          specId={specId}
           choices={choices}
-          onPick={(tier, id) => {
-            // One option per tier: picking one clears the others; picking it again clears it.
-            const next = { ...choices }
-            const wasPicked = !!next[id]
-            for (const o of tier.options) {
-              delete next[o.id]
-              delete next[debuffKey(o.id)]
-              delete next[buffKey(o.id)]
-            }
-            if (!wasPicked) {
-              next[id] = 1
-              if (tier.options.some((o) => o.id === id && hasDebuff(o))) next[debuffKey(id)] = 1
-            }
-            onChoices(next)
-          }}
-          onDebuff={setDebuff}
+          onPick={pick}
         />
       )}
       {conditional.length > 0 && <ConditionalBuffs buffs={conditional} choices={choices} onBuff={setBuff} />}
@@ -285,7 +305,8 @@ function TreeGrid({
     const least = rowUnlock.get(c.row)
     if (!least || c.talent.unlock < least.unlock!) rowUnlock.set(c.row, c.talent)
   }
-  const center = (c: { row: number; column: number }) => ({ x: c.column * CELL + NODE / 2, y: c.row * CELL + NODE / 2 })
+  // In spots: the SVG's units are spots, scaled with them.
+  const center = (c: { row: number; column: number }) => ({ x: c.column + NODE_SHARE / 2, y: c.row + NODE_SHARE / 2 })
   const shown = tip && talentById.get(tip.id)
   const menuCell = menu && byId.get(menu.id)
   const bought = talents.some((t) => isBought(t) && tree.rank(t) > 0 && !(isSignature(t, specId) && tree.rank(t) === 1))
@@ -304,44 +325,14 @@ function TreeGrid({
     setTip(undefined)
   }
   // A scroll moves the talent from under its tooltip; a tap elsewhere (on a touch screen) puts it away.
-  const open = !!tip
-  useEffect(() => {
-    if (!open) return
-    const hide = () => setTip(undefined)
-    const away = (e: PointerEvent) => {
-      if (!(e.target instanceof Element && e.target.closest('.talent-node, .talent-choice-menu'))) hide()
-    }
-    window.addEventListener('scroll', hide, true)
-    document.addEventListener('pointerdown', away, true)
-    return () => {
-      window.removeEventListener('scroll', hide, true)
-      document.removeEventListener('pointerdown', away, true)
-    }
-  }, [open])
+  useDismiss(!!tip, () => setTip(undefined), '.talent-node, .talent-choice-menu')
   // The open choice closes on a scroll, a tap away from it, or Escape (back to its icon).
-  const menuOpen = !!menu
-  useEffect(() => {
-    if (!menuOpen) return
-    const close = () => setMenu(undefined)
-    const away = (e: PointerEvent) => {
-      if (!(e.target instanceof Element && e.target.closest('.talent-choice-menu, .talent-node.choice'))) close()
-    }
-    const key = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return
-      setMenu((cur) => {
-        cur?.node.focus()
-        return undefined
-      })
-    }
-    window.addEventListener('scroll', close, true)
-    document.addEventListener('pointerdown', away, true)
-    document.addEventListener('keydown', key)
-    return () => {
-      window.removeEventListener('scroll', close, true)
-      document.removeEventListener('pointerdown', away, true)
-      document.removeEventListener('keydown', key)
-    }
-  }, [menuOpen])
+  useDismiss(!!menu, () => setMenu(undefined), '.talent-choice-menu, .talent-node.choice', () =>
+    setMenu((cur) => {
+      cur?.node.focus()
+      return undefined
+    }),
+  )
   return (
     <section
       className={`talent-tree talent-grid-tree talent-grid-${which}${background ? ' has-background' : ''}`}
@@ -363,12 +354,12 @@ function TreeGrid({
       ) : (
         <>
           <div className="talent-grid-scroll">
-            <div className="talent-grid-rows" style={{ height: rows * CELL - GAP }}>
+            <div className="talent-grid-rows" style={{ height: span(rows) }}>
               {[...rowUnlock].map(([row, least]) => (
                 <span
                   key={row}
                   className={`talent-row-lock${tree.missingToUnlock(least) ? '' : ' open'}`}
-                  style={{ top: row * CELL + NODE / 2 }}
+                  style={{ top: `calc(var(--cell) * ${row} + var(--node) / 2)` }}
                   data-tip={`This row unlocks after ${plural(least.unlock!, 'point')} spent in the tree on the rows above.`}
                 >
                   {least.unlock}
@@ -377,10 +368,10 @@ function TreeGrid({
             </div>
             <div
               className="talent-grid"
-              style={{ width: columns * CELL - GAP, height: rows * CELL - GAP }}
+              style={{ width: span(columns), height: span(rows) }}
               onMouseLeave={() => setTip(undefined)}
             >
-              <svg className="talent-links" width={columns * CELL - GAP} height={rows * CELL - GAP} aria-hidden="true">
+              <svg className="talent-links" viewBox={`0 0 ${columns - 1 + NODE_SHARE} ${rows - 1 + NODE_SHARE}`} aria-hidden="true">
                 {cells.flatMap((c) =>
                   [c.talent, ...(c.choice ? [c.choice] : [])].flatMap((to) =>
                     (to.requires ?? []).flatMap((id) => {
@@ -429,7 +420,7 @@ function TreeGrid({
                     key={t.id}
                     type="button"
                     className={`talent-node ${state}`}
-                    style={{ left: column * CELL, top: row * CELL }}
+                    style={spotAt(row, column)}
                     aria-label={`${t.name}, rank ${rank} of ${t.ranks.length}`}
                     aria-describedby={tip?.id === t.id ? `talent-tip-${t.id}` : undefined}
                     onClick={(e) => (e.shiftKey ? remove(t, e) : add(t))}
@@ -455,7 +446,8 @@ function TreeGrid({
             <ChoiceMenu
               talents={[menuCell.talent, menuCell.choice]}
               node={menu.node}
-              tree={tree}
+              chosen={(t) => tree.rank(t) > 0}
+              blocked={(t) => !tree.rank(t) && !!tree.chooseBlock(t)}
               onPick={pick}
               onTip={showTip}
               onTipEnd={() => setTip(undefined)}
@@ -507,7 +499,7 @@ function ChoiceNode({
     <button
       type="button"
       className={`talent-node choice ${state}${open ? ' picking' : ''}`}
-      style={{ left: cell.column * CELL, top: cell.row * CELL }}
+      style={spotAt(cell.row, cell.column)}
       aria-label={`Choice of ${pair[0].name} or ${pair[1].name}${chosen ? `, ${chosen.name} chosen` : ''}`}
       aria-haspopup="menu"
       aria-expanded={open}
@@ -538,18 +530,21 @@ function ChoiceNode({
   )
 }
 
-/** A choice's two talents, opened from its icon: click one to learn it in place of the other. */
+/** A choice's talents, opened from its icon: click one to take it in place of the other. */
 function ChoiceMenu({
   talents,
   node,
-  tree,
+  chosen,
+  blocked,
   onPick,
   onTip,
   onTipEnd,
 }: {
-  talents: readonly [TalentInfo, TalentInfo]
+  talents: readonly TalentInfo[]
   node: HTMLElement
-  tree: TalentTree
+  chosen: (t: TalentInfo) => boolean
+  /** Whether it can't be taken (a chosen one never is). */
+  blocked: (t: TalentInfo) => boolean
   onPick: (t: TalentInfo) => void
   onTip: (t: TalentInfo, el: Element) => void
   onTipEnd: () => void
@@ -586,29 +581,259 @@ function ChoiceMenu({
       }}
     >
       {talents.map((t) => {
-        const rank = tree.rank(t)
-        const block = rank ? undefined : tree.chooseBlock(t)
+        const on = chosen(t)
+        const block = !on && blocked(t)
         return (
           <button
             key={t.id}
             type="button"
             role="menuitemradio"
-            aria-checked={rank > 0}
-            aria-disabled={!!block}
+            aria-checked={on}
+            aria-disabled={block}
             aria-describedby={`talent-tip-${t.id}`}
-            className={`talent-choice-option${rank ? ' chosen' : ''}${block ? ' blocked' : ''}`}
+            className={`talent-choice-option${on ? ' chosen' : ''}${block ? ' blocked' : ''}`}
             onClick={() => onPick(t)}
             onMouseEnter={(e) => onTip(t, e.currentTarget)}
             onFocus={(e) => onTip(t, e.currentTarget)}
           >
             <ItemIcon icon={t.icon} size="medium" />
             <span className="talent-choice-name">{t.name}</span>
-            {rank > 0 && <span className="talent-choice-tag">Chosen</span>}
+            {on && <span className="talent-choice-tag">Chosen</span>}
           </button>
         )
       })}
     </div>,
     document.body,
+  )
+}
+
+/**
+ * Puts a pop-up away while `active`: on a scroll (what it's beside moves), a tap outside what
+ * `inside` selects, and, given `escape`, the Escape key.
+ */
+function useDismiss(active: boolean, close: () => void, inside: string, escape?: () => void) {
+  const latest = useRef({ close, escape })
+  useLayoutEffect(() => {
+    latest.current = { close, escape }
+  })
+  useEffect(() => {
+    if (!active) return
+    const hide = () => latest.current.close()
+    const away = (e: PointerEvent) => {
+      if (!(e.target instanceof Element && e.target.closest(inside))) hide()
+    }
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') latest.current.escape?.()
+    }
+    window.addEventListener('scroll', hide, true)
+    document.addEventListener('pointerdown', away, true)
+    document.addEventListener('keydown', key)
+    return () => {
+      window.removeEventListener('scroll', hide, true)
+      document.removeEventListener('pointerdown', away, true)
+      document.removeEventListener('keydown', key)
+    }
+  }, [active, inside])
+}
+
+/** A spot on the spec's track: a passive it grants, or a tier of free picks. */
+type TrackSpot = { row: number; talent: TalentInfo; tier?: undefined } | { row: number; tier: TrackTier; talent?: undefined }
+
+/**
+ * The spec's track, in a strip under both trees (the game draws it as the spec tree's last column):
+ * the passives the spec grants as it levels, and a support's free picks, one of each pair. A
+ * pair's icon shows both halved until one is picked; a click opens the two, a right-click clears
+ * the pick.
+ */
+function SpecTrack({
+  title,
+  granted,
+  tiers,
+  tree,
+  specId,
+  choices,
+  onPick,
+}: {
+  title: string
+  granted: TalentInfo[]
+  tiers: TrackTier[]
+  tree: TalentTree
+  specId: number | undefined
+  choices: TalentChoices
+  onPick: (tier: TrackTier, id: number) => void
+}) {
+  const [tip, setTip] = useState<{ id: number; rect: DOMRect; pair?: boolean }>()
+  const [menu, setMenu] = useState<{ group: number; node: HTMLElement }>()
+  useDismiss(!!tip, () => setTip(undefined), '.talent-node, .talent-choice-menu')
+  useDismiss(!!menu, () => setMenu(undefined), '.talent-choice-menu, .talent-node.choice', () =>
+    setMenu((cur) => {
+      cur?.node.focus()
+      return undefined
+    }),
+  )
+  // In the game's order, top to bottom; tiers without a place after, by level.
+  const spots: TrackSpot[] = [
+    ...granted.map((talent) => ({ row: talent.row ?? 0, talent })),
+    ...tiers.map((tier) => ({ row: tier.options[0]?.row ?? Number.MAX_SAFE_INTEGER, tier })),
+  ].sort((a, b) => a.row - b.row)
+  const tierOf = new Map(tiers.flatMap((tier) => tier.options.map((t) => [t.id, tier] as const)))
+  const shown = tip && (granted.find((t) => t.id === tip.id) ?? tierOf.get(tip.id)?.options.find((t) => t.id === tip.id))
+  const menuTier = menu && tiers.find((tier) => tier.group === menu.group)
+  const showTip = (t: TalentInfo, el: Element, pair = false) => setTip({ id: t.id, rect: el.getBoundingClientRect(), pair })
+  const pickedIn = (tier: TrackTier) => tier.options.find((t) => choices[t.id])
+  return (
+    <section className="talent-tree talent-wide talent-spec-track">
+      <h3>
+        {title}{' '}
+        <span className="talent-track-hint">{tiers.length ? 'granted as you level; pick one of each pair' : 'granted as you level'}</span>
+      </h3>
+      <ol className="talent-track-spots" onMouseLeave={() => setTip(undefined)}>
+        {spots.map((spot) => {
+          if (spot.talent) {
+            const t = spot.talent
+            const rank = tree.rank(t)
+            return (
+              <li key={t.id} className="talent-track-spot">
+                <span
+                  className={`talent-node ${rank > 0 ? 'granted' : 'locked'}`}
+                  tabIndex={0}
+                  role="img"
+                  aria-label={`${t.name}, ${rank > 0 ? 'granted' : 'not granted yet'}`}
+                  aria-describedby={tip?.id === t.id ? `talent-tip-${t.id}` : undefined}
+                  onMouseEnter={(e) => showTip(t, e.currentTarget)}
+                  onFocus={(e) => showTip(t, e.currentTarget)}
+                  onBlur={() => setTip((cur) => (cur?.id === t.id ? undefined : cur))}
+                >
+                  <ItemIcon icon={t.icon} size="medium" />
+                </span>
+                <span className="talent-track-text">
+                  <span className="talent-track-name">{t.name}</span>
+                  <span className="talent-track-sub">{rank > 0 ? 'Granted' : 'Not granted yet'}</span>
+                </span>
+              </li>
+            )
+          }
+          const tier = spot.tier
+          const picked = pickedIn(tier)
+          const open = menu?.group === tier.group
+          const first = tier.options[0]!
+          const tipOn = (el: Element) => (picked ? showTip(picked, el) : showTip(first, el, true))
+          return (
+            <li key={tier.group} className="talent-track-spot">
+              <button
+                type="button"
+                className={`talent-node choice ${picked ? 'learned' : 'open'}${open ? ' picking' : ''}`}
+                aria-label={`Pick ${tier.options.map((t) => t.name).join(' or ')}${picked ? `, ${picked.name} picked` : ''}`}
+                aria-haspopup="menu"
+                aria-expanded={open}
+                aria-describedby={tip && tierOf.get(tip.id) === tier ? `talent-tip-${tip.id}` : undefined}
+                onClick={(e) => {
+                  if (e.shiftKey && picked) return onPick(tier, picked.id)
+                  const node = e.currentTarget
+                  setTip(undefined)
+                  setMenu((cur) => (cur?.group === tier.group ? undefined : { group: tier.group, node }))
+                }}
+                onContextMenu={(e) => {
+                  e.preventDefault()
+                  if (picked) onPick(tier, picked.id)
+                }}
+                onMouseEnter={(e) => !open && tipOn(e.currentTarget)}
+                onFocus={(e) => {
+                  if (!open && e.currentTarget.matches(':focus-visible')) tipOn(e.currentTarget)
+                }}
+                onBlur={() => setTip((cur) => (cur && tierOf.get(cur.id) === tier ? undefined : cur))}
+              >
+                {picked ? (
+                  <ItemIcon icon={picked.icon} size="medium" />
+                ) : (
+                  <span className="talent-split" aria-hidden="true">
+                    {tier.options.slice(0, 2).map((t) => (
+                      <span key={t.id} className="talent-half">
+                        <ItemIcon icon={t.icon} size="medium" />
+                      </span>
+                    ))}
+                  </span>
+                )}
+              </button>
+              <span className="talent-track-text">
+                <span className="talent-track-name">{picked ? picked.name : 'Pick one'}</span>
+                <span className="talent-track-sub">{tier.level ? `Level ${tier.level}` : 'Free pick'}</span>
+              </span>
+            </li>
+          )
+        })}
+      </ol>
+      {menuTier && menu && (
+        <ChoiceMenu
+          talents={menuTier.options}
+          node={menu.node}
+          chosen={(t) => !!choices[t.id]}
+          blocked={() => false}
+          onPick={(t) => {
+            if (!choices[t.id]) onPick(menuTier, t.id)
+            menu.node.focus()
+            setMenu(undefined)
+            setTip(undefined)
+          }}
+          onTip={showTip}
+          onTipEnd={() => setTip(undefined)}
+        />
+      )}
+      {shown && tip && !tierOf.has(shown.id) && (
+        <TalentTooltip talent={shown} title={title} rect={tip.rect} tree={tree} specId={specId} />
+      )}
+      {shown && tip && tierOf.has(shown.id) && (
+        <Floating
+          rect={tip.rect}
+          id={`talent-tip-${shown.id}`}
+          watch={choices}
+          className={`talent-tooltip${tip.pair ? ' talent-choice-tooltip' : ''}`}
+        >
+          {tip.pair ? (
+            <>
+              <div className="talent-choice-head">A free pick: click to choose one</div>
+              {tierOf.get(shown.id)!.options.map((t) => (
+                <TrackTipBody key={t.id} talent={t} tier={tierOf.get(shown.id)!} choices={choices} />
+              ))}
+            </>
+          ) : (
+            <TrackTipBody talent={shown} tier={tierOf.get(shown.id)!} choices={choices} />
+          )}
+        </Floating>
+      )}
+    </section>
+  )
+}
+
+/** What a free pick's tooltip says: no points, one of its tier. */
+function TrackTipBody({ talent: t, tier, choices }: { talent: TalentInfo; tier: TrackTier; choices: TalentChoices }) {
+  const shown = t.ranks[t.ranks.length - 1]!
+  const reasons = [...new Set(shown.effects.flatMap((e) => (e.notCounted ? [NOT_COUNTED[e.notCounted]] : [])))]
+  const counted = shown.effects.some((e) => !e.notCounted)
+  const others = tier.options.filter((o) => o.id !== t.id)
+  const picked = !!choices[t.id]
+  return (
+    <div className="tooltip">
+      <div className="tooltip-name">{t.name}</div>
+      {tier.level !== undefined && <div>Level {tier.level}</div>}
+      <div className="tooltip-muted">A free pick: this or {others.map((o) => o.name).join(' or ')}</div>
+      <div className="tooltip-desc tooltip-gap">
+        <GameText text={shown.text} />
+      </div>
+      {reasons.length > 0 && (
+        <div className="tooltip-muted tooltip-gap">
+          {counted ? 'Partly counted: ' : 'Not counted: '}
+          {reasons.join(', ')}
+        </div>
+      )}
+      <div className="tooltip-gap">
+        {picked ? (
+          <div className="tooltip-green">Right-click to clear</div>
+        ) : (
+          <div className="tooltip-green">{others.some((o) => choices[o.id]) ? 'Click to choose it instead' : 'Click to choose'}</div>
+        )}
+      </div>
+    </div>
   )
 }
 
@@ -794,81 +1019,6 @@ function Racials({ title, racials }: { title: string; racials: RaceTrait[] }) {
           )
         })}
       </ul>
-    </section>
-  )
-}
-
-/**
- * A support's track: tiers of buffs, each a choice of one (two supports in a raid pick different
- * ones to cover them all). Nothing counts until it's picked.
- */
-function TalentTrack({
-  title,
-  tiers,
-  choices,
-  onPick,
-  onDebuff,
-}: {
-  title: string
-  tiers: TrackTier[]
-  choices: TalentChoices
-  onPick: (tier: TrackTier, id: number) => void
-  onDebuff: (id: number, up: boolean) => void
-}) {
-  return (
-    <section className="talent-tree talent-track">
-      <h3>
-        {title} <span className="talent-track-hint">pick one per tier</span>
-      </h3>
-      <ol>
-        {tiers.map((tier, i) => {
-          const picked = tier.options.find((t) => choices[t.id])
-          return (
-          <li key={tier.group} className="talent-tier">
-            <span className="talent-tier-label">{tier.level ? `Level ${tier.level}` : `Tier ${i + 1}`}</span>
-            <div className="talent-tier-options" role="radiogroup" aria-label={`${title}, tier ${i + 1}`}>
-              {tier.options.map((t) => {
-                const on = !!choices[t.id]
-                const shown = t.ranks[t.ranks.length - 1]!
-                const reasons = [...new Set(shown.effects.flatMap((e) => (e.notCounted ? [NOT_COUNTED[e.notCounted]] : [])))]
-                const counted = shown.effects.some((e) => !e.notCounted)
-                return (
-                  <button
-                    key={t.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={on}
-                    className={`talent talent-option${on ? ' on' : ''}`}
-                    onClick={() => onPick(tier, t.id)}
-                  >
-                    <span className="talent-icon">
-                      <ItemIcon icon={t.icon} size="small" />
-                    </span>
-                    <span className="talent-body">
-                      <span className="talent-head">
-                        <span className="talent-name">{t.name}</span>
-                      </span>
-                      <span className="talent-text">
-                        <GameText text={shown.text} />
-                      </span>
-                      {reasons.length > 0 && (
-                        <span className="talent-note">
-                          {counted ? 'Partly counted: ' : 'Not counted: '}
-                          {reasons.join(', ')}
-                        </span>
-                      )}
-                    </span>
-                  </button>
-                )
-              })}
-            </div>
-            {picked && hasDebuff(picked) && (
-              <DebuffToggle talent={picked} up={!!choices[debuffKey(picked.id)]} onChange={(up) => onDebuff(picked.id, up)} />
-            )}
-          </li>
-          )
-        })}
-      </ol>
     </section>
   )
 }

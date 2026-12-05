@@ -160,3 +160,21 @@ describe('gridLayout', () => {
     expect(cells.map((c) => [c.row, c.column])).toEqual([[0, 0], [0, 1], [0, 2], [0, 3], [1, 0]])
   })
 })
+
+describe('specTrack', () => {
+  it('takes the last column out of the grid when the spec grants all of it', async () => {
+    const { specTrack } = await import('./talentTree.ts')
+    const { grid, track } = specTrack([
+      talent({ id: 1, row: 0, column: 4 }),
+      talent({ id: 2, row: 0, column: 10, automatic: true }),
+      talent({ id: 3, row: 2, column: 10, automatic: true }),
+    ])
+    expect([grid.map((t) => t.id), track.map((t) => t.id)]).toEqual([[1], [2, 3]])
+  })
+
+  it('leaves a last column with a talent to buy in the grid', async () => {
+    const { specTrack } = await import('./talentTree.ts')
+    const tree = [talent({ id: 1, row: 0, column: 4 }), talent({ id: 2, row: 0, column: 10 })]
+    expect(specTrack(tree)).toEqual({ grid: tree, track: [] })
+  })
+})

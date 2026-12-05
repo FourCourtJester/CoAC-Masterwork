@@ -303,3 +303,17 @@ export function gridLayout(tree: TalentInfo[]): { cells: TreeCell[]; rows: numbe
     columns: cells.reduce((n, c) => Math.max(n, c.column + 1), 0),
   }
 }
+
+/**
+ * A spec tree's last column, when nothing in it is bought: the spec's track (the passives it
+ * grants as it levels, and a support's free picks), drawn in a strip under the trees rather than
+ * in the grid. `grid` is the rest of the tree.
+ */
+export function specTrack(tree: TalentInfo[]): { grid: TalentInfo[]; track: TalentInfo[] } {
+  const columns = tree.flatMap((t) => (t.column === undefined ? [] : [t.column]))
+  if (columns.length < tree.length || columns.length === 0) return { grid: tree, track: [] }
+  const last = Math.max(...columns)
+  const track = tree.filter((t) => t.column === last)
+  if (track.length === tree.length || track.some(isBought)) return { grid: tree, track: [] }
+  return { grid: tree.filter((t) => t.column !== last), track }
+}
