@@ -219,6 +219,8 @@ Preset stat weights per spec are out of scope: weights are the player's own.
   address (`fourcourtjester.github.io`), so they survived the move.
 - Hourglass, the CoA Hourglass Raid Sim, here or in its own repository: the top bar has a
   disabled "Hourglass · Soon" entry for it (`src/App.tsx`); make it a link when the sim exists.
+- The Masterwork Export add-on and the round trip through Hourglass (game -> Masterwork ->
+  Hourglass -> Masterwork): planned in `docs/addon.md`, with the order of work and open questions.
 - Consumables (done 2026-12-04): the fourth center view, `ConsumableList` in `StatSummary`. Flasks
   and elixirs, food, and weapon oils and stones (`scripts/extract/consumables.ts`), stacking by the
   server's `spell_group` (1 battle, 2 guardian, a flask in both, 1001 Well Fed); one oil or stone per
