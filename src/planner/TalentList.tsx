@@ -336,7 +336,7 @@ function nodeState(t: TalentInfo, tree: TalentTree): string {
  * One tree as a grid of icons where the game places them, each with its rank: learned in gold,
  * one that can take a rank in green, locked ones dimmed. A choice shows both of its talents' icons
  * halved until one is chosen; a click opens the two to pick from. Lines run from a talent to what
- * needs it. Rows still locked show how many more points they need on the left.
+ * needs it. The first row still locked behind each gate shows how many more points it needs.
  */
 function TreeGrid({
   title,
@@ -369,7 +369,8 @@ function TreeGrid({
   const points = tree.points[which]
   const byId = new Map(cells.flatMap((c) => [c.talent, ...(c.choice ? [c.choice] : [])].map((t) => [t.id, c] as const)))
   const talentById = new Map(talents.map((t) => [t.id, t]))
-  // The points each row unlocks after: the least of its bought talents'.
+  // The points each row unlocks after: the least of its bought talents'. Only the first row of
+  // each gate is marked (rows 5 and 9), as in the game.
   const rowUnlock = new Map<number, TalentInfo>()
   for (const c of cells) {
     if (!c.talent.unlock || !isBought(c.talent)) continue
@@ -453,12 +454,13 @@ function TreeGrid({
               {[...rowUnlock].map(([row, least]) => {
                 const missing = tree.missingToUnlock(least)
                 return (
-                  missing > 0 && (
+                  missing > 0 &&
+                  rowUnlock.get(row - 1)?.unlock !== least.unlock && (
                     <span
                       key={row}
                       className="talent-row-lock"
                       style={{ top: `calc(var(--cell) * ${row} + var(--node) / 2)` }}
-                      data-tip={`Spend ${plural(missing, 'more point')} in the tree to unlock this row: it needs ${least.unlock} on the rows above.`}
+                      data-tip={`Rows from here unlock after ${plural(least.unlock!, 'point')} spent in the tree on the rows above: ${missing} more to go.`}
                     >
                       {missing}
                     </span>
