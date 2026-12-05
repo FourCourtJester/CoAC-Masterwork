@@ -2,7 +2,12 @@
 
 A WoW add-on for CoAC's 3.3.5 client that copies the logged-in character as a Masterwork link:
 race, the current spec (with its class and its learned talents) and gear (with rolls and
-enchants). It leaves out conditionals and consumables, and other saved specs. It lives in this repository and ships as a GitHub Release. This is the plan; nothing here is built yet.
+enchants). It leaves out conditionals and consumables, and other saved specs. It lives in this
+repository and ships as a GitHub Release.
+
+**Status:** the add-on and its release workflow are drafted (`addon/`,
+`.github/workflows/addon-release.yml`). The planner side isn't built, so its links don't load fully
+yet: don't tag a release until the planner's import lands ("Order of work").
 
 ## The round trip
 
@@ -58,12 +63,15 @@ An item link's string is `item:ID:enchant:gem1:gem2:gem3:gem4:suffix:unique:leve
 ### Class and race IDs
 
 `UnitClass` in 3.3.5 returns the localized name and the token, not an ID. The planner's
-`ClassInfo` has `token`, and races map the same way. Two options:
+`ClassInfo` has `token` (`BARBARIAN`). `UnitRace` returns the race's file name (`NightElf`,
+`Scourge` for Undead), and `RaceInfo` has no token yet: the races are the stock ten, so the planner
+can keep a fixed table of their file names. Two options:
 
 - **(a)** Let `c` and `r` take a token as well as a number, and have the planner look it up.
 - **(b)** Have the release job generate a small Lua table of token to ID from `public/data`.
 
-**(a) is recommended**, for the same reason as enchants: no data in the add-on.
+**(a) is recommended**, for the same reason as enchants: no data in the add-on. The draft sends
+tokens (`c=BARBARIAN&r=NightElf`).
 
 ### Talents
 
@@ -73,8 +81,10 @@ The planner's talent IDs are CharacterAdvancement entry IDs (`TalentInfo.id`). T
 known-entries packet. The add-on still needs the list of entries to ask about:
 
 - **(a)** Call an enumerating function, if `C_CharacterAdvancement` has one. Step 1 checks.
-- **(b)** Loop over the entry ID range and keep the known ones. That's a few thousand cheap calls,
-  done once on export.
+- **(b)** Loop over the entry ID range and keep the known ones: IDs 1 to 100,000 (the planner's
+  data tops out near 72,400), done once on export. **The draft does this**, with
+  `GetTalentRankByID` (or `IsKnownID` as rank 1 if that's missing), and switches to (a) if the
+  probe finds an enumerating function.
 - **(c)** Ship the class's entry IDs as generated data. This is a last resort, because it ties
   releases to data refreshes.
 
@@ -99,6 +109,9 @@ MasterworkExport.toc   ## Interface: 30300, ## Version: @VERSION@ (stamped by th
 MasterworkExport.lua   the slash command, reading the character, building the link
 ```
 
+Beside it, `addon/CHANGELOG.md` (the release notes, a `## <version>` section per release) and
+`addon/INSTALL.md` (install steps, added to every release's notes).
+
 - **Language and API.** Lua 5.1 and the 3.3.5 API. No libraries: one file, one frame.
 - **Copying.** 3.3.5 has no clipboard API. The window holds an EditBox with the link, focused and
   highlighted (`SetFocus` and `HighlightText`), and the label "Press Ctrl+C to copy". Escape
@@ -108,8 +121,13 @@ MasterworkExport.lua   the slash command, reading the character, building the li
   if the repository moves again.
 - **Item cache.** Uncached items still give a link from `GetInventoryItemLink`, because the
   inventory is always known. No cache wait is needed.
-- **Dev check.** `/masterwork probe` prints the names of `C_CharacterAdvancement`'s functions
-  (`for k in pairs(C_CharacterAdvancement)`). That's the first thing to run in game (step 1).
+- **Dev check.** `/masterwork probe` shows, in the same copyable window: the client build, class
+  and race tokens, level, every `C_*` namespace, `C_CharacterAdvancement`'s functions, what
+  `GetActiveChrSpec()` returns, what any getter named like `Known`, `Entries`, `Learned` or
+  `Talents` returns, the talents the ID loop finds, three raw item links (`|` shown as `||`) and
+  the link it would export. That's the first thing to run in game (step 1).
+- **Unconfirmed until the probe:** `GetActiveChrSpec()`'s shape (the draft takes a number, or a
+  table with an `ID` field) and whether its value is the ChrSpecs ID the planner uses.
 
 ### Releases
 
@@ -120,8 +138,10 @@ MasterworkExport.lua   the slash command, reading the character, building the li
 - **Version stamp:** the version comes from the tag, written over `@VERSION@` in the .toc.
 - **Package:** zip `addon/MasterworkExport/` so the archive's top folder is `MasterworkExport/`.
   Players unzip it straight into `Interface/AddOns`.
+- **Check:** `luac5.1 -p` on the Lua first, so a syntax error fails the job.
 - **Publish:** create the Release with the zip attached (`gh release create`, with permission
-  `contents: write`), and notes from the add-on's own changelog section.
+  `contents: write`). The notes are the version's section of `addon/CHANGELOG.md` plus
+  `addon/INSTALL.md`.
 - **Site link:** the planner gets a "Get the add-on" link to `<REPO_URL>/releases/latest`.
   That path picks the newest release without a site change for each version.
 
@@ -176,13 +196,14 @@ GitHub Pages site, `https://fourcourtjester.github.io/CoAC-Hourglass/`. Its depl
 
 ## Order of work
 
-1. **In-game probe:** a bare add-on with `/masterwork probe`. Run it on a character to learn
+1. **In-game probe:** `/masterwork probe` (drafted). Copy the folder into `Interface/AddOns` by
+   hand; no release needed. Run it on a character to learn
    `C_CharacterAdvancement`'s functions, `UnitClass` and `UnitRace` tokens for custom classes and
    races, and a sample item link.
 2. **Planner import:** the Masterwork side's step 1, with tests, and the extract's
    `Enchant.enchantment`. That needs a data refresh before merging.
-3. **Add-on export:** the add-on proper, building the link.
-4. **Release workflow:** tag `addon-v0.1.0`, check the zip unpacks into `Interface/AddOns`, and
+3. **Add-on export:** drafted; adjust it to what the probe shows.
+4. **Release workflow:** drafted. Tag `addon-v0.1.0`, check the zip unpacks into `Interface/AddOns`, and
    add the "Get the add-on" link.
 5. **Hourglass return:** "Update <name>'s weights" for a returning link. This can be built before
    Hourglass sends links, with a hand-made one to test it.
