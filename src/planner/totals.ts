@@ -4,6 +4,7 @@
  * mana, regeneration). CoAC's classes follow stock 3.3.5's formulas; a few have attack power of
  * their own, and the rest borrow those of the standard class they're built on (`fallback`).
  */
+import { CONSUMABLES, type SourcedEffect } from './talents.ts'
 import type { ClassInfo, Item, PrimaryStats, RaceInfo, RaceTrait, Resistance, StatKey, StatSource, TalentEffect } from '../data/schema.ts'
 import { dps } from '../browser/query.ts'
 
@@ -59,6 +60,8 @@ export interface StatTotals {
    * (attack power from Strength, say) are below.
    */
   other: Partial<Record<StatKey, number>>
+  /** The part of `other` that consumables give (a weapon oil's crit rating). */
+  fromConsumables: Partial<Record<StatKey, number>>
   /**
    * Talent and racial bonuses that aren't ratings: added to what the ratings come to. `critMelee`
    * is melee crit; `critRanged` ranged, which is the same unless a bonus needs a weapon.
@@ -276,12 +279,12 @@ export function statTotals(
   cls: ClassInfo | undefined,
   race: RaceInfo | undefined,
   gear: Item[],
-  talents: TalentEffect[] = [],
+  talents: SourcedEffect[] = [],
   level = 60,
   wielded: Wielded = {},
 ): StatTotals {
   const racials = raceTraits(cls, race).flatMap((t) => t.effects.map((e) => ({ e, source: `${t.name} (racial)` })))
-  const effects = [...talents.map((e) => ({ e, source: 'Talents' })), ...racials].filter(
+  const effects = [...talents.map((e) => ({ e, source: e.source ?? 'Talents' })), ...racials].filter(
     ({ e }) => !e.notCounted && e.target !== 'other',
   )
 
@@ -317,6 +320,8 @@ export function statTotals(
   const bonusParts: StatTotals['bonusParts'] = {}
   const unheld: UnheldBonus[] = []
   const fromStat: TalentEffect[] = []
+  /** Points consumables add to each target. */
+  const consumableFlat: Partial<Record<string, number>> = {}
   for (const { e, source } of effects) {
     let targets: string[] = e.target === 'allStats' ? [...PRIMARY] : [e.target]
     if (e.weapons !== undefined && !e.from && !e.percent) {
@@ -340,6 +345,7 @@ export function statTotals(
         into[t] = (into[t] ?? 1) * (1 + e.value / 100)
       } else {
         flat[t] = (flat[t] ?? 0) + e.value
+        if (source === CONSUMABLES) consumableFlat[t] = (consumableFlat[t] ?? 0) + e.value
         if (BONUS_KEYS.has(t)) bonusParts[t as BonusKey] = partList([...(bonusParts[t as BonusKey] ?? []), { label: source, value: e.value }])
       }
     }
@@ -349,18 +355,34 @@ export function statTotals(
   const fl = (t: string) => flat[t] ?? 0
   /** Who adds to `t`: "Talents", "Endurance (racial)", or several. */
   const label = (t: string) => joinList([...(touched.get(t) ?? ['Talents'])])
+  /**
+   * What talents, racials and consumables add to `t` (`own`), as parts: consumables' points on their
+   * own, the rest under who else adds to it.
+   */
+  const ownParts = (t: string, own: number): Part[] => {
+    const consumed = Math.min(Math.trunc((consumableFlat[t] ?? 0) * tm(t)), own)
+    const others = [...(touched.get(t) ?? [])].filter((s) => s !== CONSUMABLES)
+    return [
+      { label: others.length ? joinList(others) : 'Talents', value: own - consumed },
+      { label: CONSUMABLES, value: consumed },
+    ]
+  }
   /** A bonus's parts, by source. */
   const bonusOf = (k: BonusKey) => bonusParts[k] ?? []
 
   const bonus: StatTotals['bonus'] = {}
   const other: StatTotals['other'] = { ...gearOther }
+  const fromConsumables: StatTotals['fromConsumables'] = {}
   for (const [t, v] of Object.entries(flat) as [string, number][]) {
     if ((PRIMARY as readonly string[]).includes(t) || ['health', 'mana', 'armor', 'manaRegenCasting'].includes(t)) continue
     if (t.endsWith('Resistance') && !t.endsWith('Rating')) {
       const r = t.slice(0, -'Resistance'.length) as Resistance
       resistances[r] = (resistances[r] ?? 0) + v
     } else if (BONUS_KEYS.has(t)) bonus[t as BonusKey] = v
-    else other[t as StatKey] = (other[t as StatKey] ?? 0) + v
+    else {
+      other[t as StatKey] = (other[t as StatKey] ?? 0) + v
+      if (consumableFlat[t]) fromConsumables[t as StatKey] = consumableFlat[t]
+    }
   }
 
   // Primary stats, then those that take a share of another, in the server's order.
@@ -399,7 +421,7 @@ export function statTotals(
       { label: 'Base', value: cls?.base[k] ?? 0 },
       { label: 'Race', value: race?.stats[k] ?? 0 },
       { label: 'Gear', value: gearPrimary[k] },
-      { label: label(k), value: ownTalents },
+      ...ownParts(k, ownTalents),
       { label: 'From other stats', value: fromOthers[k] },
     ])
   }
@@ -415,7 +437,7 @@ export function statTotals(
       { label: 'Gear', value: gearHealth },
       { label: 'Stamina', value: staminaHealth(sta) },
       ...sharesOf('health'),
-      { label: label('health'), value: health - (cls.base.health + gearHealth + staminaHealth(sta) + shares) },
+      ...ownParts('health', health - (cls.base.health + gearHealth + staminaHealth(sta) + shares)),
     ])
   }
   let mana = 0
@@ -428,7 +450,7 @@ export function statTotals(
       { label: 'Gear', value: gearMana },
       { label: 'Intellect', value: intellectMana(int) },
       ...sharesOf('mana'),
-      { label: label('mana'), value: mana - (cls.base.mana + gearMana + intellectMana(int) + shares) },
+      ...ownParts('mana', mana - (cls.base.mana + gearMana + intellectMana(int) + shares)),
     ])
   }
 
@@ -439,7 +461,7 @@ export function statTotals(
     { label: 'Gear', value: gearArmor },
     { label: 'Agility', value: agi * 2 },
     ...sharesOf('armor'),
-    { label: label('armor'), value: armor - (gearArmor + agi * 2 + armorShares) },
+    ...ownParts('armor', armor - (gearArmor + agi * 2 + armorShares)),
   ])
 
   // Attack power. Body Builder only counts while Strength is below unbuffed Agility.
@@ -457,7 +479,7 @@ export function statTotals(
       { label: 'Agility', value: agi * melee.agi },
       { label: 'Gear', value: gearOther.attackPower ?? 0 },
       ...apShares,
-      { label: label('attackPower'), value: attackPower - (apBefore - apTalents) },
+      ...ownParts('attackPower', attackPower - (apBefore - apTalents)),
     ])
   }
   const ranged = cls ? rangedFormula(cls) : undefined
@@ -473,7 +495,7 @@ export function statTotals(
       { label: 'Agility', value: agi * ranged.agi },
       { label: 'Gear', value: rapGear },
       ...rapShares,
-      { label: label('rangedAttackPower'), value: fl('rangedAttackPower') },
+      ...ownParts('rangedAttackPower', fl('rangedAttackPower')),
     ])
   }
 
@@ -481,7 +503,7 @@ export function statTotals(
   const spGear = (gearOther.spellPower ?? 0) + (gearOther.spellDamage ?? 0)
   const spShares = sharesOf('spellPower', Math.trunc)
   const spellPower = spGear + fl('spellPower') + spShares.reduce((n, s) => n + s.value, 0)
-  parts.spellPower = partList([{ label: 'Gear', value: spGear }, ...spShares, { label: label('spellPower'), value: fl('spellPower') }])
+  parts.spellPower = partList([{ label: 'Gear', value: spGear }, ...spShares, ...ownParts('spellPower', fl('spellPower'))])
 
   // Block value: the shield's, gear's and talents', plus half of Strength above 20. None for
   // classes that can't block: every CoAC class has the Block spell, but only those that can wear
@@ -493,7 +515,7 @@ export function statTotals(
     { label: 'Shield', value: gearBlock },
     { label: 'Gear', value: gearOther.blockValue ?? 0 },
     { label: 'Strength', value: str * 0.5 - 10 },
-    { label: label('blockValue'), value: blockValue - (bvFlat + str * 0.5 - 10) + fl('blockValue') },
+    ...ownParts('blockValue', blockValue - (bvFlat + str * 0.5 - 10) + fl('blockValue')),
   ])
 
   // Ratings as percentages.
@@ -590,7 +612,7 @@ export function statTotals(
       { label: 'Spirit', value: spiritRegen * 5 },
       { label: 'Gear', value: gearOther.manaRegen ?? 0 },
       ...mp5Shares.map((s) => ({ ...s, value: s.value * 5 })),
-      { label: label('manaRegen'), value: fl('manaRegen') },
+      ...ownParts('manaRegen', fl('manaRegen')),
     ])
   }
 
@@ -647,6 +669,7 @@ export function statTotals(
     armor,
     resistances,
     other,
+    fromConsumables,
     bonus,
     bonusParts,
     unheld,

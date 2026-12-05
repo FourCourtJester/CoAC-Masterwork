@@ -41,6 +41,14 @@ describe('builds in the URL', () => {
     expect(linked('n=%20%20&c=12')).toEqual({ classId: 12, gear: {} })
   })
 
+  it('carries consumables in slot order', () => {
+    const build = { classId: 12, gear: { head: 100 }, consumables: { flask: 13512, food: 13931 } }
+    const text = serializeBuild(build)
+    expect(text).toBe('c=12&g=100&k=13512...13931')
+    expect(linked(text)).toEqual(build)
+    expect(linked('k=..')).toEqual({ gear: {} })
+  })
+
   it('names a roll the data has no ID for', () => {
     const build = { gear: { head: 5 }, rolls: { head: 'of the Owl' } }
     const text = serializeBuild(build, rollIds)

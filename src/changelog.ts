@@ -11,6 +11,34 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-05',
+    headline: 'Talent trees, conditionals and consumables',
+    changes: [
+      'The Talents view shows the full talent trees: your class tree beside your spec’s, laid out as in the game. Click a talent to learn a rank, right-click (or shift-click) to give one back. Every talent is there now, not just the ones that change stats, so builds like the Cultist’s are complete.',
+      'The trees follow the server’s rules: 26 class points and 25 spec points at level 60, rows that unlock once enough points are spent in the tree above them (the red number beside row 5 and row 9 while they’re locked is the points they still need, counting down as you spend and gone once they open), each row after those needing a point in the row above, talents that need another learned first, and talents a line leads to needing a talent at the other end of it learned (Boulder Dash before Rage Rolling or Rolling Momentum), with “Requires …” in red on their tooltip until it is. Your spec’s signature talent comes with the spec, and talents a spec grants count by themselves.',
+      'Point at a talent for a tooltip as in the game: its rank, what it costs, what each rank does and what’s stopping it, in red. There’s no side panel any more. A saved build that breaks the rules still opens, and the view says what to give back.',
+      'Tooltips that lean on another spell now show it, as the game does: under a line, the other spell’s name and what it does. Infused With Power on the Grovekeeper track, for one, now says it raises the party’s crit chance by 5% for 10 sec. Item and enchant effects that name another spell get it too.',
+      'Fewer question marks in tooltips: values that scale with a school’s spell power, ranged attack power, bonus healing or a primary stat now say so (“+60% of Shadow spell power”), a choice between two schools shows both, the number of targets, ranges, and damage, healing or mana over a duration (food and drink included) are filled in, and talents whose tooltips were stitched together from named values now read in full.',
+      'Two talents the game draws in one spot are a choice, as in the game: one octagon icon split between them, with arrows at its sides, until you pick. Hover it and its two talents pop out as round icons, each with its tooltip; click one to choose it (choosing the other gives the first back). On a touch screen, tap the octagon to open it.',
+      'Talents are shaped as in the game: a square for an ability you cast, a circle for a passive, an octagon for a choice. Lines run between talents as the game draws them, each with an arrow pointing at the talent it opens; a line lights up once the talent above it is learned. Ranks sit under the middle of each icon, clear of most lines.',
+      'The trees sit over their class’s background from the game, one scene across both trees as in the game, and size themselves to fit beside each other with no scrollbar. On wide screens (1080p and up) both trees and the spec’s track fit the panel without scrolling. A toggle in the bar shows one tree alone, larger, with the spec’s track in a column beside the spec tree; Talents always opens on both.',
+      'Each spec’s track, the column the game draws at the right of the spec tree, sits in a strip under both trees: the passives the spec grants as you level, and for supports the pairs to pick from, each one icon split in two with the level it opens at. Arrows lead from each spot to the next, in order, lit once both are held. Click one to pick, right-click to clear it.',
+      'A Consumables view beside Conditionals: pick a flask or a battle and a guardian elixir, a food, and an oil or stone for each weapon, stacking as they do on the server. Each list puts the best for your stat weights first, two to a row, and a flask of the same resistance to every school reads “25 All Res”. Stats counts them, with a Consumables line in the stat tooltips; item scores leave them out.',
+      'Oils and stones only go on a weapon they fit: a sharpening stone needs a blade, a weightstone a blunt weapon, and none of them fit an empty hand.',
+      'Buffs your character casts from its talents, like Flourishing Growth, Primal Awakening, the Ancients or a Barbarian’s War Cry, are listed in a Conditionals view of their own, beside Talents, with the debuffs your talents put on the target and your race’s passives. Switch one on and Stats counts it, with its own Conditional line in the stat tooltips. They’re off by default, and item scores leave them out.',
+      'Buffs that only add health or armor are in too: Golem Form, Protective Roar, Rock Barrier and the like.',
+      'Debuffs your talents put on the target, like Earthmother’s Precision, show their description like the rest, with the “Kept up on the target” switch at the top right.',
+      'Talents that buff you when they proc, like a Templar’s Parry Dance or a Cultist’s Entropic Retaliation, are conditionals too, counted at their most stacks once switched on. So are bonuses that only work in a form: the list says which is which.',
+      'Talents that name a form but work out of it as well now count all the time, as they do in the game.',
+      'The Primalist’s Focus raises Strength too, as its tooltip says: the server adds it to the spell, so the planner missed it.',
+      'A support track’s tier made only of buffs moved to Conditionals: switching one on picks it.',
+      'Spells that weaken enemies (Witchblight) or guarantee your next few crits, parries or blocks (Annihilation, Counter Stance) aren’t shown as buffs any more.',
+      'Share links carry which buffs are on, and your consumables.',
+      'The Items page’s location list only offers places something comes from: Deeprun Tram is gone.',
+      'A “Group by type” choice after “Add a stat…” puts items under headings by hand and kind, one-hand axes, maces and swords before two-hand axes and maces, and armor by slot and armor type, each group in the order you sort by (score, DPS, item level…).',
+    ],
+  },
+  {
     date: '2026-12-04',
     headline: 'Now the Masterwork Gear Planner',
     changes: [

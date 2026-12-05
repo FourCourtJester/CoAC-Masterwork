@@ -80,8 +80,11 @@ export function ItemBrowser() {
         (t) => t.key,
       ),
     )
-    return { ...filterOptions(inSlot, categoryOf, rolledForms), weaponTypes, maps: file.maps }
-  }, [items, query.slot, query.kind, categoryOf, file.maps, rolledForms])
+    // Places something comes from (Deeprun Tram has nothing), and the chosen one so the list can show it.
+    const placed = new Set(inSlot.flatMap((i) => i.sources.flatMap((s) => s.maps)))
+    const maps = file.maps.filter((m) => placed.has(m.id) || m.id === query.map)
+    return { ...filterOptions(inSlot, categoryOf, rolledForms), weaponTypes, maps }
+  }, [items, query.slot, query.kind, query.map, categoryOf, file.maps, rolledForms])
 
   /** `item` defaults to the open item; null closes it. */
   const update = (next: ItemQuery, item: number | null | undefined = selectedId) => {
@@ -142,6 +145,7 @@ export function ItemBrowser() {
           // The Item level column sorts by tier (quality, then item level).
           sort={query.sort === 'tier' ? 'itemLevel' : query.sort}
           descending={query.descending}
+          grouped={query.group === 'type'}
           onSort={(clicked: SortKey) => {
             const key = clicked === 'itemLevel' ? 'tier' : clicked
             update({ ...query, sort: key, descending: key === query.sort ? !query.descending : defaultDescending(key) })

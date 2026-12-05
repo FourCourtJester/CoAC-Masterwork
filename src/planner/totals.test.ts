@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ClassInfo, Item, RaceInfo, TalentEffect } from '../data/schema.ts'
+import { CONSUMABLES, type SourcedEffect } from './talents.ts'
 import { statTotals } from './totals.ts'
 
 const item = (id: number, extra: Partial<Item> = {}): Item =>
@@ -46,6 +47,22 @@ describe('statTotals as the server works them out', () => {
     const w = statTotals(warrior, human, [], [], 60)
     expect(w.attackPower).toBe(180 + 240 - 20)
     expect(w.rangedAttackPower).toBe(60 + 80 - 10)
+  })
+
+  it('counts consumables like talents, under a part of their own', () => {
+    const buffs: SourcedEffect[] = [
+      { target: 'strength', value: 25, source: CONSUMABLES },
+      { target: 'attackPower', value: 70, source: CONSUMABLES },
+      { target: 'hitRating', value: 10, source: CONSUMABLES },
+      { target: 'attackPower', value: 30 },
+    ]
+    const t = statTotals(warrior, human, [item(1, { stats: { hitRating: 5 } })], buffs, 60)
+    expect(t.primary.strength).toBe(145)
+    expect(t.parts.strength).toContainEqual({ label: CONSUMABLES, value: 25 })
+    expect(t.parts.attackPower).toContainEqual({ label: CONSUMABLES, value: 70 })
+    expect(t.parts.attackPower).toContainEqual({ label: 'Talents', value: 30 })
+    expect(t.other.hitRating).toBe(15)
+    expect(t.fromConsumables.hitRating).toBe(10)
   })
 
   it('works out crit, dodge and parry, and leaves out block for classes without it', () => {

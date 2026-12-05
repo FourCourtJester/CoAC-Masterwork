@@ -1,17 +1,25 @@
 import { useState } from 'react'
-import type { RaceTrait, TalentInfo } from '../data/schema.ts'
+import type { ClassInfo, Consumable, Item, RaceTrait, TalentInfo } from '../data/schema.ts'
 import type { StatTotals } from './build.ts'
 import { MANA_LINE, type RatingContext, STAT_GROUPS, type StatLine, type Weights, hasWeights } from './statLines.ts'
-import { TalentList } from './TalentList.tsx'
+import { ConditionalList, TalentList, type TreeView } from './TalentList.tsx'
+import { ConsumableList } from './ConsumableList.tsx'
+import type { ConsumableChoices, ConsumableSlot } from './consumables.ts'
 import type { TalentChoices, TrackTier } from './talents.ts'
 
 const POWER_NAMES: Record<number, string> = { 0: 'Mana', 1: 'Rage', 2: 'Focus', 3: 'Energy', 6: 'Runic Power' }
 
 const fmt = (n: number, decimals = 0) => n.toLocaleString(undefined, { maximumFractionDigits: decimals, minimumFractionDigits: decimals && n ? decimals : 0 })
 
-export type StatView = 'stats' | 'weights' | 'talents'
+export type StatView = 'stats' | 'weights' | 'talents' | 'conditionals' | 'consumables'
 
-const VIEW_LABELS: Record<StatView, string> = { stats: 'Stats', weights: 'Stat weights', talents: 'Talents' }
+const VIEW_LABELS: Record<StatView, string> = {
+  stats: 'Stats',
+  weights: 'Stat weights',
+  talents: 'Talents',
+  conditionals: 'Conditionals',
+  consumables: 'Consumables',
+}
 
 interface Props {
   totals: StatTotals
@@ -22,11 +30,13 @@ interface Props {
   onView: (view: StatView) => void
   weights: Weights
   onWeights: (weights: Weights) => void
-  /** Talents that change stats: the class tree and the chosen spec's. */
+  /** The class's talent trees, the chosen spec's among them. */
   talents: {
-    classTree: TalentInfo[]
-    specTree: TalentInfo[]
+    cls?: ClassInfo
+    specId?: number
     track: TrackTier[]
+    trackBuffs: TalentInfo[]
+    conditional: [TalentInfo, number][]
     racials: RaceTrait[]
     className?: string
     specName?: string
@@ -35,6 +45,14 @@ interface Props {
   }
   talentChoices: TalentChoices
   onTalentChoices: (choices: TalentChoices) => void
+  consumables: {
+    list: Consumable[]
+    choices: ConsumableChoices
+    onChoose: (slot: ConsumableSlot, id: number | undefined) => void
+    onClear: () => void
+    classId?: number
+    equipped: Map<string, Item>
+  }
 }
 
 /**
@@ -54,14 +72,27 @@ export function StatSummary({
   talents,
   talentChoices,
   onTalentChoices,
+  consumables,
 }: Props) {
   const weighting = view === 'weights'
+  // Which talent trees show: both side by side, or one alone and larger. Talents opens on both.
+  const [trees, setTrees] = useState<TreeView>('both')
+  // One tree alone needs a spec to choose from; without one, the class tree shows as usual.
+  const shownTrees = talents.specName ? trees : 'both'
   return (
     <section className={`stat-summary${weighting ? ' weighting' : ''}`} aria-label="Character stats">
       <div className="stat-summary-bar">
         <div className="segmented" role="group" aria-label="Show">
-          {(['stats', 'weights', 'talents'] as const).map((v) => (
-            <button key={v} type="button" aria-pressed={view === v} onClick={() => onView(v)}>
+          {(['stats', 'weights', 'talents', 'conditionals', 'consumables'] as const).map((v) => (
+            <button
+              key={v}
+              type="button"
+              aria-pressed={view === v}
+              onClick={() => {
+                if (v === 'talents') setTrees('both')
+                onView(v)
+              }}
+            >
               {VIEW_LABELS[v]}
             </button>
           ))}
@@ -83,11 +114,20 @@ export function StatSummary({
         )}
         {view === 'talents' && (
           <>
+            {talents.specName && (
+              <div className="segmented tree-view" role="group" aria-label="Trees">
+                {(['both', 'class', 'spec'] as const).map((v) => (
+                  <button key={v} type="button" aria-pressed={shownTrees === v} onClick={() => setTrees(v)}>
+                    {v === 'both' ? 'Both' : v === 'class' ? (talents.className ?? 'Class') : talents.specName}
+                  </button>
+                ))}
+              </div>
+            )}
             <span
               className="stat-summary-hint"
-              data-tip="Your class's talents that affect stats. Tick the ones your character has; the Stats view counts them."
+              data-tip="Your class tree and your spec's, as in the game: click a talent to learn a rank, right-click to give one back. The Stats view counts what's learned."
             >
-              Your class&apos;s talents that affect stats. Tick the ones you have.
+              Click to learn a rank, right-click to give one back.
             </span>
             {Object.keys(talentChoices).length > 0 && (
               <button type="button" className="link-button" onClick={() => onTalentChoices({})}>
@@ -96,9 +136,43 @@ export function StatSummary({
             )}
           </>
         )}
+        {view === 'conditionals' && (
+          <span
+            className="stat-summary-hint"
+            data-tip="Buffs your talents cast, procs and forms, debuffs kept up on the target, and your race's passives. Switch on what's up: the Stats view counts it; item scores leave it out."
+          >
+            Switch on what&apos;s up: counted in Stats, not in item scores.
+          </span>
+        )}
+        {view === 'consumables' && (
+          <>
+            <span
+              className="stat-summary-hint"
+              data-tip="Flasks, elixirs, food and weapon oils, as the server stacks them. The Stats view counts them; item scores leave them out."
+            >
+              Counted in Stats, not in item scores.
+            </span>
+            {Object.keys(consumables.choices).length > 0 && (
+              <button type="button" className="link-button" onClick={consumables.onClear}>
+                Clear consumables
+              </button>
+            )}
+          </>
+        )}
       </div>
-      {view === 'talents' ? (
-        <TalentList {...talents} choices={talentChoices} onChoices={onTalentChoices} />
+      {view === 'consumables' ? (
+        <ConsumableList
+          consumables={consumables.list}
+          choices={consumables.choices}
+          onChoose={consumables.onChoose}
+          classId={consumables.classId}
+          equipped={consumables.equipped}
+          weights={weights}
+        />
+      ) : view === 'talents' ? (
+        <TalentList {...talents} trees={shownTrees} choices={talentChoices} onChoices={onTalentChoices} />
+      ) : view === 'conditionals' ? (
+        <ConditionalList {...talents} choices={talentChoices} onChoices={onTalentChoices} />
       ) : (
       /* Three rows of three, each row's panels the same height. */
       <div className="stat-groups">

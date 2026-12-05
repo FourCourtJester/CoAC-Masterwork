@@ -1,4 +1,4 @@
-import { type Item, STAT_LABELS, type StatKey } from '../data/schema.ts'
+import { type Item, RESISTANCES, STAT_LABELS, type StatKey } from '../data/schema.ts'
 import { type StatLine, statLines } from '../data/statOrder.ts'
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
@@ -12,7 +12,13 @@ export function statLineText(line: StatLine): string {
 
 /** An item's stats in display order, short: "15 Agi · 13 Sta · 10 Hit". */
 export function itemStatsShort(item: { stats: Item['stats']; resistances?: Item['resistances'] }): string {
-  return statLines(item.stats, item.resistances).map(statLineShort).join(' · ')
+  const lines = statLines(item.stats, item.resistances)
+  // The same resistance to every school is one line: "25 All Res".
+  const res = lines.filter((l) => l.kind === 'resistance')
+  const all = res.length === RESISTANCES.length && res.every((l) => l.value === res[0]!.value)
+  return lines
+    .flatMap((l) => (!all || l.kind !== 'resistance' ? [statLineShort(l)] : l === res[0] ? [`${l.value} All Res`] : []))
+    .join(' · ')
 }
 
 /** Stats that vary, short: "11–12 Str · 14–15 Frost Res", from each stat's highest and lowest value. */

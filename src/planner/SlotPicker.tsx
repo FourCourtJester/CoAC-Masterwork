@@ -19,7 +19,7 @@ import { canUse, type GearSlot } from './build.ts'
 import { hasWeights, itemScore, type Weights } from './statLines.ts'
 import { itemRolls, type Roll, withRoll } from './rolls.ts'
 import { statRangeShort } from '../items/statText.ts'
-import { HANDS } from '../data/labels.ts'
+import { HANDS, itemTypeGroup } from '../data/labels.ts'
 import { loadPickerFilters, savePickerFilters } from './pickerFilters.ts'
 
 interface Props {
@@ -165,7 +165,13 @@ export function SlotPicker({
       { ...query, ...(sort === 'score' && { sort: 'tier' as const, descending: true }) },
       { sourceLabel: (i) => sourceOf(i).label, category: categoryOf, variants: rolledForms },
     )
-    if (sort === 'score') base.sort((a, b) => (descending ? scoreOf(b) - scoreOf(a) : scoreOf(a) - scoreOf(b)))
+    if (sort === 'score') {
+      // Grouped, each type keeps together (filterItems put them in order).
+      const group = query.group === 'type' ? new Map(base.map((i) => [i, itemTypeGroup(i).rank])) : undefined
+      base.sort(
+        (a, b) => (group ? group.get(a)! - group.get(b)! : 0) || (descending ? scoreOf(b) - scoreOf(a) : scoreOf(a) - scoreOf(b)),
+      )
+    }
     return base
   }, [inHand, query, sort, descending, sourceOf, categoryOf, scoreOf, rolledForms])
 
@@ -258,6 +264,7 @@ export function SlotPicker({
         // The Item level column sorts by tier (quality, then item level).
         sort={sort === 'tier' ? 'itemLevel' : sort}
         descending={descending}
+        grouped={query.group === 'type'}
         onSort={(clicked) => {
           const key = clicked === 'itemLevel' ? 'tier' : clicked
           setQuery({ ...query, sort: key, descending: key === sort ? !descending : defaultDescending(key) })

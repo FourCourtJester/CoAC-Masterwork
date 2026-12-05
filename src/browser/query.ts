@@ -2,7 +2,7 @@
  * Item browser query: the filters and sort order, how they map to the URL, and how they apply to
  * the item list. Kept free of React so it can be tested directly.
  */
-import { ARMOR_TYPES, LEGACY_SLOTS, SLOTS, WEAPON_TYPES } from '../data/labels.ts'
+import { ARMOR_TYPES, LEGACY_SLOTS, SLOTS, WEAPON_TYPES, itemTypeGroup } from '../data/labels.ts'
 import { RESISTANCES, SPELL_STAT_KEYS, STAT_KEYS, type Item, type MapInfo, type Resistance, type StatKey } from '../data/schema.ts'
 import { SOURCE_CATEGORIES, type SourceCategory } from '../items/sourceCategory.ts'
 
@@ -76,6 +76,8 @@ export interface ItemQuery {
   /** Items must have every included stat and none of the excluded, in the order they were added. */
   stats: StatFilter[]
   effect: EffectFilter | ''
+  /** `type`: items under a heading per slot and weapon or armor type, sorted within each. */
+  group: '' | 'type'
   sort: SortKey
   descending: boolean
 }
@@ -95,6 +97,7 @@ export const DEFAULT_QUERY: ItemQuery = {
   category: '',
   stats: [],
   effect: '',
+  group: '',
   // Quality first, then item level: at the cap an epic of a lower item level beats a blue.
   sort: 'tier',
   descending: true,
@@ -179,6 +182,7 @@ export function parseQuery(params: URLSearchParams): ItemQuery {
     maxSpeed: weapon ? optionalNumber(params.get('speed_max')) : undefined,
     stats: parseStatFilters(params.get('stats')),
     effect: (EFFECT_FILTERS as readonly string[]).includes(effect) ? (effect as EffectFilter) : '',
+    group: params.get('group') === 'type' ? 'type' : '',
     sort: (SORT_KEYS.has(sort) ? sort : DEFAULT_QUERY.sort) as SortKey,
     descending: params.get('dir') !== 'asc',
   }
@@ -214,6 +218,7 @@ export function serializeQuery(query: ItemQuery): URLSearchParams {
   range('speed_max', query.maxSpeed)
   if (query.stats.length) p.set('stats', query.stats.map((f) => (f.exclude ? '-' : '') + f.key).join(','))
   if (query.effect) p.set('effect', query.effect)
+  if (query.group) p.set('group', query.group)
   if (query.sort !== DEFAULT_QUERY.sort) p.set('sort', query.sort)
   if (!query.descending) p.set('dir', 'asc')
   return p
@@ -279,9 +284,9 @@ export function hasFilters(query: ItemQuery): boolean {
   )
 }
 
-/** Keeps the sort and clears every filter. */
+/** Keeps the grouping and sort and clears every filter. */
 export function clearFilters(query: ItemQuery): ItemQuery {
-  return { ...DEFAULT_QUERY, sort: query.sort, descending: query.descending }
+  return { ...DEFAULT_QUERY, group: query.group, sort: query.sort, descending: query.descending }
 }
 
 function inRange(value: number, min: number | undefined, max: number | undefined): boolean {
@@ -342,7 +347,15 @@ export function filterItems(items: Item[], query: ItemQuery, ctx: FilterContext 
     if (v === undefined) labels.set(item, (v = sortValue(item, query.sort, sourceLabel)))
     return v
   }
+  const groups = new Map<Item, number>()
+  const group = (item: Item) => {
+    let g = groups.get(item)
+    if (g === undefined) groups.set(item, (g = itemTypeGroup(item).rank))
+    return g
+  }
   return result.sort((a, b) => {
+    // Grouped, each type keeps together, in the order of the slots: one-hand before two-hand.
+    if (query.group === 'type' && group(a) !== group(b)) return group(a) - group(b)
     const va = value(a)
     const vb = value(b)
     if (va < vb) return -dir

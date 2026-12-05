@@ -1,6 +1,6 @@
 import { createContext, use, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { indexedDbCache, loadItemData } from './loadItems.ts'
-import type { Enchant, Item, ItemDataFile, MapInfo } from './schema.ts'
+import type { Consumable, Enchant, Item, ItemDataFile, MapInfo } from './schema.ts'
 
 export interface ItemData {
   file: ItemDataFile
@@ -8,6 +8,7 @@ export interface ItemData {
   itemsById: Map<number, Item>
   mapsById: Map<number, MapInfo>
   enchantsById: Map<number, Enchant>
+  consumablesById: Map<number, Consumable>
 }
 
 type State = { status: 'loading' } | { status: 'error'; error: string } | { status: 'ready'; data: ItemData }
@@ -30,6 +31,7 @@ export function ItemDataProvider({ children }: { children: ReactNode }) {
             itemsById: new Map(file.items.map((i) => [i.id, i])),
             mapsById: new Map(file.maps.map((m) => [m.id, m])),
             enchantsById: new Map((file.enchants ?? []).map((e) => [e.id, e])),
+            consumablesById: new Map((file.consumables ?? []).map((c) => [c.id, c])),
           },
         })
       })

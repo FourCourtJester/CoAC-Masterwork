@@ -42,7 +42,7 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
           </li>
           <li>Characters are saved in this browser. Switch between them from the menu beside the name; the pencil edits one.</li>
           <li>
-            The link button copies a link to the character, with its gear, enchants, weights and talents. Whoever opens it can save a copy.
+            The link button copies a link to the character, with its gear, enchants, weights, talents and consumables. Whoever opens it can save a copy.
           </li>
         </ul>
       </section>
@@ -65,7 +65,7 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
         </ul>
       </section>
       <section>
-        <h3>Stats, weights and talents</h3>
+        <h3>Stats, weights, talents and consumables</h3>
         <ul>
           <li>
             <strong>Stats</strong> adds up your gear and talents. Beside each rating is what it comes to: a percentage, or progress
@@ -77,9 +77,21 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
             stat times its weight, added up), sorts by it, and shows how each compares with what you have on.
           </li>
           <li>
-            <strong>Talents</strong> lists your class&rsquo;s talents that affect stats. Tick the ones you have and pick their rank;
-            supports pick one buff per tier of their track. Buffs you cast, and bonuses that need a form or a weapon type, are
-            listed but not counted.
+            <strong>Talents</strong> shows your class tree beside your spec&rsquo;s, as in the game. Click a talent to learn a
+            rank, right-click (or shift-click) to give one back; point at one for its tooltip. Each tree has its own points (26 and 25 at level 60), and a row
+            unlocks once enough points are spent in the tree above it; the number beside a row says how many. Your spec&rsquo;s
+            signature talent comes with the spec, and talents a spec grants count by themselves. A square is an ability you cast,
+            a circle a passive and an octagon a choice between two talents. Supports pick one buff per
+            tier of their track. Bonuses for a weapon type count with a fitting weapon; ones needing a shield are listed but not counted.
+          </li>
+          <li>
+            <strong>Conditionals</strong> lists what your talents give only some of the time (buffs you cast, buffs from a proc at
+            their most stacks, bonuses in a form), off until you switch them on; Stats then counts them (item scores don&rsquo;t).
+            Debuffs your talents put on the target count while kept up, and your race&rsquo;s passives are listed there too.
+          </li>
+          <li>
+            <strong>Consumables</strong>: a flask or a battle and a guardian elixir, a food, and an oil or stone for each weapon,
+            stacking as they do on the server. The best for your weights comes first. Stats counts them; item scores don&rsquo;t.
           </li>
         </ul>
       </section>

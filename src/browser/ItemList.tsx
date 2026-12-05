@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { formatChance, inventoryTypeName, subclassName } from '../data/labels.ts'
+import { formatChance, inventoryTypeName, itemTypeGroup, subclassName } from '../data/labels.ts'
 import type { Item } from '../data/schema.ts'
 import { useItemTooltip } from '../items/HoverTooltip.tsx'
 import { rowCostParts } from '../items/cost.ts'
@@ -39,6 +39,8 @@ const COLUMNS: { key?: SortKey; label: string; className: string }[] = [
   { key: 'itemLevel', label: 'Item level', className: 'col-ilvl' },
 ]
 
+type Row = { item: Item; variant?: ItemVariant } | { group: string; count: number }
+
 /** One version of an item the list can expand to: a random roll ("of the Tiger"). */
 export interface ItemVariant {
   key: string
@@ -68,6 +70,8 @@ interface Props {
   sourceOf: (item: Item) => SourceSummary
   sort: SortKey
   descending: boolean
+  /** Items come grouped by type: each group starts under a heading with its count. */
+  grouped?: boolean
   /** Called when a column header is clicked. */
   onSort: (key: SortKey) => void
   /** False to leave out the stats line under the item level (the planner's slot picker). */
@@ -96,6 +100,7 @@ export function ItemList({
   sourceOf,
   sort,
   descending,
+  grouped = false,
   onSort,
   showStats = true,
   externalLinks = false,
@@ -127,14 +132,21 @@ export function ItemList({
   }, [items, tooltip])
 
   // The rows: each item, then its versions when it's expanded.
-  const rows = useMemo(
-    () =>
-      items.flatMap((item) => [
-        { item },
-        ...(variants && expanded.has(item.id) ? variants(item).map((variant) => ({ item, variant })) : []),
-      ]) as { item: Item; variant?: ItemVariant }[],
-    [items, variants, expanded],
-  )
+  // Grouped by type, each type starts under a heading with its count.
+  const rows = useMemo(() => {
+    const out: Row[] = []
+    const groups = grouped ? items.map((item) => itemTypeGroup(item).label) : []
+    items.forEach((item, i) => {
+      if (groups.length && groups[i] !== groups[i - 1]) {
+        let count = 1
+        while (groups[i + count] === groups[i]) count++
+        out.push({ group: groups[i]!, count })
+      }
+      out.push({ item })
+      if (variants && expanded.has(item.id)) out.push(...variants(item).map((variant) => ({ item, variant })))
+    })
+    return out
+  }, [items, variants, expanded, grouped])
   const toggle = (id: number) =>
     setExpanded((prev) => {
       const next = new Set(prev)
@@ -142,6 +154,26 @@ export function ItemList({
       else next.add(id)
       return next
     })
+
+  const sortButton = (key: SortKey, label: string, className = '') => {
+    const active = sort === key
+    return (
+      <button
+        key={key}
+        type="button"
+        className={`sort-button ${className}${active ? ' active' : ''}`}
+        aria-pressed={active}
+        data-tip={active ? 'Click to reverse' : `Sort by ${label.toLowerCase()}`}
+        onClick={() => onSort(key)}
+      >
+        {label}
+        <span className="sort-arrow" aria-hidden="true">
+          {active ? (descending ? '▼' : '▲') : ''}
+        </span>
+        {active && <span className="visually-hidden">{descending ? ', descending' : ', ascending'}</span>}
+      </button>
+    )
+  }
 
   const first = Math.max(0, Math.floor(scrollTop / rowHeight) - OVERSCAN)
   const last = Math.min(rows.length, Math.ceil((scrollTop + height) / rowHeight) + OVERSCAN)
@@ -160,24 +192,7 @@ export function ItemList({
               </span>
             )
           }
-          const key = c.key
-          const active = sort === key
-          return (
-            <button
-              key={c.key}
-              type="button"
-              className={`sort-button ${c.className}${active ? ' active' : ''}`}
-              aria-pressed={active}
-              data-tip={active ? 'Click to reverse' : `Sort by ${c.label.toLowerCase()}`}
-              onClick={() => onSort(key)}
-            >
-              {c.label}
-              <span className="sort-arrow" aria-hidden="true">
-                {active ? (descending ? '▼' : '▲') : ''}
-              </span>
-              {active && <span className="visually-hidden">{descending ? ', descending' : ', ascending'}</span>}
-            </button>
-          )
+          return sortButton(c.key, c.label, c.className)
         })}
       </div>
       <div
@@ -192,8 +207,16 @@ export function ItemList({
         }}
       >
         <div style={{ height: rows.length * rowHeight, position: 'relative' }}>
-          {rows.slice(first, last).map(({ item, variant }, i) => {
+          {rows.slice(first, last).map((r, i) => {
             const top = (first + i) * rowHeight
+            if ('group' in r) {
+              return (
+                <div key={`group:${r.group}`} className="item-group-row" role="presentation" style={{ top, height: rowHeight }}>
+                  {r.group} <span className="item-group-count">{r.count}</span>
+                </div>
+              )
+            }
+            const { item, variant } = r
             if (variant) {
               return (
                 <button

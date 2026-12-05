@@ -41,6 +41,27 @@ export const ARMOR_SUBCLASSES: Record<number, string> = {
   10: 'Sigil',
 }
 
+/**
+ * The order of the Type sort: armour by slot, then weapons by hand (one-hand before two-hand) and
+ * the rest of the off hand and ranged slot.
+ */
+const TYPE_ORDER = [1, 2, 3, 16, 5, 20, 9, 10, 6, 7, 8, 11, 12, 4, 19, 13, 21, 22, 17, 14, 23, 15, 26, 25, 28]
+
+/**
+ * An item's type, for sorting and grouping a list by it ("One-Hand · Axe", "Two-Hand · Axe",
+ * "Head · Plate"): its slot, then its weapon type or armour subclass.
+ */
+export function itemTypeGroup(item: { inventoryType: number; class: number; subclass: number }): { rank: number; label: string } {
+  const slot = TYPE_ORDER.indexOf(item.inventoryType)
+  const weapon = WEAPON_TYPES.findIndex((t) => t.matches.some(([c, sc]) => c === item.class && sc === item.subclass))
+  const sub = weapon >= 0 ? weapon : item.subclass
+  const name = subclassName(item.class, item.subclass)
+  return {
+    rank: (slot < 0 ? TYPE_ORDER.length : slot) * 100 + sub,
+    label: name ? `${inventoryTypeName(item.inventoryType)} · ${name}` : inventoryTypeName(item.inventoryType),
+  }
+}
+
 /** The subclass name shown on the right of the tooltip ("Plate", "Sword"). */
 export function subclassName(itemClass: number, subclass: number): string | undefined {
   if (itemClass === ITEM_CLASS_WEAPON) return WEAPON_SUBCLASSES[subclass]

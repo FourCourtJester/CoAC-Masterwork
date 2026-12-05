@@ -120,7 +120,15 @@ Parsing `item_template` took under a minute in a quick test, so the pipeline is 
 In order:
 
 1. General clean-up.
-2. Talent trees: the full trees, not just talents that change stats.
+2. ~~Talent trees~~ (done 2026-12-04): the full trees, not just talents that change stats.
+   Extraction keeps every talent with its cost, the points to unlock it (`unlock`), what it
+   `requires`, and the specs whose signature it is; each class gets `talentPoints` from
+   CharacterAdvancementEssence.dbc (the highest row at or below the level cap; 26/25 at 60), and
+   the planner falls back to 26/25 without it. The rules live in `src/planner/talentTree.ts`, as
+   the server checks them (AscensionCoATalentState.cpp): a talent unlocks once the points spent
+   in its tree on talents that unlock sooner reach its own; the signature is rank 1 with the
+   spec, out of class points; granted talents count once their `requires` are learned. A saved
+   build that breaks a rule still counts; the view lists what it breaks.
    Order (2026-12-04): each tree lists its talents by row, then column, as the game places them,
    then by the points spent in the tree to unlock them, level and name. The row and column are
    two floats that start two bytes into CharacterAdvancement field 99 (column first): the fields
@@ -128,17 +136,41 @@ In order:
    of Ursoc: column 2, row 9). Checked in game for Grovekeeper's class and spec trees
    (2026-12-04); if another class looks off, `npm run data:probe-layout -- --class <id>` lists
    each tab in that order (`data/talent-layout-probe.txt`). The full trees need the same layout.
-3. Conditional buffs: abilities and talents that give stats for a while (a cooldown, a proc, a
-   form) get toggles in a "Conditional" section of the Talents view, off by default, counted
-   while on. Today a buff you cast is listed but not counted ("a buff you cast, not always on"),
-   and one that only adds health or armor isn't listed at all. Candidates, from Grovekeeper
-   (Primalist): Flourishing Growth, Primal Awakening, Golem Form (armor), the Ancients, and
-   Protective Roar and Rock Barrier (temporary health and armor) if players want them. Class
-   feedback from players will add more. When the section exists, move such buffs out of the
-   support track: Flourishing Growth and Primal Awakening sit in Grovekeeper's track today as
-   pick-one options, but they're temporary, so they belong under Conditional. Debuffs on the enemy that help the character (more
-   hit or crit against it, like Earthmother's Precision) already have their own toggle, on by
-   default: the planner assumes they're kept up.
+   Lines (2026-12-05): the game draws a line to each talent from its ConnectedNodes
+   (Descension_TalentUI's TalentTreeBase.lua; the lower talent names the ones above it), a
+   uint32 array that starts 3 bytes into field 103 (byte 415), read as up to 8 ids until a 0.
+   The extraction keeps the ones in the same tree as `connects`. Found by
+   `npm run data:probe-connections` (`data/talent-connections-probe.txt`). Each line is straight,
+   with an arrowhead at the edge of the talent it opens (CALineConnectionMixin). Data without
+   `connects` falls back to guessed lines (the next row down, two columns either side).
+   Tooltips and backgrounds (2026-12-04): a talent's details are a WoW-style tooltip beside its
+   icon (no side panel). Each tree has the game's background, found by name in the client's
+   textures by `scripts/icons/treeBackgrounds.ts` during the icon step (no DBC names them):
+   `public/talent-backgrounds/<class-id|spec-id>.jpg`, picks in `reports/talent-backgrounds.md`,
+   corrections in `config/talent-backgrounds.json`. Spec tokens (ChrSpecs field 2) are kept for
+   the match. Unverified until a client run.
+3. ~~Conditional buffs~~ (done 2026-12-04): every buff the character casts from its own talents
+   (Flourishing Growth, Primal Awakening, the Ancients, Golem Form, Protective Roar, Rock Barrier)
+   is listed under "Conditional buffs" in the Talents view, off by default. Switched on, it counts
+   in Stats under its own "Conditional" row in the tooltips; item scores leave it out. Choice key
+   `<id>b` (in links as `1003b-1`). A track tier holding only buffs leaves the track for that list
+   (switching one on picks it); a mixed tier (Ranger's Horn of War beside Battle Prowess) stays
+   in the track and its buff shows under Conditional once picked. Extraction keeps cast health
+   and armor buffs and drops what a cast spell does that isn't a buff: penalties it puts on
+   enemies (Witchblight's -100% hit) and guaranteed crits, parries or blocks for the next few
+   attacks (Annihilation, Counter Stance). Group and world buffs are out of scope. Debuffs on the
+   enemy that help the character (Earthmother's Precision) keep their own toggle, on by default.
+   Conditionals (2026-12-04): the list, now "Conditionals", holds every learned talent that isn't
+   always on, on the same `<id>b` key: cast buffs (`notCounted: 'active'`), buffs a proc gives the
+   character (`'proc'`: an aura 42 or 231 trigger spell landing on the caster or its party/raid,
+   counted at its most stacks, SpellStackAmount, kept in `stacks`), and bonuses in a form
+   (`'form'`). A spell naming forms but carrying SPELL_ATTR2_ALLOW_WHILE_NOT_SHAPESHIFTED (field 6,
+   0x80000) works unshifted too, as the server's `IsNeedCastPassiveSpellAtLearn` has it, so it's
+   always on. A track tier of procs stays a choice; only cast buffs leave the track. Procs the
+   server casts from a script (`Cast(player, player, X)` in src/server/coa) without a trigger
+   spell aren't found; their tooltips still say what they do. Gear-gated passives (a shield's
+   `'weapon'`) are still listed only: the server applies them with a fitting item equipped, so
+   counting them from the equipped gear is a later step.
 4. ~~Short share links~~ (done 2026-12-04): `n=name&c=..&r=..&s=..&g=item-roll+enchant.…&w=str2_hit1.5&t=1001-2`,
    gear in `GEAR_SLOTS` order (frozen: links depend on it), rolls by the game's ID, weights by the
    short codes in `WEIGHT_CODES` (also frozen). About 250 characters for a full character, down
@@ -187,11 +219,14 @@ Preset stat weights per spec are out of scope: weights are the player's own.
   address (`fourcourtjester.github.io`), so they survived the move.
 - Hourglass, the CoA Hourglass Raid Sim, here or in its own repository: the top bar has a
   disabled "Hourglass · Soon" entry for it (`src/App.tsx`); make it a link when the sim exists.
-- Consumables: a fourth center panel beside Stats, Stat weights and Talents (`StatSummary`'s
-  views) to pick the character's consumables (flask or elixirs, food, weapon oil or stone,
-  scrolls, and the like). They count in the stats and stat tooltips like enchants, are saved with
-  the character and carried in share links, and are gated by phase. Needs the consumables
-  extracted with their buff's stats; not started.
+- Consumables (done 2026-12-04): the fourth center view, `ConsumableList` in `StatSummary`. Flasks
+  and elixirs, food, and weapon oils and stones (`scripts/extract/consumables.ts`), stacking by the
+  server's `spell_group` (1 battle, 2 guardian, a flask in both, 1001 Well Fed); one oil or stone per
+  weapon, fitting its type. Their stats count in Stats under a Consumables part (rating tooltips
+  split Gear and Consumables); item scores leave them out. Saved with the character and carried in
+  share links (`k=`, item IDs in slot order). Not gated by phase: every one is old-world. Scrolls,
+  Juju and the like aren't in; add them as a slot of their own if players ask. `spell_group` joined
+  the extracted tables, so the first data update after this rebuilds the database.
 - Hit caps, server against client (Issue 5 with the CoAC team). The client's `Constants.lua` has
   `HIT_CAP_MELEE`/`RANGED` 8, `HIT_CAP_SPELLS` 17, `HIT_CAP_AUTO_ATTACK` 27, `_PVP` 23, melee and
   ranged PvP 5, spells PvP 4, and `HIT_CAP_TITANS_GRIP_REDUCTION` 6; behind
@@ -226,8 +261,8 @@ Preset stat weights per spec are out of scope: weights are the player's own.
   defense...) list Talents, Racials (named in the note), any other source, and Gear (its rating in
   the note), via `bonusRows` and `gearRow` in `statLines.ts`; racials waiting for a weapon are
   dimmed rows. Totals worked out from parts (attributes, attack power, health, armor, avoidance,
-  mana regen) list their parts as they're worked out. Conditional buffs get a row above Talents
-  once that section exists. Waiting on the user's review pass.
+  mana regen) list their parts as they're worked out. Conditional buffs switched on get a row
+  above Talents. Waiting on the user's review pass.
 
 ## Parked
 
