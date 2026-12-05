@@ -15,6 +15,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     headline: 'Mythic dungeons',
     changes: [
       'The planner moves to phase 2: Mythic dungeon drops (item level 64 epics), Edrim Skysong’s Mythic dungeon items and the rest of the gear the server opens with Mythic dungeons are in the item lists and the slot picker.',
+      'Worldforged upgrades are listed where the Guardian of Time stands, in Stormwind and Orgrimmar, instead of in the raid whose boss opens them. The item level 64 ranks still wait for Zul’Gurub (Hakkar).',
     ],
   },
   {
