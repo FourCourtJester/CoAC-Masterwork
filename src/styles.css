@@ -1312,6 +1312,45 @@ button.enchant-row:hover {
   .talent-fit .talent-grid-scroll {
     --cell-down: calc((100cqh - 1.375rem - 12px) / (var(--rows) - 1 + var(--node-share)));
   }
+
+  /* The spec's tree alone: its track in a column beside it, so the tree has the panel's height. */
+  .talent-fit.one-tree.one-spec {
+    grid-template-columns: minmax(0, 1fr) 13rem;
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .one-spec .talent-spec-track {
+    grid-column: auto;
+    flex-direction: column;
+    align-items: stretch;
+    overflow: auto;
+  }
+
+  .one-spec .talent-spec-track h3 {
+    width: auto;
+  }
+
+  .one-spec .talent-track-spots {
+    flex: none;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    gap: 12px;
+  }
+
+  .one-spec .talent-track-spot {
+    max-width: none;
+  }
+}
+
+/* One tree alone, across the panel: its spots grow larger than two trees side by side allow. */
+.talent-fit.one-tree {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.one-tree .talent-grid-scroll {
+  --cell-max: 84px;
 }
 
 .talent-tree {
@@ -1503,7 +1542,8 @@ button.enchant-row:hover {
 
 .talent-grid-scroll {
   --cell-across: calc((100cqw - 1.3rem - 16px) / (var(--cols) - 1 + var(--node-share) + var(--rail-share)));
-  --cell: clamp(28px, min(var(--cell-across), var(--cell-down, 54px)), 54px);
+  --cell-max: 54px;
+  --cell: clamp(28px, min(var(--cell-across), var(--cell-down, var(--cell-max))), var(--cell-max));
   --node: calc(var(--cell) * var(--node-share));
 }
 

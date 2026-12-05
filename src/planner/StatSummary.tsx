@@ -2,12 +2,35 @@ import { useState } from 'react'
 import type { ClassInfo, Consumable, Item, RaceTrait, TalentInfo } from '../data/schema.ts'
 import type { StatTotals } from './build.ts'
 import { MANA_LINE, type RatingContext, STAT_GROUPS, type StatLine, type Weights, hasWeights } from './statLines.ts'
-import { ConditionalList, TalentList } from './TalentList.tsx'
+import { ConditionalList, TalentList, type TreeView } from './TalentList.tsx'
 import { ConsumableList } from './ConsumableList.tsx'
 import type { ConsumableChoices, ConsumableSlot } from './consumables.ts'
 import type { TalentChoices, TrackTier } from './talents.ts'
 
 const POWER_NAMES: Record<number, string> = { 0: 'Mana', 1: 'Rage', 2: 'Focus', 3: 'Energy', 6: 'Runic Power' }
+
+const TREE_VIEW_KEY = 'coa-talent-trees'
+
+/** Which talent trees show, kept for the viewer: both side by side, or one alone and larger. */
+function useTreeView(): [TreeView, (view: TreeView) => void] {
+  const [view, setView] = useState<TreeView>(() => {
+    try {
+      const saved = localStorage.getItem(TREE_VIEW_KEY)
+      return saved === 'class' || saved === 'spec' ? saved : 'both'
+    } catch {
+      return 'both' // storage unavailable (a private window)
+    }
+  })
+  const choose = (next: TreeView) => {
+    setView(next)
+    try {
+      localStorage.setItem(TREE_VIEW_KEY, next)
+    } catch {
+      // Not kept: both trees show next time.
+    }
+  }
+  return [view, choose]
+}
 
 const fmt = (n: number, decimals = 0) => n.toLocaleString(undefined, { maximumFractionDigits: decimals, minimumFractionDigits: decimals && n ? decimals : 0 })
 
@@ -75,6 +98,9 @@ export function StatSummary({
   consumables,
 }: Props) {
   const weighting = view === 'weights'
+  const [trees, setTrees] = useTreeView()
+  // One tree alone needs a spec to choose from; without one, the class tree shows as usual.
+  const shownTrees = talents.specName ? trees : 'both'
   return (
     <section className={`stat-summary${weighting ? ' weighting' : ''}`} aria-label="Character stats">
       <div className="stat-summary-bar">
@@ -102,6 +128,15 @@ export function StatSummary({
         )}
         {view === 'talents' && (
           <>
+            {talents.specName && (
+              <div className="segmented tree-view" role="group" aria-label="Trees">
+                {(['both', 'class', 'spec'] as const).map((v) => (
+                  <button key={v} type="button" aria-pressed={shownTrees === v} onClick={() => setTrees(v)}>
+                    {v === 'both' ? 'Both' : v === 'class' ? (talents.className ?? 'Class') : talents.specName}
+                  </button>
+                ))}
+              </div>
+            )}
             <span
               className="stat-summary-hint"
               data-tip="Your class tree and your spec's, as in the game: click a talent to learn a rank, right-click to give one back. The Stats view counts what's learned."
@@ -149,7 +184,7 @@ export function StatSummary({
           weights={weights}
         />
       ) : view === 'talents' ? (
-        <TalentList {...talents} choices={talentChoices} onChoices={onTalentChoices} />
+        <TalentList {...talents} trees={shownTrees} choices={talentChoices} onChoices={onTalentChoices} />
       ) : view === 'conditionals' ? (
         <ConditionalList {...talents} choices={talentChoices} onChoices={onTalentChoices} />
       ) : (

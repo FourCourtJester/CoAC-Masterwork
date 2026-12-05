@@ -60,6 +60,9 @@ const spotAt = (row: number, column: number): CSSProperties => ({
 /** How far `n` spots reach: the last one's icon, not the gap after it. */
 const span = (n: number) => `calc(var(--cell) * ${n - 1} + var(--node))`
 
+/** Which trees show: both side by side, or one alone across the panel, larger. */
+export type TreeView = 'both' | 'class' | 'spec'
+
 interface Props {
   cls?: ClassInfo
   specId?: number
@@ -77,6 +80,8 @@ interface Props {
   raceName?: string
   /** Whether the data has talents at all. */
   available: boolean
+  /** Which trees show (the Talents view). */
+  trees?: TreeView
   choices: TalentChoices
   onChoices: (choices: TalentChoices) => void
 }
@@ -86,7 +91,7 @@ interface Props {
  * give one back, within each tree's points, its rows' locks and what each talent needs first. The
  * Stats view counts what's learned.
  */
-export function TalentList({ cls, specId, track, className, specName, available, choices, onChoices }: Props) {
+export function TalentList({ cls, specId, track, className, specName, available, trees = 'both', choices, onChoices }: Props) {
   const background = useTreeBackgrounds()
   if (!available) {
     return (
@@ -136,31 +141,34 @@ export function TalentList({ cls, specId, track, className, specName, available,
   }
   const problems = tree.problems()
   const spec = specTrack(tree.specTree)
-  // Both trees' spots the same size: as many as the wider tree has across (and its ports), and the
-  // taller has down.
-  const classGrid = gridLayout(tree.classTree)
-  const specGrid = gridLayout(spec.grid)
-  const columns = Math.max(classGrid.columns, specGrid.columns, 1)
-  const rows = Math.max(classGrid.rows, specGrid.rows, 1)
+  const showClass = trees !== 'spec'
+  const showSpec = trees !== 'class'
+  // The trees shown, their spots all the same size: as many as the wider has across (and its
+  // ports), and the taller has down.
+  const grids = [...(showClass ? [gridLayout(tree.classTree)] : []), ...(showSpec ? [gridLayout(spec.grid)] : [])]
+  const columns = Math.max(...grids.map((g) => g.columns), 1)
+  const rows = Math.max(...grids.map((g) => g.rows), 1)
   const trackIds = new Set(spec.track.map((t) => t.id))
   const linked = spec.grid.some((t) => t.requires?.some((id) => trackIds.has(id)))
-  const sizes = { '--cols': columns, '--rows': rows, '--node-share': NODE_SHARE, '--rail-share': linked ? RAIL_SHARE : 0 }
+  const sizes = { '--cols': columns, '--rows': rows, '--node-share': NODE_SHARE, '--rail-share': linked && showSpec ? RAIL_SHARE : 0 }
   return (
     <div className="talent-trees">
       {problems.length > 0 && <TalentProblems problems={problems} />}
-      <div className="talent-fit" style={sizes as CSSProperties}>
-      <TreeGrid
-        title={className ?? 'Class'}
-        which="class"
-        background={cls && background(`class-${cls.id}`)}
-        talents={tree.classTree}
-        tree={tree}
-        specId={specId}
-        onRank={setRank}
-        onChoose={choose}
-        onReset={() => onChoices(tree.reset('class'))}
-      />
-      {specName ? (
+      <div className={`talent-fit${trees === 'both' ? '' : ` one-tree one-${trees}`}`} style={sizes as CSSProperties}>
+      {showClass && (
+        <TreeGrid
+          title={className ?? 'Class'}
+          which="class"
+          background={cls && background(`class-${cls.id}`)}
+          talents={tree.classTree}
+          tree={tree}
+          specId={specId}
+          onRank={setRank}
+          onChoose={choose}
+          onReset={() => onChoices(tree.reset('class'))}
+        />
+      )}
+      {!showSpec ? null : specName ? (
         <TreeGrid
           title={specName}
           which="spec"
@@ -176,7 +184,7 @@ export function TalentList({ cls, specId, track, className, specName, available,
       ) : (
         <p className="talent-empty">Choose a spec for the character (the pencil above) to see its talents.</p>
       )}
-      {specName && (spec.track.length > 0 || track.length > 0) && (
+      {showSpec && specName && (spec.track.length > 0 || track.length > 0) && (
         <SpecTrack
           title={`${specName} track`}
           granted={spec.track}
