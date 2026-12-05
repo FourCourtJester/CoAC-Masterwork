@@ -9,29 +9,6 @@ import type { TalentChoices, TrackTier } from './talents.ts'
 
 const POWER_NAMES: Record<number, string> = { 0: 'Mana', 1: 'Rage', 2: 'Focus', 3: 'Energy', 6: 'Runic Power' }
 
-const TREE_VIEW_KEY = 'coa-talent-trees'
-
-/** Which talent trees show, kept for the viewer: both side by side, or one alone and larger. */
-function useTreeView(): [TreeView, (view: TreeView) => void] {
-  const [view, setView] = useState<TreeView>(() => {
-    try {
-      const saved = localStorage.getItem(TREE_VIEW_KEY)
-      return saved === 'class' || saved === 'spec' ? saved : 'both'
-    } catch {
-      return 'both' // storage unavailable (a private window)
-    }
-  })
-  const choose = (next: TreeView) => {
-    setView(next)
-    try {
-      localStorage.setItem(TREE_VIEW_KEY, next)
-    } catch {
-      // Not kept: both trees show next time.
-    }
-  }
-  return [view, choose]
-}
-
 const fmt = (n: number, decimals = 0) => n.toLocaleString(undefined, { maximumFractionDigits: decimals, minimumFractionDigits: decimals && n ? decimals : 0 })
 
 export type StatView = 'stats' | 'weights' | 'talents' | 'conditionals' | 'consumables'
@@ -98,7 +75,8 @@ export function StatSummary({
   consumables,
 }: Props) {
   const weighting = view === 'weights'
-  const [trees, setTrees] = useTreeView()
+  // Which talent trees show: both side by side, or one alone and larger. Talents opens on both.
+  const [trees, setTrees] = useState<TreeView>('both')
   // One tree alone needs a spec to choose from; without one, the class tree shows as usual.
   const shownTrees = talents.specName ? trees : 'both'
   return (
@@ -106,7 +84,15 @@ export function StatSummary({
       <div className="stat-summary-bar">
         <div className="segmented" role="group" aria-label="Show">
           {(['stats', 'weights', 'talents', 'conditionals', 'consumables'] as const).map((v) => (
-            <button key={v} type="button" aria-pressed={view === v} onClick={() => onView(v)}>
+            <button
+              key={v}
+              type="button"
+              aria-pressed={view === v}
+              onClick={() => {
+                if (v === 'talents') setTrees('both')
+                onView(v)
+              }}
+            >
               {VIEW_LABELS[v]}
             </button>
           ))}
