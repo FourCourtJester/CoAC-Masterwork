@@ -90,6 +90,8 @@ describe('the talent trees', () => {
     const tree = new TalentTree(cls, 7, { 1: 2, 11: 1, 5: 1 })
     expect(tree.reset('class')).toEqual({ 11: 1, 5: 1 })
     expect(new TalentTree(cls, 7, tree.reset('class')).rank(byId(4))).toBe(1)
+    // A buff switched on or a debuff kept up goes with its talent.
+    expect(new TalentTree(cls, 7, { 1: 2, '1b': 1, '1d': 1, 11: 1, '11b': 1 }).reset('class')).toEqual({ 11: 1, '11b': 1 })
   })
 })
 

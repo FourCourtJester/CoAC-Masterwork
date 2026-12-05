@@ -250,10 +250,18 @@ export class TalentTree {
     return next
   }
 
-  /** The choices with nothing bought in one tree (the signature stays). */
+  /**
+   * The choices with nothing bought in one tree (the signature stays), and the buffs switched on and
+   * debuffs kept up of what's given back going with it.
+   */
   reset(key: 'class' | 'spec'): TalentChoices {
     const next = { ...this.choices }
-    for (const t of key === 'class' ? this.classTree : this.specTree) if (isBought(t)) delete next[t.id]
+    for (const t of key === 'class' ? this.classTree : this.specTree) {
+      if (!isBought(t)) continue
+      delete next[t.id]
+      delete next[`${t.id}b`]
+      delete next[`${t.id}d`]
+    }
     return next
   }
 }
