@@ -16,6 +16,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     changes: [
       'The planner moves to phase 2: Mythic dungeon drops (item level 64 epics), Edrim Skysong’s Mythic dungeon items and the rest of the gear the server opens with Mythic dungeons are in the item lists and the slot picker.',
       'Share links end with the version of the item data they were made with (v=), so tools that read them, like a simulator, can tell when their copy is different.',
+      'For simulators: the item data now says how often procs fire, as the server works them out: chance-on-hit items and enchants (procs per minute, a flat chance or the weapon-speed chance, and any cooldown), and equip effects and set bonuses that proc. The planner itself doesn’t change.',
     ],
   },
   {
