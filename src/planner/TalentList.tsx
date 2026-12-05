@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { ClassInfo, RaceTrait, TalentEffect, TalentInfo } from '../data/schema.ts'
 import { GameText } from '../items/GameText.tsx'
@@ -41,15 +41,6 @@ function edgeOf(c: TreeCell, ux: number, uy: number): number {
   if (c.talent.ability) return half / Math.max(Math.abs(ux), Math.abs(uy))
   return half
 }
-
-/**
- * The spots' share at the spec tree's right edge for the track's ports, when a talent needs one of
- * its passives: the track was the tree's last column, so its links run right, to a port there.
- */
-const RAIL_SHARE = 0.6
-
-/** A port's icon, as a share of a spot. */
-const PORT_SHARE = 0.46
 
 /** Where a spot in the grid is, from 0 at the top left. */
 const spotAt = (row: number, column: number): CSSProperties => ({
@@ -143,14 +134,12 @@ export function TalentList({ cls, specId, track, className, specName, available,
   const spec = specTrack(tree.specTree)
   const showClass = trees !== 'spec'
   const showSpec = trees !== 'class'
-  // The trees shown, their spots all the same size: as many as the wider has across (and its
-  // ports), and the taller has down.
+  // The trees shown, their spots all the same size: as many as the wider has across, and the
+  // taller has down.
   const grids = [...(showClass ? [gridLayout(tree.classTree)] : []), ...(showSpec ? [gridLayout(spec.grid)] : [])]
   const columns = Math.max(...grids.map((g) => g.columns), 1)
   const rows = Math.max(...grids.map((g) => g.rows), 1)
-  const trackIds = new Set(spec.track.map((t) => t.id))
-  const linked = spec.grid.some((t) => t.requires?.some((id) => trackIds.has(id)))
-  const sizes = { '--cols': columns, '--rows': rows, '--node-share': NODE_SHARE, '--rail-share': linked && showSpec ? RAIL_SHARE : 0 }
+  const sizes = { '--cols': columns, '--rows': rows, '--node-share': NODE_SHARE }
   return (
     <div className="talent-trees">
       {problems.length > 0 && <TalentProblems problems={problems} />}
@@ -174,7 +163,6 @@ export function TalentList({ cls, specId, track, className, specName, available,
           which="spec"
           background={(specId !== undefined ? background(`spec-${specId}`) : undefined) ?? (cls && background(`class-${cls.id}`))}
           talents={spec.grid}
-          ports={linked ? spec.track : []}
           tree={tree}
           specId={specId}
           onRank={setRank}
@@ -341,7 +329,6 @@ function TreeGrid({
   which,
   background,
   talents,
-  ports = [],
   tree,
   specId,
   onRank,
@@ -353,11 +340,6 @@ function TreeGrid({
   /** The tree's background from the game, if the data has it. */
   background?: string | undefined
   talents: TalentInfo[]
-  /**
-   * The track's passives its talents need, shown in the strip under the trees: each is a port at
-   * the tree's right edge, beside the talents needing it, linked to them.
-   */
-  ports?: TalentInfo[]
   tree: TalentTree
   specId: number | undefined
   onRank: (talent: TalentInfo, rank: number) => void
@@ -372,25 +354,7 @@ function TreeGrid({
   const spent = tree.spent(which)
   const points = tree.points[which]
   const byId = new Map(cells.flatMap((c) => [c.talent, ...(c.choice ? [c.choice] : [])].map((t) => [t.id, c] as const)))
-  const talentById = new Map([...talents, ...ports].map((t) => [t.id, t]))
-  // A port in each row with a talent needing a passive of the track: one per passive, side by side
-  // from the right edge if a row has two.
-  const rowPorts: { row: number; port: TalentInfo; slot: number }[] = []
-  for (const c of cells) {
-    for (const t of [c.talent, ...(c.choice ? [c.choice] : [])]) {
-      for (const id of t.requires ?? []) {
-        const port = ports.find((p) => p.id === id)
-        if (!port || rowPorts.some((r) => r.row === c.row && r.port === port)) continue
-        rowPorts.push({ row: c.row, port, slot: rowPorts.filter((r) => r.row === c.row).length })
-      }
-    }
-  }
-  const rail = rowPorts.length ? RAIL_SHARE : 0
-  // A port's centre, in spots: in the rail right of the last column, a row's second further in.
-  const portCenter = (row: number, slot: number) => ({
-    x: columns - 1 + NODE_SHARE + RAIL_SHARE / 2 - slot * PORT_SHARE * 1.1,
-    y: row + NODE_SHARE / 2,
-  })
+  const talentById = new Map(talents.map((t) => [t.id, t]))
   // The points each row unlocks after: the least of its bought talents'.
   const rowUnlock = new Map<number, TalentInfo>()
   for (const c of cells) {
@@ -405,12 +369,12 @@ function TreeGrid({
   const center = (c: { row: number; column: number }) => ({ x: c.column + NODE_SHARE / 2, y: c.row + NODE_SHARE / 2 })
   // A line as the game draws one: dark under a coloured line, with an arrowhead at the edge of the
   // talent it opens, pointing in. It runs between the icons' edges, not through a dimmed one.
-  const drawLink = (key: string, from: TreeCell | { x: number; y: number }, to: TreeCell, met: boolean) => {
-    const a = 'talent' in from ? center(from) : from
+  const drawLink = (key: string, from: TreeCell, to: TreeCell, met: boolean) => {
+    const a = center(from)
     const b = center(to)
     const length = Math.hypot(b.x - a.x, b.y - a.y) || 1
     const [ux, uy] = [(b.x - a.x) / length, (b.y - a.y) / length]
-    const out = 'talent' in from ? edgeOf(from, ux, uy) : 0
+    const out = edgeOf(from, ux, uy)
     const start = { x: a.x + ux * out, y: a.y + uy * out }
     const tip = edgeOf(to, ux, uy)
     const at = { x: b.x - ux * tip, y: b.y - uy * tip }
@@ -442,7 +406,7 @@ function TreeGrid({
     setTip(undefined)
   }
   // A scroll moves the talent from under its tooltip; a tap elsewhere (on a touch screen) puts it away.
-  useDismiss(!!tip, () => setTip(undefined), '.talent-node, .talent-port, .talent-choice-menu')
+  useDismiss(!!tip, () => setTip(undefined), '.talent-node, .talent-choice-menu')
   // The open choice closes on a scroll, a tap away from it, or Escape (back to its icon).
   useDismiss(!!menu, () => setMenu(undefined), '.talent-choice-menu, .talent-node.talent-octagon', () =>
     setMenu((cur) => {
@@ -485,46 +449,22 @@ function TreeGrid({
             </div>
             <div
               className="talent-grid"
-              style={{ width: `calc(${span(columns)} + var(--cell) * ${rail})`, height: span(rows) }}
+              style={{ width: span(columns), height: span(rows) }}
               onMouseLeave={() => setTip(undefined)}
             >
-              <svg className="talent-links" viewBox={`0 0 ${columns - 1 + NODE_SHARE + rail} ${rows - 1 + NODE_SHARE}`} aria-hidden="true">
+              <svg className="talent-links" viewBox={`0 0 ${columns - 1 + NODE_SHARE} ${rows - 1 + NODE_SHARE}`} aria-hidden="true">
                 {links.map(([from, to]) => drawLink(`${from.talent.id}-${to.talent.id}`, from, to, learnedIn(from)))}
                 {cells.flatMap((c) =>
                   [c.talent, ...(c.choice ? [c.choice] : [])].flatMap((to) =>
                     (to.requires ?? []).flatMap((id) => {
                       const from = byId.get(id)
-                      if (from && links.some(([a, b]) => (a === from && b === c) || (a === c && b === from))) return []
-                      const port = from ? undefined : rowPorts.find((r) => r.row === c.row && r.port.id === id)
-                      if (!from && !port) return []
-                      return [drawLink(`${id}-${to.id}`, from ?? portCenter(port!.row, port!.slot), c, tree.rank(talentById.get(id)!) > 0)]
+                      // One in the other tree, or the track's passive the spec starts with, has no line.
+                      if (!from || links.some(([a, b]) => (a === from && b === c) || (a === c && b === from))) return []
+                      return [drawLink(`${id}-${to.id}`, from, c, tree.rank(talentById.get(id)!) > 0)]
                     }),
                   ),
                 )}
               </svg>
-              {rowPorts.map(({ row, port, slot }) => {
-                const granted = tree.rank(port) > 0
-                const at = portCenter(row, slot)
-                return (
-                  <span
-                    key={`${row}-${port.id}`}
-                    className={`talent-port ${granted ? 'granted' : 'locked'}`}
-                    style={{
-                      left: `calc(var(--cell) * ${at.x - PORT_SHARE / 2})`,
-                      top: `calc(var(--cell) * ${at.y - PORT_SHARE / 2})`,
-                    }}
-                    tabIndex={0}
-                    role="img"
-                    aria-label={`Needs ${port.name}, from the track${granted ? '' : ': not granted yet'}`}
-                    aria-describedby={tip?.id === port.id ? `talent-tip-${port.id}` : undefined}
-                    onMouseEnter={(e) => showTip(port, e.currentTarget)}
-                    onFocus={(e) => showTip(port, e.currentTarget)}
-                    onBlur={() => setTip((cur) => (cur?.id === port.id ? undefined : cur))}
-                  >
-                    <ItemIcon icon={port.icon} size="small" />
-                  </span>
-                )
-              })}
               {cells.map((cell) => {
                 const { talent: t, row, column } = cell
                 if (cell.choice) {
@@ -847,6 +787,91 @@ function SpecTrack({
   const menuTier = menu && tiers.find((tier) => tier.group === menu.group)
   const showTip = (t: TalentInfo, el: Element, pair = false) => setTip({ id: t.id, rect: el.getBoundingClientRect(), pair })
   const pickedIn = (tier: TrackTier) => tier.options.find((t) => choices[t.id])
+  // Granted, or its pick made: the arrow from one held spot to the next is lit.
+  const held = (spot: TrackSpot) => (spot.talent ? tree.rank(spot.talent) > 0 : !!pickedIn(spot.tier))
+  const spotItem = (spot: TrackSpot) => {
+    if (spot.talent) {
+      const t = spot.talent
+      const rank = tree.rank(t)
+      return (
+        <li key={t.id} className="talent-track-spot">
+          <span
+            className={`talent-node ${rank > 0 ? 'granted' : 'locked'}${t.ability ? ' ability' : ''}`}
+            tabIndex={0}
+            role="img"
+            aria-label={`${t.name}, ${rank > 0 ? 'granted' : 'not granted yet'}`}
+            aria-describedby={tip?.id === t.id ? `talent-tip-${t.id}` : undefined}
+            onMouseEnter={(e) => showTip(t, e.currentTarget)}
+            onFocus={(e) => showTip(t, e.currentTarget)}
+            onBlur={() => setTip((cur) => (cur?.id === t.id ? undefined : cur))}
+          >
+            <ItemIcon icon={t.icon} size="medium" />
+          </span>
+          <span className="talent-track-text">
+            <span className="talent-track-name">{t.name}</span>
+            <span className="talent-track-sub">{rank > 0 ? 'Granted' : 'Not granted yet'}</span>
+          </span>
+        </li>
+      )
+    }
+    const tier = spot.tier
+    const picked = pickedIn(tier)
+    const open = menu?.group === tier.group
+    const first = tier.options[0]!
+    const tipOn = (el: Element) => (picked ? showTip(picked, el) : showTip(first, el, true))
+    return (
+      <li key={tier.group} className="talent-track-spot">
+        <button
+          type="button"
+          className={`talent-node talent-octagon ${picked ? 'learned' : 'open'}${open ? ' picking' : ''}`}
+          aria-label={`Pick ${tier.options.map((t) => t.name).join(' or ')}${picked ? `, ${picked.name} picked` : ''}`}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          aria-describedby={tip && tierOf.get(tip.id) === tier ? `talent-tip-${tip.id}` : undefined}
+          onClick={(e) => {
+            if (e.shiftKey && picked) return onPick(tier, picked.id)
+            const node = e.currentTarget
+            setTip(undefined)
+            setMenu((cur) => nextMenu(cur, { group: tier.group, node }, false))
+          }}
+          onContextMenu={(e) => {
+            e.preventDefault()
+            if (picked) onPick(tier, picked.id)
+          }}
+          onMouseEnter={(e) => {
+            const node = e.currentTarget
+            setTip(undefined)
+            setMenu((cur) => nextMenu(cur, { group: tier.group, node, hover: true }, true))
+          }}
+          onMouseLeave={(e) => {
+            const to = e.relatedTarget
+            setMenu((cur) => (cur?.group === tier.group && cur.hover && !inChoiceMenu(to) ? undefined : cur))
+          }}
+          onFocus={(e) => {
+            if (!open && e.currentTarget.matches(':focus-visible')) tipOn(e.currentTarget)
+          }}
+          onBlur={() => setTip((cur) => (cur && tierOf.get(cur.id) === tier ? undefined : cur))}
+        >
+          {picked ? (
+            <ItemIcon icon={picked.icon} size="medium" />
+          ) : (
+            <span className="talent-split" aria-hidden="true">
+              {tier.options.slice(0, 2).map((t) => (
+                <span key={t.id} className="talent-half">
+                  <ItemIcon icon={t.icon} size="medium" />
+                </span>
+              ))}
+            </span>
+          )}
+          <span className="talent-choice-marks" aria-hidden="true" />
+        </button>
+        <span className="talent-track-text">
+          <span className="talent-track-name">{picked ? picked.name : 'Pick one'}</span>
+          <span className="talent-track-sub">{tier.level ? `Level ${tier.level}` : 'Free pick'}</span>
+        </span>
+      </li>
+    )
+  }
   return (
     <section className="talent-tree talent-wide talent-spec-track">
       <h3>
@@ -854,89 +879,12 @@ function SpecTrack({
         <span className="talent-track-hint">{tiers.length ? 'granted as you level; pick one of each pair' : 'granted as you level'}</span>
       </h3>
       <ol className="talent-track-spots" onMouseLeave={() => setTip(undefined)}>
-        {spots.map((spot) => {
-          if (spot.talent) {
-            const t = spot.talent
-            const rank = tree.rank(t)
-            return (
-              <li key={t.id} className="talent-track-spot">
-                <span
-                  className={`talent-node ${rank > 0 ? 'granted' : 'locked'}${t.ability ? ' ability' : ''}`}
-                  tabIndex={0}
-                  role="img"
-                  aria-label={`${t.name}, ${rank > 0 ? 'granted' : 'not granted yet'}`}
-                  aria-describedby={tip?.id === t.id ? `talent-tip-${t.id}` : undefined}
-                  onMouseEnter={(e) => showTip(t, e.currentTarget)}
-                  onFocus={(e) => showTip(t, e.currentTarget)}
-                  onBlur={() => setTip((cur) => (cur?.id === t.id ? undefined : cur))}
-                >
-                  <ItemIcon icon={t.icon} size="medium" />
-                </span>
-                <span className="talent-track-text">
-                  <span className="talent-track-name">{t.name}</span>
-                  <span className="talent-track-sub">{rank > 0 ? 'Granted' : 'Not granted yet'}</span>
-                </span>
-              </li>
-            )
-          }
-          const tier = spot.tier
-          const picked = pickedIn(tier)
-          const open = menu?.group === tier.group
-          const first = tier.options[0]!
-          const tipOn = (el: Element) => (picked ? showTip(picked, el) : showTip(first, el, true))
-          return (
-            <li key={tier.group} className="talent-track-spot">
-              <button
-                type="button"
-                className={`talent-node talent-octagon ${picked ? 'learned' : 'open'}${open ? ' picking' : ''}`}
-                aria-label={`Pick ${tier.options.map((t) => t.name).join(' or ')}${picked ? `, ${picked.name} picked` : ''}`}
-                aria-haspopup="menu"
-                aria-expanded={open}
-                aria-describedby={tip && tierOf.get(tip.id) === tier ? `talent-tip-${tip.id}` : undefined}
-                onClick={(e) => {
-                  if (e.shiftKey && picked) return onPick(tier, picked.id)
-                  const node = e.currentTarget
-                  setTip(undefined)
-                  setMenu((cur) => nextMenu(cur, { group: tier.group, node }, false))
-                }}
-                onContextMenu={(e) => {
-                  e.preventDefault()
-                  if (picked) onPick(tier, picked.id)
-                }}
-                onMouseEnter={(e) => {
-                  const node = e.currentTarget
-                  setTip(undefined)
-                  setMenu((cur) => nextMenu(cur, { group: tier.group, node, hover: true }, true))
-                }}
-                onMouseLeave={(e) => {
-                  const to = e.relatedTarget
-                  setMenu((cur) => (cur?.group === tier.group && cur.hover && !inChoiceMenu(to) ? undefined : cur))
-                }}
-                onFocus={(e) => {
-                  if (!open && e.currentTarget.matches(':focus-visible')) tipOn(e.currentTarget)
-                }}
-                onBlur={() => setTip((cur) => (cur && tierOf.get(cur.id) === tier ? undefined : cur))}
-              >
-                {picked ? (
-                  <ItemIcon icon={picked.icon} size="medium" />
-                ) : (
-                  <span className="talent-split" aria-hidden="true">
-                    {tier.options.slice(0, 2).map((t) => (
-                      <span key={t.id} className="talent-half">
-                        <ItemIcon icon={t.icon} size="medium" />
-                      </span>
-                    ))}
-                  </span>
-                )}
-                <span className="talent-choice-marks" aria-hidden="true" />
-              </button>
-              <span className="talent-track-text">
-                <span className="talent-track-name">{picked ? picked.name : 'Pick one'}</span>
-                <span className="talent-track-sub">{tier.level ? `Level ${tier.level}` : 'Free pick'}</span>
-              </span>
-            </li>
-          )
-        })}
+        {spots.map((spot, i) => (
+          <Fragment key={spot.talent?.id ?? `tier-${spot.tier.group}`}>
+            {i > 0 && <li className={`talent-track-arrow${held(spots[i - 1]!) && held(spot) ? ' met' : ''}`} aria-hidden="true" />}
+            {spotItem(spot)}
+          </Fragment>
+        ))}
       </ol>
       {menuTier && menu && (
         <ChoiceMenu

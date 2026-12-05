@@ -1278,6 +1278,7 @@ button.enchant-row:hover {
 
 /* Talents: the class tree beside the spec's, the spec's track under both, then the lists. */
 .talent-trees {
+  container: track / inline-size;
   display: grid;
   gap: 8px;
 }
@@ -1333,13 +1334,38 @@ button.enchant-row:hover {
   .one-spec .talent-track-spots {
     flex: none;
     flex-direction: column;
-    flex-wrap: nowrap;
-    justify-content: flex-start;
-    gap: 12px;
+    align-items: stretch;
+    gap: 4px;
   }
 
   .one-spec .talent-track-spot {
+    flex-direction: row;
+    gap: 8px;
+    width: auto;
     max-width: none;
+  }
+
+  .one-spec .talent-track-text {
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  /* Down the column, the arrows point down. */
+  .one-spec .talent-track-arrow {
+    flex: none;
+    width: 2px;
+    min-width: 0;
+    height: 10px;
+    margin: 0 0 7px calc(var(--node) / 2 - 1px);
+  }
+
+  .one-spec .talent-track-arrow::after {
+    top: 100%;
+    left: 50%;
+    width: 10px;
+    height: 8px;
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+    transform: translateX(-50%);
   }
 }
 
@@ -1548,9 +1574,8 @@ button.enchant-row:hover {
 
 /*
  * A tree's grid fits its box: a spot (an icon and the gap after it) is --cell wide and tall, as
- * many across as the wider tree has (--cols, with --node-share of the last for its icon alone, and
- * --rail-share for the track's ports) and, on wide screens, as many down as the taller has, within
- * limits.
+ * many across as the wider tree has (--cols, with --node-share of the last for its icon alone) and,
+ * on wide screens, as many down as the taller has, within limits.
  */
 .talent-grid-tree {
   container-type: inline-size;
@@ -1558,7 +1583,7 @@ button.enchant-row:hover {
 }
 
 .talent-grid-scroll {
-  --cell-across: calc((100cqw - 1.3rem - 16px) / (var(--cols) - 1 + var(--node-share) + var(--rail-share)));
+  --cell-across: calc((100cqw - 1.3rem - 16px) / (var(--cols) - 1 + var(--node-share)));
   --cell-max: 54px;
   --cell: clamp(28px, min(var(--cell-across), var(--cell-down, var(--cell-max))), var(--cell-max));
   --node: calc(var(--cell) * var(--node-share));
@@ -1898,49 +1923,89 @@ button.enchant-row:hover {
   letter-spacing: 0;
 }
 
-/* The first spot at the strip's left edge, the last at its right, the others evenly between. */
+/* The first spot at the strip's left edge, the last at its right, arrows between them in order. */
 .talent-track-spots {
   --node: 36px;
   display: flex;
   flex: 1;
-  flex-wrap: wrap;
-  justify-content: space-between;
+  align-items: center;
   min-width: 0;
-  gap: 8px 16px;
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-/* A passive of the track a talent needs, at the tree's right edge, linked to the talent. */
-.talent-port {
+/* An arrow from one spot of the track to the next, as the trees draw theirs: lit once both are held. */
+.talent-track-arrow {
+  --link: color-mix(in srgb, var(--muted) 55%, transparent);
+  position: relative;
+  flex: 1 1 0;
+  min-width: 14px;
+  height: 2px;
+  margin-right: 7px;
+  background: var(--link);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.55);
+}
+
+.talent-track-arrow.met {
+  --link: var(--accent);
+}
+
+.talent-track-arrow::after {
   position: absolute;
-  z-index: 1;
-  display: flex;
-  width: calc(var(--cell) * 0.46);
-  height: calc(var(--cell) * 0.46);
-  overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--accent) 70%, transparent);
-  border-radius: 50%;
-  background: var(--surface);
-  cursor: help;
+  top: 50%;
+  left: 100%;
+  width: 8px;
+  height: 10px;
+  background: var(--link);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+  transform: translateY(-50%);
+  content: '';
 }
 
-.talent-port .item-icon {
-  width: 100%;
-  height: 100%;
-  border: 0;
-  border-radius: 0;
-}
+/* Under narrow trees, the strip: its name over its spots, each spot's name under its icon, the arrows between icons. */
+@container track (max-width: 760px) {
+  .talent-spec-track {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
 
-.talent-port.locked {
-  border-color: var(--border);
-  filter: grayscale(1) brightness(0.6);
-}
+  .talent-tree.talent-spec-track h3 {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 8px;
+    width: auto;
+  }
 
-.talent-port:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 1px;
+  .talent-track-spots {
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .talent-track-spot {
+    flex-direction: column;
+    gap: 4px;
+    width: 5.5rem;
+    max-width: none;
+  }
+
+  .talent-track-text {
+    align-items: center;
+    width: 100%;
+    text-align: center;
+  }
+
+  .talent-track-name {
+    max-width: 100%;
+  }
+
+  .talent-track-arrow {
+    min-width: 10px;
+    margin-top: calc(var(--node) / 2 - 1px);
+  }
 }
 
 .talent-track-spot {
