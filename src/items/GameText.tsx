@@ -1,11 +1,24 @@
 import { Fragment } from 'react'
-import { parseColorCodes, stripSpellTags } from '../data/gameText.ts'
+import { parseColorCodes, SECTION_BREAK, stripSpellTags } from '../data/gameText.ts'
 
 /**
  * Renders game text, honouring |c colour codes (which can span lines) and line breaks, without the
- * spell markup the client works out itself.
+ * spell markup the client works out itself. A linked spell's text comes after a rule.
  */
 export function GameText({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(SECTION_BREAK).map((section, s) => (
+        <Fragment key={s}>
+          {s > 0 && <hr className="tooltip-rule" />}
+          <Section text={section} />
+        </Fragment>
+      ))}
+    </>
+  )
+}
+
+function Section({ text }: { text: string }) {
   return (
     <>
       {parseColorCodes(stripSpellTags(text)).map((segment, i) => {

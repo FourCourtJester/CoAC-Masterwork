@@ -3188,6 +3188,13 @@ button.enchant-row:hover {
   margin-top: 6px;
 }
 
+/* Between a spell's text and the tooltip of a spell it links. */
+.tooltip-rule {
+  margin: 6px 0;
+  border: 0;
+  border-top: 1px solid color-mix(in srgb, var(--muted) 45%, transparent);
+}
+
 .tooltip-indent {
   padding-left: 12px;
 }

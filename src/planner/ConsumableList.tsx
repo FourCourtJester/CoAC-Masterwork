@@ -90,9 +90,9 @@ export function ConsumableList({ consumables, choices, onChoose, classId, equipp
                     </select>
                   </div>
                   {chosen && (
-                    <p className="talent-text">
+                    <div className="talent-text">
                       <span className={`q${chosen.quality}`}>{chosen.name}</span>: <GameText text={chosen.text} />
-                    </p>
+                    </div>
                   )}
                   {chosen && !fits && (
                     <p className="talent-note">

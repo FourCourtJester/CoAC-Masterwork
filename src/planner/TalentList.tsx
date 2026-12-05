@@ -260,9 +260,9 @@ export function ConditionalList({ cls, specId, track, trackBuffs, conditional, r
                         <label htmlFor={id}>Kept up on the target</label>
                       </span>
                     </div>
-                    <p className="talent-text">
+                    <div className="talent-text">
                       <GameText text={shown.text} />
-                    </p>
+                    </div>
                   </div>
                 </li>
               )
@@ -1155,9 +1155,9 @@ function Racials({ title, racials }: { title: string; racials: RaceTrait[] }) {
                   <span className="talent-name">{r.name}</span>
                   <span className="talent-tag">Always on</span>
                 </div>
-                <p className="talent-text">
+                <div className="talent-text">
                   <GameText text={r.text} />
-                </p>
+                </div>
                 {reasons.length > 0 && (
                   <p className="talent-note">
                     {counted ? 'Partly counted: ' : 'Not counted: '}
@@ -1227,9 +1227,9 @@ function ConditionalBuffs({
                   {t.ranks.length > 1 && <span className="talent-tag">Rank {rank}</span>}
                   {tag && <span className="talent-tag">{tag}</span>}
                 </div>
-                <p className="talent-text">
+                <div className="talent-text">
                   <GameText text={shown.text} />
-                </p>
+                </div>
                 {reasons.length > 0 && <p className="talent-note">Not counted: {reasons.join(', ')}</p>}
               </div>
             </li>
