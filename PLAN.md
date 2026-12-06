@@ -273,7 +273,9 @@ Preset stat weights per spec are out of scope: weights are the player's own.
   stats: stances and forms as a pick-one group (only one is up at a time, as in the game), long
   buffs as toggles. Check which of those the talent conditionals already cover, so none counts
   twice, and whether a buff reaches the party (a raid buff from another class is a separate
-  question).
+  question). Once these are in, the add-on can send the buffs up when it exports and the import
+  dialog can switch them on (`docs/addon.md`, Masterwork side, step 6: the import may need more
+  steps as the export grows).
 
 ## Parked
 

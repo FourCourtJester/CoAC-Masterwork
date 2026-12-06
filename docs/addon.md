@@ -185,6 +185,18 @@ ships (the import), not on each add-on release.
      is a small change when it comes.
 5. **Top bar:** done. "Hourglass" links to `HOURGLASS_URL` (`src/data/links.ts`),
    `https://fourcourtjester.github.io/CoAC-Hourglass/`, in a new tab.
+6. **The import dialog will grow with the export** (noted 2026-12-06). Today it only names and
+   saves what the link carries ("Save your character from the game", `Planner.tsx`), next to the
+   Character Creator (`CharacterCreator.tsx`). As the add-on sends more, the import may need
+   steps of its own, for example:
+   - Active buffs, stance and form (`/masterwork stats` already lists them): which of them to
+     switch on as conditionals, once class buffs and stances are conditionals (PLAN.md).
+   - Consumables up when exported: keep them, or start without.
+   - Anything the planner can't place (an unknown item or enchant, an unlearned talent): say what
+     was dropped instead of losing it quietly.
+   - Level, other specs' talents, or professions, if the add-on starts sending them.
+   Grow the dialog (or reuse the Creator's steps) as each of these lands in the link, rather than
+   all at once.
 
 ## Hourglass side (its own repository; this repo only documents the contract)
 
