@@ -220,6 +220,39 @@ Preset stat weights per spec are out of scope: weights are the player's own.
 - Hourglass, the CoA Hourglass Raid Sim, in its own repository: done. The top bar links to it, and
   the planner's "Sim this build" button opens the character's spec page there with the build's
   share link (`docs/addon.md`).
+- Shared data with Hourglass (decided 2026-12-06). Masterwork and Hourglass will share the derived
+  data and some code. For now the pipeline and its outputs are perfected here, in this repo; once
+  both sides are happy they split out into a repository of their own. That repository will own:
+  - the pipeline (fetch, DB build, extract, DBC tooling, `config/content.json`, the hand-kept
+    lists);
+  - the outputs (`items.json`, `spells.json`, manifest, icons, reports);
+  - the schema;
+  - the share-link spec;
+  - fixtures both apps' stat math is checked against.
+
+  The apps keep their own UI, scoring, stat math and sim. Still to settle before the split:
+  - How the apps take it: a submodule, or pinned tags (a Go module and an npm git dependency for
+    the code, release files per data version for the data). Tags were suggested: no
+    `submodules: recursive` in every checkout and deploy, and Hourglass doesn't pull in the
+    pipeline.
+  - The schema's source of truth (a JSON Schema generating the TypeScript and Go types was
+    suggested).
+  - Versioning rules (additive is minor, renames and removals major).
+  - How Hourglass asks for exports.
+  - The release flow from a server push to each app bumping its pin.
+  - What moves out of this repo.
+
+  Meanwhile, wanted in `npm run update`:
+  - Hourglass's requirements as they're agreed, each as part of the extract.
+  - A "since last time" report against the previous `serverCommit`, committed with the data:
+    - server files changed, and which of them the hand-kept lists (`CORRECTIONS` and
+      `SCRIPTED_GROUPS` in `classBuffs.ts`, `NOT_COMBAT` in `scriptSpells.ts`) or `scriptSpells`
+      point at;
+    - spells and items added, removed or changed;
+    - a draft changelog line.
+
+  Nothing can run the update unattended: it needs the game client. A scheduled check for a new
+  `live-*` tag that notifies is the most that could be automated.
 - The Masterwork Export add-on and the round trip through Hourglass (game -> Masterwork ->
   Hourglass -> Masterwork): planned in `docs/addon.md`, with the order of work and open questions.
 - Consumables (done 2026-12-04): the fourth center view, `ConsumableList` in `StatSummary`. Flasks
