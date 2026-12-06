@@ -46,6 +46,7 @@ import { itemRolls, rollIds, withRoll } from './rolls.ts'
 import { appliedEnchants, enchantFits, enchantItem, enchantShort } from './enchants.ts'
 import { EnchantPicker } from './EnchantPicker.tsx'
 import { Icon } from '../ui/icons.tsx'
+import { hourglassSimUrl } from '../data/links.ts'
 import { ENCHANT_ICON } from '../items/EnchantList.tsx'
 
 type Dialog = { mode: 'create' } | { mode: 'edit' } | { mode: 'shared'; build: Build }
@@ -220,17 +221,29 @@ export function Planner() {
     setEnchanting(undefined)
   }
 
+  /** The active character's share link. */
+  const buildLink = () => {
+    const url = new URL(window.location.href)
+    url.hash = `#/?${serializeBuild(characterBuild(active!), ids, file.dataVersion)}`
+    return url.toString()
+  }
   const shareLink = async () => {
     if (!active) return
-    const url = new URL(window.location.href)
-    url.hash = `#/?${serializeBuild(characterBuild(active), ids, file.dataVersion)}`
+    const link = buildLink()
     try {
-      await navigator.clipboard.writeText(url.toString())
+      await navigator.clipboard.writeText(link)
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
     } catch {
-      window.prompt('Copy this link to share the character:', url.toString())
+      window.prompt('Copy this link to share the character:', link)
     }
+  }
+  // Hourglass opens in a new tab from the link itself (a click, so no popup blocker), and the
+  // share link is copied too, for a Hourglass that doesn't read it from its address yet.
+  const simLink = active ? hourglassSimUrl(active.specId, buildLink()) : undefined
+  const copyForSim = () => {
+    if (!active) return
+    navigator.clipboard?.writeText(buildLink()).catch(() => {})
   }
 
   return (
@@ -282,6 +295,28 @@ export function Planner() {
             >
               <Icon name={copied ? 'check' : 'link'} />
             </button>
+            {simLink ? (
+              <a
+                className="icon-button"
+                href={simLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-tip={'Sim this build in Hourglass\nOpens in a new tab with this character, and copies its share link.'}
+                aria-label="Sim this build in Hourglass"
+                onClick={copyForSim}
+              >
+                <Icon name="hourglass" />
+              </a>
+            ) : (
+              <span
+                className="icon-button icon-button-off"
+                role="img"
+                data-tip={`Sim this build in Hourglass\nHourglass doesn’t sim ${spec?.name ?? 'this spec'} yet.`}
+                aria-label={`Hourglass doesn’t sim ${spec?.name ?? 'this spec'} yet`}
+              >
+                <Icon name="hourglass" />
+              </span>
+            )}
             <button
               type="button"
               className="icon-button icon-button-danger"

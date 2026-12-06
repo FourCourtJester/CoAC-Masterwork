@@ -16,8 +16,8 @@ yet: don't tag a release until the planner's import lands ("Order of work").
 2. **Import it into Masterwork**: the player opens the link. The planner's existing
    "Save this shared character" dialog appears, filled in from the link.
 3. **Adjust** in the planner as usual.
-4. **Export to Hourglass**: the planner's existing copy-link button. The player feeds that
-   Masterwork link into Hourglass as it is; there is no Hourglass-specific link.
+4. **Export to Hourglass**: the planner's "Sim this build" button (or the copy-link button). The
+   player feeds that Masterwork link into Hourglass as it is; there is no Hourglass-specific link.
 5. **Import into Hourglass**: Hourglass reads the Masterwork build from the link.
 6. **Choose a sim and run it** in Hourglass.
 7. **Back to Masterwork**: Hourglass shows the DPS and gives the player a Masterwork link: the
@@ -170,8 +170,18 @@ ships (the import), not on each add-on release.
    - With `src=addon` the dialog reads "Save your character from the game".
    - Tests are in `build.test.ts`.
 2. **"Get the add-on"** link in the top bar or the Characters menu.
-3. **To Hourglass:** nothing new. The copy-link button's share link, `v=` included, is what
-   Hourglass reads. It carries everything the planner has, conditionals and consumables too.
+3. **To Hourglass:** the copy-link button's share link, `v=` included, is what Hourglass reads. It
+   carries everything the planner has, conditionals and consumables too.
+   - **"Sim this build"** (the hourglass button beside copy-link, `Planner.tsx`): done. It opens
+     Hourglass's page for the character's spec in a new tab, with the share link in the query:
+     `<HOURGLASS_URL><spec page>?masterwork=<the share link, URI-encoded>` (`hourglassSimUrl` in
+     `src/data/links.ts`). The query, not the hash, since Hourglass keeps its own settings in the
+     hash. It copies the share link too.
+   - The spec pages are `HOURGLASS_SPEC_PAGES`, by CoAC spec ID: only Grovekeeper (58,
+     `grovekeeper/`) so far. Add a spec there when Hourglass gains its sim; for the others the
+     button is dimmed and says Hourglass doesn't sim that spec yet.
+   - **Hourglass side, still to do:** read `masterwork=` on load and fill the Character tab's link
+     with it (`coac_character_tab.ts`), as if pasted. Until then the player pastes the copied link.
 4. **Return links** (Hourglass's link back): done. The share link with updated weights in `w=`.
    - `w=` round-trips (`serializeWeights` and `parseWeights` in `src/planner/statLines.ts`).
    - When a shared link has weights and names a character the player already has (the same name,

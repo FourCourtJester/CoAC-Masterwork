@@ -403,6 +403,14 @@ button {
   color: var(--text);
 }
 
+.icon-button-off,
+.icon-button-off:hover {
+  background: transparent;
+  color: var(--muted);
+  opacity: 0.45;
+  cursor: default;
+}
+
 .icon-button-danger:hover {
   border-color: #d9534f;
   color: #ff8a85;

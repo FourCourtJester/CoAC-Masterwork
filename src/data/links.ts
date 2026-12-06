@@ -37,3 +37,19 @@ export const ISSUES_URL = `${REPO_URL}/issues`
 
 /** Hourglass, the raid simulator that reads the planner's share links and sends weights back. */
 export const HOURGLASS_URL = 'https://fourcourtjester.github.io/CoAC-Hourglass/'
+
+/** Hourglass's sim page for each spec it sims, by CoAC spec ID: its folder on the site. */
+export const HOURGLASS_SPEC_PAGES: Record<number, string> = {
+  58: 'grovekeeper/', // Primalist, Grovekeeper
+}
+
+/**
+ * Hourglass's sim page for a spec with a build's share link in `masterwork=`, or undefined when
+ * Hourglass doesn't sim the spec yet. The link goes in the query: Hourglass's own settings are in
+ * the address's hash.
+ */
+export function hourglassSimUrl(specId: number | undefined, shareLink: string): string | undefined {
+  const page = specId === undefined ? undefined : HOURGLASS_SPEC_PAGES[specId]
+  if (!page) return undefined
+  return `${HOURGLASS_URL}${page}?masterwork=${encodeURIComponent(shareLink)}`
+}

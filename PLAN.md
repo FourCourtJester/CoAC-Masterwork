@@ -217,8 +217,9 @@ Preset stat weights per spec are out of scope: weights are the player's own.
   say `coa-bis` and can stay; leave the cache's IndexedDB name (`coa-bis`) alone too. The Pages
   site moved with no redirect from `/CoAC-BiS/`. Saved characters live in the browser per site
   address (`fourcourtjester.github.io`), so they survived the move.
-- Hourglass, the CoA Hourglass Raid Sim, here or in its own repository: the top bar has a
-  disabled "Hourglass · Soon" entry for it (`src/App.tsx`); make it a link when the sim exists.
+- Hourglass, the CoA Hourglass Raid Sim, in its own repository: done. The top bar links to it, and
+  the planner's "Sim this build" button opens the character's spec page there with the build's
+  share link (`docs/addon.md`).
 - The Masterwork Export add-on and the round trip through Hourglass (game -> Masterwork ->
   Hourglass -> Masterwork): planned in `docs/addon.md`, with the order of work and open questions.
 - Consumables (done 2026-12-04): the fourth center view, `ConsumableList` in `StatSummary`. Flasks
