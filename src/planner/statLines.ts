@@ -403,7 +403,7 @@ const SPELL_HIT_LINE: StatLine = {
         `${p2(CAPS.hitSpellPlayer)} chance to hit is required to never miss a player.`,
       ],
     }
-    return withTip(tip, { text: `${num(total)} / ${CAPS.hitSpell}%`, capped: total >= CAPS.hitSpell, ...(total === 0 && { zero: true }) })
+    return withTip(tip, { text: `${pct(total).replace('%', '')} / ${CAPS.hitSpell}%`, capped: total >= CAPS.hitSpell, ...(total === 0 && { zero: true }) })
   },
 }
 
@@ -511,7 +511,7 @@ export const STAT_GROUPS: StatGroupDef[] = [
               : []),
           ],
         }
-        return withTip(tip, { text: `${num(melee)} / ${CAPS.hitMelee}%`, capped: melee >= CAPS.hitMelee, ...(melee === 0 && { zero: true }) })
+        return withTip(tip, { text: `${pct(melee).replace('%', '')} / ${CAPS.hitMelee}%`, capped: melee >= CAPS.hitMelee, ...(melee === 0 && { zero: true }) })
       }),
       fromKeys('crit', 'Crit', ['critRating', 'critMeleeRating', 'critRangedRating', 'critSpellRating'], (t, ctx) => {
         // Casters see their spell figures from crit rating; the rest their melee crit chance.

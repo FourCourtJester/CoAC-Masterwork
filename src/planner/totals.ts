@@ -386,7 +386,9 @@ export function statTotals(
   }
 
   // Primary stats, then those that take a share of another, in the server's order.
-  const create = (k: keyof PrimaryStats) => (cls?.base[k] ?? 0) + (race?.stats[k] ?? 0)
+  // The race's stats with the class's adjustment for it; the server stops the sum at zero.
+  const raceStat = (k: keyof PrimaryStats) => (race?.stats[k] ?? 0) + ((race && cls?.raceStats?.[race.id]?.[k]) ?? 0)
+  const create = (k: keyof PrimaryStats) => Math.max(0, (cls?.base[k] ?? 0) + raceStat(k))
   const statValue = (k: keyof PrimaryStats, additional: number) =>
     Math.trunc(((create(k) + gearPrimary[k]) * bm(k) + fl(k) + additional) * tm(k))
   const primary = Object.fromEntries(PRIMARY.map((k) => [k, statValue(k, 0)])) as PrimaryStats
@@ -419,7 +421,7 @@ export function statTotals(
     const ownTalents = statValue(k, 0) - create(k) - gearPrimary[k]
     parts[k] = partList([
       { label: 'Base', value: cls?.base[k] ?? 0 },
-      { label: 'Race', value: race?.stats[k] ?? 0 },
+      { label: 'Race', value: create(k) - (cls?.base[k] ?? 0) },
       { label: 'Gear', value: gearPrimary[k] },
       ...ownParts(k, ownTalents),
       { label: 'From other stats', value: fromOthers[k] },

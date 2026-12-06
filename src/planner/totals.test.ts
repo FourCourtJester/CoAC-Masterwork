@@ -97,6 +97,18 @@ describe('statTotals as the server works them out', () => {
     expect(t.gives.agility).toContainEqual({ label: 'Attack Power', value: 40 })
   })
 
+  it("adds the class's adjustment for the race to the race's stats, stopping at zero", () => {
+    const orc: RaceInfo = { id: 2, name: 'Orc', stats: { strength: 3, agility: -3, stamina: 1, intellect: -3, spirit: 2 } }
+    const cls: ClassInfo = { ...primalist, raceStats: { 2: { strength: 4, intellect: -100 } } }
+    const t = statTotals(cls, orc, [])
+    expect(t.primary.strength).toBe(100 + 3 + 4)
+    expect(t.primary.intellect).toBe(0)
+    expect(t.primary.agility).toBe(80 - 3)
+    expect(t.parts.strength).toContainEqual({ label: 'Race', value: 7 })
+    // Another race has none.
+    expect(statTotals(cls, human, []).primary.strength).toBe(100)
+  })
+
   it('counts Body Builder only while Strength is below unbuffed Agility', () => {
     const bodyBuilder: TalentEffect = { target: 'attackPower', value: 100, from: 'agility', special: 'bodyBuilder' }
     expect(statTotals(primalist, human, [], [bodyBuilder]).attackPower).toBe(180)
