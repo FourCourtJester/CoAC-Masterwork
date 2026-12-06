@@ -84,6 +84,12 @@ export interface StatTotals {
   dodge?: number
   parry?: number
   block?: number
+  /**
+   * Dodge and parry as the game's character sheet shows them: the same sources added up without
+   * diminishing returns (PLAYER_DODGE_PERCENTAGE). The server rolls `dodge` and `parry`
+   * (GetRealDodge, GetRealParry); set only where they differ.
+   */
+  sheet?: { dodge?: number; parry?: number }
   /** Avoidance the class never has: it can't parry, or can't block (no Block spell or no shields). */
   cannot?: { parry?: true; block?: true }
   /** Mana regenerated every 5 seconds, while not casting and while casting; mana classes only. */
@@ -548,6 +554,7 @@ export function statTotals(
   const defensePer = cls?.ratings?.defense
   const defenseFromRating = defensePer ? Math.trunc((other.defenseRating ?? 0) / defensePer) : 0
   const dodgeCurve = cls && DODGE[cls.fallback ?? cls.id]
+  const sheet: NonNullable<StatTotals['sheet']> = {}
   let dodge: number | undefined
   if (cls && dodgeCurve && curve) {
     const perPoint = (curve.perPoint * dodgeCurve.ratio) / 1.15
@@ -567,6 +574,7 @@ export function statTotals(
     const scale = raw ? diminish(raw, dodgeCurve.cap, dodgeCurve.k) / raw : 0
     const shown = [...fixed, ...dim.map((p) => ({ ...p, value: p.value * scale }))]
     dodge = shown.reduce((n, p) => n + p.value, 0)
+    if (scale !== 1 && raw) sheet.dodge = [...fixed, ...dim].reduce((n, p) => n + p.value, 0)
     parts.dodge = partList(shown)
   }
   let parry: number | undefined
@@ -587,6 +595,7 @@ export function statTotals(
     const scale = raw && cap && k ? diminish(raw, cap, k) / raw : 1
     const shown = [...fixed, ...dim.map((p) => ({ ...p, value: p.value * scale }))]
     parry = shown.reduce((n, p) => n + p.value, 0)
+    if (scale !== 1 && raw) sheet.parry = [...fixed, ...dim].reduce((n, p) => n + p.value, 0)
     parts.parry = partList(shown)
   }
   let block: number | undefined
@@ -685,6 +694,7 @@ export function statTotals(
     ...(dodge !== undefined && { dodge }),
     ...(parry !== undefined && { parry }),
     ...(block !== undefined && { block }),
+    ...(Object.keys(sheet).length && { sheet }),
     ...(manaRegen && { manaRegen }),
     ...(cannot.parry || cannot.block ? { cannot } : {}),
     parts,

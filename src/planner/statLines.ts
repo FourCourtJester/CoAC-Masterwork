@@ -325,6 +325,13 @@ function avoidance(key: 'dodge' | 'parry' | 'block', label: string, rating: Stat
       rows: partRows(t.parts[key], true),
       ...(DIMINISHED[key] && { text: [DIMINISHED[key]] }),
     }
+    const onSheet = key === 'block' ? undefined : t.sheet?.[key]
+    if (onSheet !== undefined && p2(onSheet) !== p2(v)) {
+      tip.text = [
+        ...(tip.text ?? []),
+        `The game’s character sheet shows ${p2(onSheet)}: it adds these up before diminishing returns. ${p2(v)} is the chance the server rolls when you’re hit.`,
+      ]
+    }
     return withTip(tip, { text: pct(v) })
   })
 }

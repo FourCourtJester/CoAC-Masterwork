@@ -95,6 +95,16 @@ describe('rating details', () => {
     expect(line('spellHit').detail!(totals({}), { ratings, caster: true })!.tip!.rows).toEqual([])
   })
 
+  it("gives the game sheet's dodge, before diminishing returns, when it differs", () => {
+    const t = { ...totals({}), dodge: 13.3434, parts: { dodge: [{ label: 'Base', value: 13.3434 }] }, sheet: { dodge: 13.3244 } } as unknown as StatTotals
+    const tip = line('dodge').detail!(t, { ratings, caster: false })!.tip!
+    expect(tip.text?.[1]).toBe(
+      'The game’s character sheet shows 13.32%: it adds these up before diminishing returns. 13.34% is the chance the server rolls when you’re hit.',
+    )
+    const same = { ...t, sheet: { dodge: 13.3412 } } as unknown as StatTotals
+    expect(line('dodge').detail!(same, { ratings, caster: false })!.tip!.text).toHaveLength(1)
+  })
+
   it('counts expertise and defense in points toward their caps', () => {
     expect(line('expertise').detail!(totals({ expertiseRating: 65 }), { ratings, caster: false })).toMatchObject({
       text: '26 / 26',

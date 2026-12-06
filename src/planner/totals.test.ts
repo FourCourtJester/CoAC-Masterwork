@@ -78,6 +78,9 @@ describe('statTotals as the server works them out', () => {
     const more = statTotals(primalist, human, [item(1, { stats: { agility: 100 } })])
     const dim = 100 * perPoint
     expect(more.dodge).toBeCloseTo(5.6097 + 80 * perPoint + (dim * 116.890707) / (dim + 116.890707 * 0.972))
+    // The game's sheet shows the plain sum; nothing to show without diminished sources.
+    expect(more.sheet?.dodge).toBeCloseTo(5.6097 + 80 * perPoint + dim)
+    expect(t.sheet).toBeUndefined()
   })
 
   it('multiplies percentages and takes shares of other stats', () => {
