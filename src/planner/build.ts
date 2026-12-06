@@ -6,7 +6,7 @@ import type { ClassInfo, Enchant, Item, Proficiency, Wield } from '../data/schem
 import { parseWeights, serializeWeights, type Weights } from './statLines.ts'
 import { parseTalents, serializeTalents, type TalentChoices } from './talents.ts'
 import { parseRolls, type RollIds, serializeRolls } from './rolls.ts'
-import { parseEnchants } from './enchants.ts'
+import { enchantFits, parseEnchants } from './enchants.ts'
 import { parseConsumables, serializeConsumables, type ConsumableChoices } from './consumables.ts'
 
 export interface GearSlot {
@@ -105,8 +105,11 @@ export interface LinkIds {
   classOf(token: string): number | undefined
   /** A race by its token, the race's file name ("NightElf", "Scourge"). */
   raceOf(token: string): number | undefined
-  /** The enchanting spell (`Enchant.id`) for a SpellItemEnchantment ID. */
-  enchantOf(enchantment: number): number | undefined
+  /**
+   * The enchanting spell (`Enchant.id`) for a SpellItemEnchantment ID on `item`: one enchantment can
+   * be several slots' spells (+7 Strength is Greater Strength on bracers and on gloves).
+   */
+  enchantOf(enchantment: number, item?: number): number | undefined
 }
 
 /**
@@ -128,18 +131,32 @@ export const RACE_TOKENS: Record<string, number> = {
   DRAENEI: 11,
 }
 
-export function linkIds(file: { characters?: { classes: Pick<ClassInfo, 'id' | 'token'>[] }; enchants?: Pick<Enchant, 'id' | 'enchantment'>[] }): LinkIds {
+type LinkEnchant = Pick<Enchant, 'id' | 'enchantment' | 'itemClass' | 'subclassMask' | 'inventoryTypeMask'>
+
+export function linkIds(
+  file: { characters?: { classes: Pick<ClassInfo, 'id' | 'token'>[] }; enchants?: LinkEnchant[] },
+  itemsById?: Map<number, Pick<Item, 'class' | 'subclass' | 'inventoryType'>>,
+): LinkIds {
   const classes = new Map<string, number>()
   for (const c of file.characters?.classes ?? []) if (c.token) classes.set(c.token.toUpperCase(), c.id)
-  // Several spells can put on one enchantment (a recipe and a scroll): the lowest spell ID wins.
-  const enchants = new Map<number, number>()
+  // Several spells can put on one enchantment (a recipe and a scroll, or one per slot): the lowest
+  // spell ID that fits the item wins, else the lowest.
+  const enchants = new Map<number, LinkEnchant[]>()
   for (const e of [...(file.enchants ?? [])].sort((a, b) => a.id - b.id)) {
-    if (e.enchantment !== undefined && !enchants.has(e.enchantment)) enchants.set(e.enchantment, e.id)
+    if (e.enchantment === undefined) continue
+    const list = enchants.get(e.enchantment)
+    if (list) list.push(e)
+    else enchants.set(e.enchantment, [e])
   }
   return {
     classOf: (token) => classes.get(token.toUpperCase()),
     raceOf: (token) => RACE_TOKENS[token.toUpperCase()],
-    enchantOf: (enchantment) => enchants.get(enchantment),
+    enchantOf: (enchantment, item) => {
+      const list = enchants.get(enchantment)
+      if (!list) return undefined
+      const target = item !== undefined ? itemsById?.get(item) : undefined
+      return ((target && list.find((e) => enchantFits(e, target))) || list[0])?.id
+    },
   }
 }
 
@@ -183,7 +200,7 @@ export function parseBuild(params: URLSearchParams, rollIds?: RollIds, linkIds?:
         if (suffix) rolls = { ...rolls, [slot.key]: suffix }
       }
       const given = id(m[4])
-      const enchant = given !== undefined && m[3] === '*' ? linkIds?.enchantOf(given) : given
+      const enchant = given !== undefined && m[3] === '*' ? linkIds?.enchantOf(given, item) : given
       if (enchant !== undefined) enchants = { ...enchants, [slot.key]: enchant }
     })
   } else {

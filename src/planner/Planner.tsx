@@ -91,7 +91,7 @@ export function Planner() {
 
   // A shared build in the link: offer to save it as a character.
   const ids = useMemo(() => rollIds(itemsById, file), [itemsById, file])
-  const fromGame = useMemo(() => linkIds(file), [file])
+  const fromGame = useMemo(() => linkIds(file, itemsById), [file, itemsById])
   const shared = useMemo(() => {
     const b = parseBuild(params, ids, fromGame)
     return isEmptyBuild(b) ? undefined : b

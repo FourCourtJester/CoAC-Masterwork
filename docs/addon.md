@@ -126,8 +126,12 @@ Beside it, `addon/CHANGELOG.md` (the release notes, a `## <version>` section per
   `GetActiveChrSpec()` returns, what any getter named like `Known`, `Entries`, `Learned` or
   `Talents` returns, the talents the ID loop finds, three raw item links (`|` shown as `||`) and
   the link it would export. That's the first thing to run in game (step 1).
-- **Unconfirmed until the probe:** `GetActiveChrSpec()`'s shape (the draft takes a number, or a
-  table with an `ID` field) and whether its value is the ChrSpecs ID the planner uses.
+- **Confirmed by the probe (2026-12-06, a level 60 Human Primalist):** `GetActiveChrSpec()`
+  returns a number, the ChrSpecs ID the planner uses (58, Grovekeeper). `UnitClass` gives CoAC's
+  token (`WILDWALKER` for the Primalist). The ID loop's 49 entries are `GetKnownTalentEntries()`
+  (37) and `GetKnownSpellEntries()` (12) together, and all 49 are in the planner's data. Every item
+  and enchantment in the link was found; one enchantment can be several slots' spells (+7 Strength
+  is Greater Strength on bracers and gloves), so the planner picks the one that fits the item.
 
 ### Releases
 
@@ -200,7 +204,7 @@ GitHub Pages site, `https://fourcourtjester.github.io/CoAC-Hourglass/`. Its depl
 
 ## Order of work
 
-1. **In-game probe:** `/masterwork probe` (drafted). Copy the folder into `Interface/AddOns` by
+1. **In-game probe:** done (2026-12-06; above). `/masterwork probe`. Copy the folder into `Interface/AddOns` by
    hand; no release needed. Run it on a character to learn
    `C_CharacterAdvancement`'s functions, `UnitClass` and `UnitRace` tokens for custom classes and
    races, and a sample item link.

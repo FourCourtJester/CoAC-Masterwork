@@ -71,7 +71,12 @@ describe('builds in the URL', () => {
     const fromGame = linkIds({
       characters: { classes: [{ id: 12, token: 'BARBARIAN' }] },
       // Two spells put on enchantment 1900: the lower ID is the one picked.
-      enchants: [{ id: 20034, enchantment: 1900 }, { id: 13000, enchantment: 1900 }, { id: 22844, enchantment: 2564 }, { id: 2606 }],
+      enchants: [
+        { id: 20034, enchantment: 1900, itemClass: 2 },
+        { id: 13000, enchantment: 1900, itemClass: 2 },
+        { id: 22844, enchantment: 2564, itemClass: 4 },
+        { id: 2606, itemClass: 4 },
+      ],
     })
     const read = (text: string) => parseBuild(new URLSearchParams(text), rollIds, fromGame)
     expect(read('n=Zo%C3%AB&c=BARBARIAN&r=NightElf&s=2&g=100*2564..300-1100*1900&src=addon')).toEqual({
@@ -87,6 +92,24 @@ describe('builds in the URL', () => {
     expect(read('c=barbarian&r=Scourge')).toMatchObject({ classId: 12, raceId: 5 })
     expect(read('c=PALADIN&r=Murloc&g=100*9999')).toEqual({ gear: { head: 100 } })
     expect(linked('c=BARBARIAN&r=Orc&g=100*2564')).toEqual({ gear: { head: 100 } })
+    // One enchantment, a spell per slot: the one that fits the item, else the lowest.
+    const items = new Map([
+      [9, { class: 4, subclass: 4, inventoryType: 9 }],
+      [10, { class: 4, subclass: 4, inventoryType: 10 }],
+    ])
+    const perSlot = linkIds(
+      {
+        enchants: [
+          { id: 13939, enchantment: 927, itemClass: 4, inventoryTypeMask: 1 << 9 },
+          { id: 20013, enchantment: 927, itemClass: 4, inventoryTypeMask: 1 << 10 },
+        ],
+      },
+      items,
+    )
+    expect(perSlot.enchantOf(927, 10)).toBe(20013)
+    expect(perSlot.enchantOf(927, 9)).toBe(13939)
+    expect(perSlot.enchantOf(927)).toBe(13939)
+    expect(perSlot.enchantOf(927, 404)).toBe(13939)
     // Numbers still work alongside the lookups.
     expect(read('c=12&r=2&g=100+22844')).toEqual({ classId: 12, raceId: 2, gear: { head: 100 }, enchants: { head: 22844 } })
   })
