@@ -39,8 +39,14 @@ function Layout() {
         </nav>
         <div className="app-header-end">
           {info && (
-            <span className="app-data" data-tip={`Data version ${info.dataVersion}`}>
-              Phase {info.phase} · server {info.source.serverCommit?.slice(0, 7) ?? info.source.sourceRevision.slice(0, 7)}
+            <span
+              className="app-data"
+              data-tip={`${info.release ? `Server ${info.source.serverTag} (${info.source.serverCommit?.slice(0, 7)}) · ` : ''}Data version ${info.dataVersion}`}
+            >
+              Phase {info.phase} ·{' '}
+              {info.release
+                ? `data ${info.release}`
+                : `server ${info.source.serverCommit?.slice(0, 7) ?? info.source.sourceRevision.slice(0, 7)}`}
             </span>
           )}
           <button type="button" className="app-help" aria-label="How to use the planner" data-tip="How to use the planner" onClick={() => setHelp(true)}>

@@ -16,6 +16,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     changes: [
       'Your class’s stances and long buffs are in Conditionals, under your class’s name: the Primalist’s boons and instincts, the Guardian’s formations, protections and the like. Switch on what you keep up and Stats counts it, with your talents’ boosts to it; stances and buffs that can’t be up together switch each other off. Item scores leave them out, and share links carry which are on.',
       'Share links end with the version of the item data they were made with (v=), so tools that read them, like a simulator, can tell when their copy is different.',
+      'The header names the data’s release, such as “data 2026-11-28+2”: the server’s live update it was built from, and which of our builds of it this is. Pointing at it gives the server version and data version.',
       'Hourglass, the raid simulator for Conquest of AzerothCore, is in the top bar: it opens in a new tab, and a share link from the planner is what it reads.',
       'Sim this build: the hourglass button beside the share link opens Hourglass on your spec’s sim with this character, and copies the share link too. It’s dimmed for specs Hourglass doesn’t sim yet; today that’s all but the Grovekeeper.',
       'A shared link for a character you already have (the same name and class) that carries stat weights, like one coming back from a simulator, offers “Update <name>’s weights” beside “Save as new”, so the character you have takes the new weights instead of gaining a copy.',
