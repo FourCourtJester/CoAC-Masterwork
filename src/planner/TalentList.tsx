@@ -1,12 +1,24 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import type { ClassInfo, RaceTrait, TalentEffect, TalentInfo } from '../data/schema.ts'
+import type { ClassBuff, ClassInfo, RaceTrait, TalentEffect, TalentInfo } from '../data/schema.ts'
 import { GameText } from '../items/GameText.tsx'
 import { placeBeside } from '../items/HoverTooltip.tsx'
 import { ItemIcon } from '../items/ItemIcon.tsx'
 import { gridLayout, isBought, isSignature, specTrack, TalentTree, treeLinks, type TalentBlock, type TalentProblem, type TreeCell } from './talentTree.ts'
 import { useTreeBackgrounds } from './treeBackgrounds.ts'
-import { buffKey, debuffKey, hasDebuff, isConditionalEffect, type TalentChoices, type TrackTier } from './talents.ts'
+import {
+  activeClassBuffs,
+  buffBoostsHad,
+  buffKey,
+  classBuffKey,
+  debuffKey,
+  hasDebuff,
+  isConditionalEffect,
+  setClassBuff,
+  talentRanks,
+  type TalentChoices,
+  type TrackTier,
+} from './talents.ts'
 
 const NOT_COUNTED: Record<NonNullable<TalentEffect['notCounted']>, string> = {
   form: 'only in a form: switch it on under Conditionals',
@@ -189,9 +201,10 @@ export function TalentList({ cls, specId, track, className, specName, available,
 }
 
 /**
- * What the character has that isn't always on, apart from the trees: the conditionals its talents
- * give (switched on to count), the debuffs its talents put on the target (counted while kept up),
- * and its race's passives. The Stats view counts what's on; item scores leave it out.
+ * What the character has that isn't always on, apart from the trees: its class's stances and long
+ * buffs and the conditionals its talents give (switched on to count), the debuffs its talents put
+ * on the target (counted while kept up), and its race's passives. The Stats view counts what's on;
+ * item scores leave it out.
  */
 export function ConditionalList({ cls, specId, track, trackBuffs, conditional, racials, raceName, choices, onChoices }: Props) {
   const tree = new TalentTree(cls, specId, choices)
@@ -220,7 +233,8 @@ export function ConditionalList({ cls, specId, track, trackBuffs, conditional, r
     ...[...tree.classTree, ...tree.specTree].filter((t) => tree.rank(t) > 0 && hasDebuff(t)),
     ...picked.filter(hasDebuff),
   ]
-  if (!conditional.length && !debuffs.length && !racials.length) {
+  const classBuffs = cls?.buffs ?? []
+  if (!classBuffs.length && !conditional.length && !debuffs.length && !racials.length) {
     return (
       <p className="talent-empty">
         Nothing conditional yet: buffs the character casts, procs, forms and debuffs on the target show here once their talents are
@@ -230,6 +244,14 @@ export function ConditionalList({ cls, specId, track, trackBuffs, conditional, r
   }
   return (
     <div className="talent-trees">
+      {classBuffs.length > 0 && (
+        <ClassBuffs
+          cls={cls!}
+          specId={specId}
+          choices={choices}
+          onBuff={(buff, up) => onChoices(setClassBuff(cls, choices, buff, up))}
+        />
+      )}
       {!conditional.length && !debuffs.length && (
         <p className="talent-empty">Buffs, procs, forms and debuffs from your talents show here once they&apos;re learned in Talents.</p>
       )}
@@ -1170,6 +1192,77 @@ function Racials({ title, racials }: { title: string; racials: RaceTrait[] }) {
                     {reasons.join(', ')}
                   </p>
                 )}
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+}
+
+/**
+ * The class's stances and the buffs it keeps up on itself (Battle Shout, a Paladin's aura), at
+ * their rank at the level cap: off until switched on, then counted in the Stats view under
+ * Conditional with the boosts of the talents learned. Of those that can't be up together (one
+ * stance, one aura), switching one on switches the others off.
+ */
+function ClassBuffs({
+  cls,
+  specId,
+  choices,
+  onBuff,
+}: {
+  cls: ClassInfo
+  specId: number | undefined
+  choices: TalentChoices
+  onBuff: (buff: ClassBuff, up: boolean) => void
+}) {
+  const buffs = cls.buffs ?? []
+  const ranks = talentRanks(cls, specId, choices)
+  const talentName = new Map((cls.talents ?? []).map((t) => [t.id, t.name]))
+  const counted = new Set(activeClassBuffs(cls, choices).map((b) => b.id))
+  const exclusive = (b: ClassBuff) => buffs.filter((o) => o !== b && o.groups?.some((g) => b.groups?.includes(g)))
+  return (
+    <section className="talent-tree talent-wide">
+      <h3>
+        {cls.name} <span className="talent-track-hint">stances and buffs you keep up; counted in Stats, not in item scores</span>
+      </h3>
+      <ul>
+        {buffs.map((b) => {
+          const up = !!choices[classBuffKey(b.id)]
+          const others = exclusive(b)
+          const reasons = [...new Set(b.effects.flatMap((e) => (e.notCounted && !isConditionalEffect(e) ? [NOT_COUNTED[e.notCounted]] : [])))]
+          const boosts = buffBoostsHad(b, ranks)
+          const id = `class-buff-${b.id}`
+          return (
+            <li key={b.id} className={`talent${up && counted.has(b.id) ? ' on' : ''}`}>
+              <input id={id} type="checkbox" checked={up} onChange={(e) => onBuff(b, e.target.checked)} />
+              <label htmlFor={id} className="talent-icon">
+                <ItemIcon icon={b.icon} size="small" />
+              </label>
+              <div className="talent-body">
+                <div className="talent-head">
+                  <label htmlFor={id} className="talent-name">
+                    {b.name}
+                  </label>
+                  {b.stance && <span className="talent-tag">Stance</span>}
+                </div>
+                {b.text && (
+                  <div className="talent-text">
+                    <GameText text={b.text} />
+                  </div>
+                )}
+                {boosts.length > 0 && (
+                  <p className="talent-note">
+                    With{' '}
+                    {boosts
+                      .map((x) => `${talentName.get(x.talent) ?? 'a talent'} (+${x.value}${x.percent ? '%' : ''})`)
+                      .join(', ')}
+                  </p>
+                )}
+                {others.length > 0 && <p className="talent-note">One at a time with {others.map((o) => o.name).join(', ')}</p>}
+                {reasons.length > 0 && <p className="talent-note">Not counted: {reasons.join(', ')}</p>}
               </div>
             </li>
           )

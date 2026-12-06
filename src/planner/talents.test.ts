@@ -1,7 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import type { ClassInfo } from '../data/schema.ts'
 import { statTotals } from './build.ts'
-import { cleanTalents, conditionalBuffs, parseTalents, serializeTalents, talentEffects, talentWield, trackTalents } from './talents.ts'
+import {
+  boostedBuffEffects,
+  classBuffEffects,
+  cleanTalents,
+  conditionalBuffs,
+  parseTalents,
+  serializeTalents,
+  setClassBuff,
+  talentEffects,
+  talentWield,
+  trackTalents,
+} from './talents.ts'
 
 const cls = {
   id: 12,
@@ -165,6 +176,59 @@ describe('a conditional buff', () => {
     expect(serializeTalents({ 40: 1, '40b': 1 })).toBe('40-1_40b-1')
     expect(parseTalents('40-1_40b-1')).toEqual({ 40: 1, '40b': 1 })
     expect(cleanTalents({ 40: 1, '40b': 1, '40x': 1 })).toEqual({ 40: 1, '40b': 1 })
+  })
+})
+
+describe("the class's stances and buffs", () => {
+  const buffs = [
+    { id: 100, spell: 101, name: 'Battle Stance', stance: true, groups: [-1], effects: [{ target: 'critMelee', value: 3 }] },
+    { id: 200, spell: 200, name: 'Defensive Stance', stance: true, groups: [-1], effects: [{ target: 'armor', value: 10, percent: true }] },
+    {
+      id: 300,
+      spell: 300,
+      name: 'Battle Shout',
+      effects: [
+        { target: 'strength', value: 25 },
+        { target: 'agility', value: 15 },
+        { target: 'block', value: 50, notCounted: 'unmodelled' },
+      ],
+      // Savagery: 10% more of everything a rank; and 5 more of the second effect.
+      boosts: [
+        { talent: 1, ranks: [10, 20, 30], percent: true },
+        { talent: 1, ranks: [5, 5, 5], effects: [1] },
+      ],
+    },
+  ]
+  const warrior = { ...cls, buffs } as unknown as ClassInfo
+
+  it('counts only those switched on, under Conditional, and one of each group', () => {
+    expect(classBuffEffects(warrior, 7, {})).toEqual([])
+    expect(classBuffEffects(warrior, 7, { '100s': 1, '200s': 1 })).toEqual([{ target: 'critMelee', value: 3, source: 'Conditional' }])
+    const totals = statTotals(warrior, undefined, [], classBuffEffects(warrior, 7, { '300s': 1 }))
+    expect(totals.primary.strength).toBe(75)
+  })
+
+  it('switches the others of its group off', () => {
+    expect(setClassBuff(warrior, { '100s': 1, '300s': 1 }, buffs[1] as never, true)).toEqual({ '200s': 1, '300s': 1 })
+    expect(setClassBuff(warrior, { '100s': 1 }, buffs[0] as never, false)).toEqual({})
+  })
+
+  it("adds its talents' boosts at their ranks, all effects' first, rounded down", () => {
+    const shout = buffs[2] as never
+    expect(boostedBuffEffects(shout, new Map())).toBe(buffs[2]!.effects)
+    // Rank 2: 20% more of each, then 5 more of the second, in a step of its own.
+    expect(boostedBuffEffects(shout, new Map([[1, 2]])).map((e) => e.value)).toEqual([30, 23, 60])
+    // What isn't counted stays so.
+    expect(classBuffEffects(warrior, 7, { 1: 3, '300s': 1 })).toEqual([
+      { target: 'strength', value: 32, source: 'Conditional' },
+      { target: 'agility', value: 24, source: 'Conditional' },
+      { target: 'block', value: 65, notCounted: 'unmodelled' },
+    ])
+  })
+
+  it('goes through a share link and storage', () => {
+    expect(parseTalents(serializeTalents({ 1: 2, '100s': 1 }))).toEqual({ 1: 2, '100s': 1 })
+    expect(cleanTalents({ '100s': 2, '200s': 1 })).toEqual({ '200s': 1 })
   })
 })
 

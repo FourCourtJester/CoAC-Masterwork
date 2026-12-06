@@ -265,17 +265,22 @@ Preset stat weights per spec are out of scope: weights are the player's own.
   dimmed rows. Totals worked out from parts (attributes, attack power, health, armor, avoidance,
   mana regen) list their parts as they're worked out. Conditional buffs switched on get a row
   above Talents. Waiting on the user's review pass.
-- Class buffs and stances as conditionals (asked 2026-12-06). Conditionals list only what talents
-  lead to (`conditionalBuffs` in `src/planner/talents.ts`), so a class's own abilities are missing:
-  the Primalist's stances (boons) and its 30-minute self-buffs, for one. The planner's numbers then
-  fall short of a character playing with them up. Add the class's spells learned by the level cap
-  (the server's class tables, already in the spell export as `classSpells`) whose auras change
-  stats: stances and forms as a pick-one group (only one is up at a time, as in the game), long
-  buffs as toggles. Check which of those the talent conditionals already cover, so none counts
-  twice, and whether a buff reaches the party (a raid buff from another class is a separate
-  question). Once these are in, the add-on can send the buffs up when it exports and the import
-  dialog can switch them on (`docs/addon.md`, Masterwork side, step 6: the import may need more
-  steps as the export grows).
+- ~~Class buffs and stances as conditionals~~ (done 2026-12-06). Each class's `buffs` in
+  items.json (`scripts/extract/classBuffs.ts`): the class spells learned by the level cap
+  (`classSpells`, at their `progression` rank there), not passive, lasting until cancelled
+  (stances) or ten minutes or more, putting an aura on the caster or its party or raid, with the
+  stats it gives. `groups` are the server's spell groups whose stack rule lets one be up at a time
+  (nested groups followed), plus groups its scripts keep, numbered below zero (Felsworn pacts,
+  Pyromancer skins, Guardian formations). `boosts` are the talents whose passive ADD_FLAT or
+  ADD_PCT modifiers (all effects, or one) reach the buff's family mask, per rank; the planner
+  applies them as the server does (all-effects first, then per effect, each truncated). A Greater
+  copy giving the same as its buff is left out. Tower Formation is corrected by hand (block from a
+  helper aura; its shield armor isn't counted). In the planner they lead Conditionals, under the
+  class's name: switching one on switches off the others sharing a group. Choice key `<spell>s`
+  (first rank's ID, in links as `800317s-1`), saved with the talents and kept through tree
+  resets. Talent conditionals are a separate list of talent spells, so nothing counts twice.
+  Next: the add-on sending the buffs up, and the import switching them on (`docs/addon.md`,
+  Masterwork side, step 6).
 
 ## Parked
 

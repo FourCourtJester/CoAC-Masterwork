@@ -40,7 +40,7 @@ import { deletePickerFilters } from './pickerFilters.ts'
 import { PanelVideo } from './PanelVideo.tsx'
 import { type StatView, StatSummary } from './StatSummary.tsx'
 import { SideBoxes } from './SideBoxes.tsx'
-import { conditionalBuffs, talentEffects, talentWield, trackTalents } from './talents.ts'
+import { classBuffEffects, conditionalBuffs, talentEffects, talentWield, trackTalents } from './talents.ts'
 import { activeConsumables, chooseConsumable, type ConsumableChoices, consumableStatEffects } from './consumables.ts'
 import { itemRolls, rollIds, withRoll } from './rolls.ts'
 import { appliedEnchants, enchantFits, enchantItem, enchantShort } from './enchants.ts'
@@ -142,9 +142,13 @@ export function Planner() {
   )
   // What the talents let the character wield: two-handers in both hands, or with a shield.
   const wield = talentWield(cls, active?.specId, active?.talents)
-  // Consumables count like talents: buffs on top of the gear.
+  // The class's stances and buffs, and consumables, count like talents: buffs on top of the gear.
   const consumed = activeConsumables(active?.consumables, consumablesById, active?.classId, equipped)
-  const buffs = [...talentEffects(cls, active?.specId, active?.talents), ...consumableStatEffects(consumed)]
+  const buffs = [
+    ...talentEffects(cls, active?.specId, active?.talents),
+    ...classBuffEffects(cls, active?.specId, active?.talents),
+    ...consumableStatEffects(consumed),
+  ]
   const totals = statTotals(cls, race, gearItems, buffs, level, {
     mainHand: equipped.get('mainHand'),
     ranged: equipped.get('ranged'),

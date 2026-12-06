@@ -92,7 +92,7 @@ Granted entries (the spec's identity passive and level grants) are in the known 
 planner already adds and checks those, so sending them is harmless; `cleanTalents` keeps ranks 1–5.
 
 The add-on ignores conditionals and consumables: no talent buffs or debuffs (`<id>b`, `<id>d`),
-no `k=`, and no weights (`w=`) either. The planner's defaults apply: conditionals off, no
+no class stances or buffs (`<spell>s`, the first rank's spell ID), no `k=`, and no weights (`w=`) either. The planner's defaults apply: conditionals off, no
 consumables, the spec's default weights.
 
 ### Level
@@ -190,7 +190,8 @@ ships (the import), not on each add-on release.
    Character Creator (`CharacterCreator.tsx`). As the add-on sends more, the import may need
    steps of its own, for example:
    - Active buffs, stance and form (`/masterwork stats` already lists them): which of them to
-     switch on as conditionals, once class buffs and stances are conditionals (PLAN.md).
+     switch on as conditionals. Class stances and buffs are conditionals now, on `t=` as
+     `<spell>s-1` (the first rank's spell ID, `ClassBuff.id`), so the export can send those up.
    - Consumables up when exported: keep them, or start without.
    - Anything the planner can't place (an unknown item or enchant, an unlearned talent): say what
      was dropped instead of losing it quietly.
