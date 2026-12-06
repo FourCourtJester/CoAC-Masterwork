@@ -265,6 +265,15 @@ Preset stat weights per spec are out of scope: weights are the player's own.
   dimmed rows. Totals worked out from parts (attributes, attack power, health, armor, avoidance,
   mana regen) list their parts as they're worked out. Conditional buffs switched on get a row
   above Talents. Waiting on the user's review pass.
+- Class buffs and stances as conditionals (asked 2026-12-06). Conditionals list only what talents
+  lead to (`conditionalBuffs` in `src/planner/talents.ts`), so a class's own abilities are missing:
+  the Primalist's stances (boons) and its 30-minute self-buffs, for one. The planner's numbers then
+  fall short of a character playing with them up. Add the class's spells learned by the level cap
+  (the server's class tables, already in the spell export as `classSpells`) whose auras change
+  stats: stances and forms as a pick-one group (only one is up at a time, as in the game), long
+  buffs as toggles. Check which of those the talent conditionals already cover, so none counts
+  twice, and whether a buff reaches the party (a raid buff from another class is a separate
+  question).
 
 ## Parked
 
