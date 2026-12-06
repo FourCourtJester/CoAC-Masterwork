@@ -230,6 +230,14 @@ Preset stat weights per spec are out of scope: weights are the player's own.
   - the share-link spec;
   - fixtures both apps' stat math is checked against.
 
+  Order (agreed 2026-12-06):
+  1. Meet Hourglass's data requirements on the dev branch.
+  2. Open a PR from the dev branch to `main`, reviewed with care, since merging publishes the site
+     to players.
+  3. Keep the Mythic work (`claude/mythic-phase-2`) as its own PR, merged when the server moves
+     to the next phase.
+  4. Then consider splitting the data out.
+
   The apps keep their own UI, scoring, stat math and sim. Still to settle before the split:
   - How the apps take it: a submodule, or pinned tags (a Go module and an npm git dependency for
     the code, release files per data version for the data). Tags were suggested: no
