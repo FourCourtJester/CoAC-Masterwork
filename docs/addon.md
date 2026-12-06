@@ -126,6 +126,12 @@ Beside it, `addon/CHANGELOG.md` (the release notes, a `## <version>` section per
   `GetActiveChrSpec()` returns, what any getter named like `Known`, `Entries`, `Learned` or
   `Talents` returns, the talents the ID loop finds, three raw item links (`|` shown as `||`) and
   the link it would export. That's the first thing to run in game (step 1).
+- **Sheet check.** `/masterwork stats` shows, in the same window: `UnitStat` for each primary
+  stat (base, total, plus, minus), health and mana, `UnitArmor`, attack power, spell power, crit,
+  dodge, parry and block, defense, expertise, mana regeneration, every non-zero combat rating with
+  its percentage, the form, every buff and debuff with its spell ID, and the link. Opening the link
+  beside it says where the planner's totals and the game's part: a base stat (the class's data), an
+  aura the planner doesn't count (a buff, a form, a passive), or a conversion.
 - **Confirmed by the probe (2026-12-06, a level 60 Human Primalist):** `GetActiveChrSpec()`
   returns a number, the ChrSpecs ID the planner uses (58, Grovekeeper). `UnitClass` gives CoAC's
   token (`WILDWALKER` for the Primalist). The ID loop's 49 entries are `GetKnownTalentEntries()`

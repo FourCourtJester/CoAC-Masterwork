@@ -3,6 +3,8 @@
 --   /masterwork          the link: race, current spec and its learned talents, gear with rolls
 --                        and enchants. No conditionals, consumables or weights.
 --   /masterwork probe    what the client's API returns, for working on this add-on.
+--   /masterwork stats    the game's character sheet, buffs and form, beside the link: for
+--                        checking the planner's numbers.
 --
 -- The link format is the planner's share link; docs/addon.md in the Masterwork repository has
 -- the details. The add-on carries no game data: the planner translates class and race tokens and
@@ -266,6 +268,86 @@ local function probeLines()
 end
 
 -- ---------------------------------------------------------------------------------------------
+-- The character sheet, for checking the planner's numbers
+
+-- A global API function's results, described; "missing" if the client doesn't have it.
+local function api(name, ...)
+  local fn = _G[name]
+  if type(fn) ~= "function" then return "missing" end
+  return describeResults(pcall(fn, ...))
+end
+
+-- Combat rating indices (CR_* in the 3.3.5 UI), by the names the planner uses.
+local RATINGS = {
+  { "defense", 2 }, { "dodge", 3 }, { "parry", 4 }, { "block", 5 }, { "hitMelee", 6 },
+  { "hitRanged", 7 }, { "hitSpell", 8 }, { "critMelee", 9 }, { "critRanged", 10 },
+  { "critSpell", 11 }, { "hasteMelee", 18 }, { "hasteRanged", 19 }, { "hasteSpell", 20 },
+  { "expertise", 24 }, { "armorPenetration", 25 },
+}
+
+local STAT_NAMES = { "Strength", "Agility", "Stamina", "Intellect", "Spirit" }
+
+local function statsLines()
+  local lines = {}
+  local function add(text) lines[#lines + 1] = text end
+
+  add("Level: " .. tostring(UnitLevel("player")))
+  -- UnitStat: base (class and race), total, from gear and buffs, and lost to debuffs.
+  for i, name in ipairs(STAT_NAMES) do
+    add(name .. " (base, total, plus, minus): " .. api("UnitStat", "player", i))
+  end
+  add("Health: " .. api("UnitHealthMax", "player") .. ", mana: " .. api("UnitManaMax", "player"))
+  add("Armor (base, effective, armor, plus, minus): " .. api("UnitArmor", "player"))
+  add("Attack power (base, plus, minus): " .. api("UnitAttackPower", "player"))
+  add("Ranged attack power (base, plus, minus): " .. api("UnitRangedAttackPower", "player"))
+  add("Spell power (nature, healing): " .. api("GetSpellBonusDamage", 4) .. ", " .. api("GetSpellBonusHealing"))
+  add("Crit (melee, ranged, spell nature): " .. api("GetCritChance") .. ", " .. api("GetRangedCritChance")
+    .. ", " .. api("GetSpellCritChance", 4))
+  add("Dodge, parry, block: " .. api("GetDodgeChance") .. ", " .. api("GetParryChance") .. ", "
+    .. api("GetBlockChance"))
+  add("Defense (base, modifier): " .. api("UnitDefense", "player"))
+  add("Expertise: " .. api("GetExpertise") .. "; hit from effects (melee, spell): " .. api("GetHitModifier")
+    .. ", " .. api("GetSpellHitModifier"))
+  add("Mana regen (not casting, casting), per second: " .. api("GetManaRegen"))
+
+  local ratings = {}
+  for _, rating in ipairs(RATINGS) do
+    local okRating, points = pcall(GetCombatRating, rating[2])
+    local okBonus, percent = pcall(GetCombatRatingBonus, rating[2])
+    if okRating and points and points ~= 0 then
+      ratings[#ratings + 1] = string.format("%s %s (%.2f)", rating[1], tostring(points),
+        okBonus and tonumber(percent) or 0)
+    end
+  end
+  add("Ratings (points, percent): " .. (#ratings > 0 and table.concat(ratings, ", ") or "none"))
+
+  -- The form, and every aura on the character with its spell ID: the planner counts none of them
+  -- unless they're its talents' conditionals or its consumables.
+  local form = GetShapeshiftForm and GetShapeshiftForm() or 0
+  local formName = "none"
+  if form and form > 0 and GetShapeshiftFormInfo then
+    local _, name = GetShapeshiftFormInfo(form)
+    formName = tostring(name) .. " (" .. form .. ")"
+  end
+  add("Form: " .. formName)
+  for i = 1, 40 do
+    local name, _, _, count, _, duration, _, caster, _, _, spellId = UnitBuff("player", i)
+    if not name then break end
+    add(string.format("Buff: %s (%s)%s, %s, from %s", name, tostring(spellId),
+      (count and count > 1) and (" x" .. count) or "",
+      (duration and duration > 0) and (duration .. "s") or "no duration", tostring(caster)))
+  end
+  for i = 1, 40 do
+    local name, _, _, count, _, _, _, _, _, _, spellId = UnitDebuff("player", i)
+    if not name then break end
+    add(string.format("Debuff: %s (%s)%s", name, tostring(spellId), (count and count > 1) and (" x" .. count) or ""))
+  end
+
+  add("Link: " .. (buildLink()))
+  return lines
+end
+
+-- ---------------------------------------------------------------------------------------------
 -- The window
 
 local window
@@ -356,10 +438,12 @@ SlashCmdList["MASTERWORK"] = function(message)
   local command = (message or ""):lower():match("^%s*(%S*)")
   if command == "probe" then
     show("Press Ctrl+C to copy, and send it to the planner's developers.", table.concat(probeLines(), "\n"))
+  elseif command == "stats" then
+    show("Press Ctrl+C to copy, and send it to the planner's developers.", table.concat(statsLines(), "\n"))
   elseif command == "" then
     local link, warnings = buildLink()
     show("Press Ctrl+C to copy, then open the link in your browser.", link, warnings)
   else
-    chat("/masterwork copies your character as a planner link. /masterwork probe lists what the client's API returns.")
+    chat("/masterwork copies your character as a planner link. /masterwork probe lists what the client's API returns. /masterwork stats copies your character sheet.")
   end
 end
