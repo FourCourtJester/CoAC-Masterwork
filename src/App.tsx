@@ -19,7 +19,10 @@ function Layout() {
     <div className="app">
       <header className="app-header">
         <Link to="/" className="app-title">
-          Masterwork<span className="app-title-rest"> Gear Planner</span>
+          <img className="app-logo" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" />
+          <span>
+            Masterwork<span className="app-title-rest"> Gear Planner</span>
+          </span>
         </Link>
         <nav className="app-nav" aria-label="Pages">
           <NavLink to="/" end>
