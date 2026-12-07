@@ -194,6 +194,32 @@ In order:
 
 Preset stat weights per spec are out of scope: weights are the player's own.
 
+- Before the merge to main (asked 2026-12-07, after QA passed): done.
+  - Hourglass isn't ready yet (close, though): the top bar marks it Soon and "Sim this build" is
+    dimmed. Set `HOURGLASS_LIVE` in `src/data/links.ts` to true to turn both back on.
+  - Each character has an optional description, set in the creator and shown after the name in the
+    header and the character menu. It stays in the browser; share links don't carry it.
+  - No name length limit: long names and descriptions are cut off with an ellipsis.
+- Character wizard redo: the pull request after the Hourglass one (dev to main, December 2026)
+  reworks the character creator (`src/planner/CharacterCreator.tsx`). Asked for (2026-12-07):
+  - Imports from the add-on become a multi-step wizard in the modal:
+    1. Confirm name, description (empty by default), race, class and spec.
+    2. Conditionals: anything the add-on exported is switched on; the user reviews and turns
+       others on or off.
+    3. Consumables: the same, for what the add-on exported.
+  - Confirming saves the character and opens it in the planner.
+  - The add-on needs to export buffs and consumables for steps 2 and 3, as below.
+  Already asked for:
+  - Import buffs from the game (2026-12-07). `/mw copy` sends the buffs up on the character, and
+    the import turns them on under Conditionals. The add-on reads `UnitBuff("player", i)` (as
+    `/mw stats` does) and sends the spell IDs; it carries no game data, so the planner maps any
+    rank's spell ID to its class buff (`<first rank's spell>s-1` on `t=`), and talent-granted
+    buffs (`<id>b`) where their auras match cleanly. The wizard's import step lists what came in,
+    ticked, to untick before saving. Needs an add-on release (after `addon-v0.1.0`); see
+    `docs/addon.md`, "The import dialog will grow with the export".
+- Filters are complete for now (2026-12-07): the user has all the item and picker filters they
+  want. Revisit only on request.
+
 - Stray drops still leaking through (picking up 2026-12-04). Some items still list several bosses
   or zones as drop locations when they really drop from one: the stray loot rows that
   `pruneNoiseDrops` (`scripts/extract/sources.ts`) filters out, where it drops sources at 1% or
@@ -217,8 +243,58 @@ Preset stat weights per spec are out of scope: weights are the player's own.
   say `coa-bis` and can stay; leave the cache's IndexedDB name (`coa-bis`) alone too. The Pages
   site moved with no redirect from `/CoAC-BiS/`. Saved characters live in the browser per site
   address (`fourcourtjester.github.io`), so they survived the move.
-- Hourglass, the CoA Hourglass Raid Sim, here or in its own repository: the top bar has a
-  disabled "Hourglass · Soon" entry for it (`src/App.tsx`); make it a link when the sim exists.
+- CoAC's site moved (2026-12-07): coa-core.cc became coa-core.org, at least the seventh address
+  since we started. Every link builds on `COAC_DOMAIN` in `src/data/links.ts`; when it moves again,
+  change that, the favicon in `index.html` and the link in `README.md`. The item pages
+  (`/items/<id>`), crest (`/assets/crest.svg`) and landing video (`/assets/media/landing2.webm`)
+  are assumed to keep their paths; check them on the new site. The crest and the video are
+  hotlinked and hide themselves if they fail to load.
+- Hourglass, the CoA Hourglass Raid Sim, in its own repository: done. The top bar links to it, and
+  the planner's "Sim this build" button opens the character's spec page there with the build's
+  share link (`docs/addon.md`).
+- Shared data with Hourglass (decided 2026-12-06). Masterwork and Hourglass will share the derived
+  data and some code. For now the pipeline and its outputs are perfected here, in this repo; once
+  both sides are happy they split out into a repository of their own. That repository will own:
+  - the pipeline (fetch, DB build, extract, DBC tooling, `config/content.json`, the hand-kept
+    lists);
+  - the outputs (`items.json`, `spells.json`, manifest, icons, reports);
+  - the schema;
+  - the share-link spec;
+  - fixtures both apps' stat math is checked against.
+
+  Order (agreed 2026-12-06):
+  1. Meet Hourglass's data requirements on the dev branch.
+  2. Open a PR from the dev branch to `main`, reviewed with care, since merging publishes the site
+     to players.
+  3. Keep the Mythic work (`claude/mythic-phase-2`) as its own PR, merged when the server moves
+     to the next phase.
+  4. Then consider splitting the data out.
+
+  The apps keep their own UI, scoring, stat math and sim. Still to settle before the split:
+  - How the apps take it: a submodule, or pinned tags (a Go module and an npm git dependency for
+    the code, release files per data version for the data). Tags were suggested: no
+    `submodules: recursive` in every checkout and deploy, and Hourglass doesn't pull in the
+    pipeline.
+  - The schema's source of truth (a JSON Schema generating the TypeScript and Go types was
+    suggested).
+  - Versioning rules (additive is minor, renames and removals major).
+  - How Hourglass asks for exports.
+  - The release flow from a server push to each app bumping its pin.
+  - What moves out of this repo.
+
+  Meanwhile, wanted in `npm run update`:
+  - Hourglass's requirements as they're agreed, each as part of the extract.
+  - A "since last time" report against the previous `serverCommit`, committed with the data:
+    - server files changed, and which of them the hand-kept lists (`CORRECTIONS` and
+      `SCRIPTED_GROUPS` in `classBuffs.ts`, `NOT_COMBAT` in `scriptSpells.ts`) or `scriptSpells`
+      point at;
+    - spells and items added, removed or changed;
+    - a draft changelog line.
+
+  Nothing can run the update unattended: it needs the game client. A scheduled check for a new
+  `live-*` tag that notifies is the most that could be automated.
+- The Masterwork add-on and the round trip through Hourglass (game -> Masterwork ->
+  Hourglass -> Masterwork): planned in `docs/addon.md`, with the order of work and open questions.
 - Consumables (done 2026-12-04): the fourth center view, `ConsumableList` in `StatSummary`. Flasks
   and elixirs, food, and weapon oils and stones (`scripts/extract/consumables.ts`), stacking by the
   server's `spell_group` (1 battle, 2 guardian, a flask in both, 1001 Well Fed); one oil or stone per
@@ -263,6 +339,22 @@ Preset stat weights per spec are out of scope: weights are the player's own.
   dimmed rows. Totals worked out from parts (attributes, attack power, health, armor, avoidance,
   mana regen) list their parts as they're worked out. Conditional buffs switched on get a row
   above Talents. Waiting on the user's review pass.
+- ~~Class buffs and stances as conditionals~~ (done 2026-12-06). Each class's `buffs` in
+  items.json (`scripts/extract/classBuffs.ts`): the class spells learned by the level cap
+  (`classSpells`, at their `progression` rank there), not passive, lasting until cancelled
+  (stances) or ten minutes or more, putting an aura on the caster or its party or raid, with the
+  stats it gives. `groups` are the server's spell groups whose stack rule lets one be up at a time
+  (nested groups followed), plus groups its scripts keep, numbered below zero (Felsworn pacts,
+  Pyromancer skins, Guardian formations). `boosts` are the talents whose passive ADD_FLAT or
+  ADD_PCT modifiers (all effects, or one) reach the buff's family mask, per rank; the planner
+  applies them as the server does (all-effects first, then per effect, each truncated). A Greater
+  copy giving the same as its buff is left out. Tower Formation is corrected by hand (block from a
+  helper aura; its shield armor isn't counted). In the planner they lead Conditionals, under the
+  class's name: switching one on switches off the others sharing a group. Choice key `<spell>s`
+  (first rank's ID, in links as `800317s-1`), saved with the talents and kept through tree
+  resets. Talent conditionals are a separate list of talent spells, so nothing counts twice.
+  Next: the add-on sending the buffs up, and the import switching them on (`docs/addon.md`,
+  Masterwork side, step 6).
 
 ## Parked
 

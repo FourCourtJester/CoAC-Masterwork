@@ -7,7 +7,7 @@ import { type CritCurve, type Item, RESISTANCES, type RatingKind, type Resistanc
 import { dps } from '../browser/query.ts'
 import { WEAPON_SUBCLASSES } from '../data/labels.ts'
 import { CONDITIONAL, CONSUMABLES } from './talents.ts'
-import { type BonusKey, joinList, type Part, type PartKey, type StatTotals } from './totals.ts'
+import { type BonusKey, joinList, multiplyPercents, type Part, type PartKey, type StatTotals } from './totals.ts'
 import { type RichTip, richTipText } from '../ui/richTip.ts'
 
 export interface StatLine {
@@ -128,14 +128,14 @@ const tipRow = (label: string, value: number, format: Format, note?: string): Ti
  * A bonus's sources as rows: Conditionals switched on, Talents, then Racials (named in the
  * note), then anything else under its own name.
  */
-function bonusRows(parts: Part[] | undefined, format: Format): TipRow[] {
+function bonusRows(parts: Part[] | undefined, format: Format, add: (list: Part[]) => number = sum): TipRow[] {
   const list = parts ?? []
   const racials = list.filter((p) => p.label.endsWith(RACIAL))
   const own = new Set(['Talents', CONDITIONAL])
   return [
-    tipRow(CONDITIONAL, sum(list.filter((p) => p.label === CONDITIONAL)), format),
-    tipRow('Talents', sum(list.filter((p) => p.label === 'Talents')), format),
-    tipRow('Racials', sum(racials), format, racials.map((p) => p.label.slice(0, -RACIAL.length)).join(', ')),
+    tipRow(CONDITIONAL, add(list.filter((p) => p.label === CONDITIONAL)), format),
+    tipRow('Talents', add(list.filter((p) => p.label === 'Talents')), format),
+    tipRow('Racials', add(racials), format, racials.map((p) => p.label.slice(0, -RACIAL.length)).join(', ')),
     ...list.filter((p) => !own.has(p.label) && !p.label.endsWith(RACIAL)).map((p) => tipRow(p.label, p.value, format)),
   ]
 }
@@ -175,7 +175,8 @@ const showsZero = (row: TipRow) => Number(row.value.replace(/[+%]/g, '')) === 0
  * nothing ("Gear 0.00%") are left out, so the tooltip lists only what adds to the total.
  */
 const withTip = (full: RichTip, rest: Omit<StatDetail, 'title' | 'tip'>): StatDetail => {
-  const tip = full.rows ? { ...full, rows: full.rows.filter((r) => !showsZero(r)) } : full
+  const keep = <T extends { rows?: TipRow[] }>(t: T): T => (t.rows ? { ...t, rows: t.rows.filter((r) => !showsZero(r)) } : t)
+  const tip = { ...keep(full), ...(full.more && { more: full.more.map(keep) }) }
   return { ...rest, title: richTipText(tip), tip }
 }
 
@@ -199,29 +200,49 @@ function plainPercent(kind: RatingKind, keys: StatKey[], head: string, what?: (v
   }
 }
 
-/** Melee and ranged figures, or spell figures for casters. */
+/** Haste's sources, applied one after another as the server does. */
+const multiplied = (list: Part[]) => multiplyPercents(...list.map((p) => p.value))
+
+/**
+ * Melee and ranged figures, or spell figures for casters. When the two differ (Boon of the Hawk
+ * hastes only spells), the tooltip has a table for each: the figure shown first, the other below.
+ * With `multiply` (haste), the rating and each bonus multiply, as in the game: 10% and 10% make 21%.
+ */
 function physicalOrSpell(
   physical: { kind: RatingKind; keys: StatKey[]; bonus: BonusKey },
   spell: { kind: RatingKind; keys: StatKey[]; bonus: BonusKey },
   head: string,
+  multiply = false,
 ) {
+  const combine = multiply ? multiplyPercents : (a: number, b: number) => a + b
   return (t: StatTotals, ctx: RatingContext): StatDetail | undefined => {
     const meleeRating = ratingPercent(t, ctx, physical.kind, physical.keys)
     const castRating = ratingPercent(t, ctx, spell.kind, spell.keys)
     const meleeBonus = t.bonus[physical.bonus] ?? 0
     const castBonus = t.bonus[spell.bonus] ?? 0
     if ((meleeRating === undefined || castRating === undefined) && !meleeBonus && !castBonus) return undefined
-    const melee = (meleeRating ?? 0) + meleeBonus
-    const cast = (castRating ?? 0) + castBonus
-    // The rows break down the figure shown: spells' for casters, melee and ranged for the rest.
-    const [form, shown, shownRating] = ctx.caster ? [spell, cast, castRating] : [physical, melee, meleeRating]
+    const figures = [
+      { form: physical, label: 'Melee and ranged', rating: meleeRating ?? 0, value: combine(meleeRating ?? 0, meleeBonus) },
+      { form: spell, label: 'Spells', rating: castRating ?? 0, value: combine(castRating ?? 0, castBonus) },
+    ]
+    // Spells' figure first for casters, melee and ranged first for the rest.
+    if (ctx.caster) figures.reverse()
+    const [shown, other] = figures as [(typeof figures)[0], (typeof figures)[0]]
+    const split = Math.abs(shown.value - other.value) > 0.005
+    const rowsOf = (f: typeof shown) => [
+      ...bonusRows(t.bonusParts[f.form.bonus], p2, multiply ? multiplied : sum),
+      ...ratingRows(t, f.form.keys, f.rating, p2),
+    ]
+    const sources = (f: typeof shown) => (t.bonusParts[f.form.bonus]?.length ?? 0) + (f.rating ? 1 : 0)
     const tip: RichTip = {
       head,
-      total: { label: 'Total', value: p2(shown) },
-      rows: [...bonusRows(t.bonusParts[form.bonus], p2), ...ratingRows(t, form.keys, shownRating ?? 0, p2)],
-      text: [`Melee and ranged attacks: ${p2(melee)}`, `Spells: ${p2(cast)}`],
+      total: { label: split ? shown.label : 'Total', value: p2(shown.value) },
+      rows: rowsOf(shown),
+      ...(split && { more: [{ total: { label: other.label, value: p2(other.value) }, rows: rowsOf(other) }] }),
+      ...(multiply &&
+        Math.max(sources(shown), split ? sources(other) : 0) > 1 && { text: ['Each source multiplies the others, as in the game: 10% and 10% make 21%.'] }),
     }
-    return withTip(tip, { text: plus(shown), ...(shown === 0 && { zero: true }) })
+    return withTip(tip, { text: plus(shown.value), ...(shown.value === 0 && { zero: true }) })
   }
 }
 
@@ -325,6 +346,13 @@ function avoidance(key: 'dodge' | 'parry' | 'block', label: string, rating: Stat
       rows: partRows(t.parts[key], true),
       ...(DIMINISHED[key] && { text: [DIMINISHED[key]] }),
     }
+    const onSheet = key === 'block' ? undefined : t.sheet?.[key]
+    if (onSheet !== undefined && p2(onSheet) !== p2(v)) {
+      tip.text = [
+        ...(tip.text ?? []),
+        `The game’s character sheet shows ${p2(onSheet)}: it adds these up before diminishing returns. ${p2(v)} is the chance the server rolls when you’re hit.`,
+      ]
+    }
     return withTip(tip, { text: pct(v) })
   })
 }
@@ -403,7 +431,7 @@ const SPELL_HIT_LINE: StatLine = {
         `${p2(CAPS.hitSpellPlayer)} chance to hit is required to never miss a player.`,
       ],
     }
-    return withTip(tip, { text: `${num(total)} / ${CAPS.hitSpell}%`, capped: total >= CAPS.hitSpell, ...(total === 0 && { zero: true }) })
+    return withTip(tip, { text: `${pct(total).replace('%', '')} / ${CAPS.hitSpell}%`, capped: total >= CAPS.hitSpell, ...(total === 0 && { zero: true }) })
   },
 }
 
@@ -472,6 +500,7 @@ export const STAT_GROUPS: StatGroupDef[] = [
     title: 'Spell',
     lines: [
       computed('spellPower', 'Spell Power', ['spellPower', 'spellDamage'], 'spellPower', (t) => t.spellPower),
+      computed('spellHealing', 'Bonus Healing', ['spellHealing'], 'spellHealing', (t) => t.spellHealing),
       SPELL_HIT_LINE,
       SPELL_CRIT_LINE,
       fromKeys('spellPenetration', 'Spell Penetration', ['spellPenetration']),
@@ -511,7 +540,7 @@ export const STAT_GROUPS: StatGroupDef[] = [
               : []),
           ],
         }
-        return withTip(tip, { text: `${num(melee)} / ${CAPS.hitMelee}%`, capped: melee >= CAPS.hitMelee, ...(melee === 0 && { zero: true }) })
+        return withTip(tip, { text: `${pct(melee).replace('%', '')} / ${CAPS.hitMelee}%`, capped: melee >= CAPS.hitMelee, ...(melee === 0 && { zero: true }) })
       }),
       fromKeys('crit', 'Crit', ['critRating', 'critMeleeRating', 'critRangedRating', 'critSpellRating'], (t, ctx) => {
         // Casters see their spell figures from crit rating; the rest their melee crit chance.
@@ -552,6 +581,7 @@ export const STAT_GROUPS: StatGroupDef[] = [
           { kind: 'hasteMelee', keys: ['hasteRating', 'hasteMeleeRating'], bonus: 'hasteMelee' },
           { kind: 'hasteSpell', keys: ['hasteRating', 'hasteSpellRating'], bonus: 'hasteSpell' },
           'Haste',
+          true,
         ),
       ),
     ],
@@ -716,6 +746,7 @@ export const WEIGHT_CODES: Record<string, string> = {
   expertise: 'exp',
   armorPenetration: 'arp',
   spellPower: 'sp',
+  spellHealing: 'heal',
   spellPenetration: 'spp',
   hit: 'hit',
   crit: 'crit',

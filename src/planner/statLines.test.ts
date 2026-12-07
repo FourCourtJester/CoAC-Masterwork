@@ -66,7 +66,8 @@ describe('rating details', () => {
     expect(line('hit').detail!(totals({ hitRating: 90 }), { ratings, caster: false })?.capped).toBe(true)
     expect(line('hit').detail!(t, { ratings, caster: false, dualWield: true })?.title).toContain('need 28.00% to never miss a raid boss')
     expect(line('hit').detail!(t, { ratings, caster: false })?.title).not.toContain('Dual wielding')
-    expect(line('spellHit').detail!(t, { ratings, caster: false })).toMatchObject({ text: '5.6 / 17%', capped: false })
+    // Two decimals, like the game's sheet (45 / 8 = 5.625).
+    expect(line('spellHit').detail!(t, { ratings, caster: false })).toMatchObject({ text: '5.63 / 17%', capped: false })
     expect(line('spellHit').detail!(totals({ hitRating: 136 }), { ratings, caster: true })?.capped).toBe(true)
     expect(line('spellHit').detail!(totals({}), { ratings, caster: true })).toMatchObject({ text: '0 / 17%', zero: true })
     expect(line('spellHit').detail!(t, { ratings, caster: false })?.title).toContain('4.00% chance to hit is required to never miss a player')
@@ -92,6 +93,16 @@ describe('rating details', () => {
     ])
     // Sources that give nothing are left out.
     expect(line('spellHit').detail!(totals({}), { ratings, caster: true })!.tip!.rows).toEqual([])
+  })
+
+  it("gives the game sheet's dodge, before diminishing returns, when it differs", () => {
+    const t = { ...totals({}), dodge: 13.3434, parts: { dodge: [{ label: 'Base', value: 13.3434 }] }, sheet: { dodge: 13.3244 } } as unknown as StatTotals
+    const tip = line('dodge').detail!(t, { ratings, caster: false })!.tip!
+    expect(tip.text?.[1]).toBe(
+      'The game’s character sheet shows 13.32%: it adds these up before diminishing returns. 13.34% is the chance the server rolls when you’re hit.',
+    )
+    const same = { ...t, sheet: { dodge: 13.3412 } } as unknown as StatTotals
+    expect(line('dodge').detail!(same, { ratings, caster: false })!.tip!.text).toHaveLength(1)
   })
 
   it('counts expertise and defense in points toward their caps', () => {
@@ -132,6 +143,41 @@ describe('rating details', () => {
     expect(line('haste').detail!(totals({ hasteRating: 28 }), { ratings, caster: true })?.text).toBe('+2.8%')
   })
 
+  it('multiplies haste rating with haste bonuses, as the game does', () => {
+    // 100 rating is 10% spell haste; with a 10% buff the cast takes 1 / 1.21 of the time.
+    const t = { ...totals({ hasteRating: 100 }), bonus: { hasteSpell: 10 }, bonusParts: { hasteSpell: [{ label: 'Boon of the Hawk', value: 10 }] } }
+    const detail = line('haste').detail!(t, { ratings, caster: true })
+    expect(detail?.text).toBe('+21%')
+    expect(detail?.title).toContain('Each source multiplies the others')
+    // One source: nothing to multiply, no note.
+    expect(line('haste').detail!(totals({ hasteRating: 100 }), { ratings, caster: true })?.title).not.toContain('multiplies')
+  })
+
+  it('splits haste into a table each when only one of melee and spells gets a bonus', () => {
+    // A Strength spec sees melee haste first; Boon of the Hawk only hastes spells.
+    const t = { ...totals({ hasteRating: 100 }), bonus: { hasteSpell: 14 }, bonusParts: { hasteSpell: [{ label: 'Boon of the Hawk', value: 14 }] } }
+    const tip = line('haste').detail!(t, { ratings, caster: false })?.tip
+    expect(tip?.total).toEqual({ label: 'Melee and ranged', value: '13.00%' })
+    expect(tip?.more).toEqual([
+      {
+        total: { label: 'Spells', value: '25.40%' },
+        rows: [
+          { label: 'Boon of the Hawk', value: '14.00%' },
+          { label: 'Gear', value: '10.00%', note: '100 rating' },
+        ],
+      },
+    ])
+    // A caster sees spells first.
+    const cast = line('haste').detail!(t, { ratings, caster: true })?.tip
+    expect([cast?.total?.label, cast?.more?.[0]?.total.label]).toEqual(['Spells', 'Melee and ranged'])
+    // With no split (a bonus both get, and no rating), one table.
+    const both = [{ label: 'Bloodlust', value: 30 }]
+    const even = { ...totals({}), bonus: { hasteMelee: 30, hasteSpell: 30 }, bonusParts: { hasteMelee: both, hasteSpell: both } }
+    const one = line('haste').detail!(even, { ratings, caster: false })?.tip
+    expect(one?.total?.label).toBe('Total')
+    expect(one?.more).toBeUndefined()
+  })
+
   it('shows PvE Power toward 495 points, as a percentage', () => {
     expect(line('pvePower').detail!(totals({ pvePower: 184 }), { caster: false })).toMatchObject({ text: '9.2 / 24.75%', capped: false })
     expect(line('pvePower').detail!(totals({ pvePower: 600 }), { caster: false })).toMatchObject({ text: '24.75 / 24.75%', capped: true })
@@ -166,6 +212,16 @@ describe('rating details', () => {
   it('shows only the rating without the class conversions', () => {
     expect(line('hit').detail!(totals({ hitRating: 45 }), { caster: false })).toBeUndefined()
   })
+
+  it('counts spell power and healing-only gear as bonus healing', () => {
+    const t = { ...totals({ spellHealing: 8 }), spellPower: 40, spellHealing: 48, parts: { spellHealing: [{ label: 'Spell Power', value: 40 }, { label: 'Gear', value: 8 }] } }
+    const detail = line('spellHealing').detail!(t, { caster: true })
+    expect(detail?.text).toBe('48')
+    expect(detail?.tip?.rows).toEqual([
+      { label: 'Spell Power', value: '40' },
+      { label: 'Gear', value: '8' },
+    ])
+  })
 })
 
 describe('stat filter groups', () => {
@@ -173,8 +229,9 @@ describe('stat filter groups', () => {
     expect(groupStatKeys(['spirit', 'critRating', 'strength', 'spellHealing', 'hitTakenRating', 'attackPower'])).toEqual([
       { title: 'Attributes', keys: ['strength', 'spirit'] },
       { title: 'Physical', keys: ['attackPower'] },
+      { title: 'Spell', keys: ['spellHealing'] },
       { title: 'Ratings', keys: ['critRating'] },
-      { title: 'Other', keys: ['spellHealing', 'hitTakenRating'] },
+      { title: 'Other', keys: ['hitTakenRating'] },
     ])
   })
 })

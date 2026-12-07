@@ -14,6 +14,7 @@ import {
   equip,
   GEAR_SLOTS,
   isEmptyBuild,
+  linkIds,
   parseBuild,
   serializeBuild,
   raceTraits,
@@ -26,23 +27,26 @@ import {
   type Character,
   characterBuild,
   loadRoster,
+  matchCharacter,
   newCharacterId,
   removeCharacter,
   type Roster,
   saveRoster,
   upsertCharacter,
 } from './characters.ts'
+import { hasWeights } from './statLines.ts'
 import { SlotPicker } from './SlotPicker.tsx'
 import { deletePickerFilters } from './pickerFilters.ts'
 import { PanelVideo } from './PanelVideo.tsx'
 import { type StatView, StatSummary } from './StatSummary.tsx'
 import { SideBoxes } from './SideBoxes.tsx'
-import { conditionalBuffs, talentEffects, talentWield, trackTalents } from './talents.ts'
+import { classBuffEffects, conditionalBuffs, talentEffects, talentWield, trackTalents } from './talents.ts'
 import { activeConsumables, chooseConsumable, type ConsumableChoices, consumableStatEffects } from './consumables.ts'
 import { itemRolls, rollIds, withRoll } from './rolls.ts'
 import { appliedEnchants, enchantFits, enchantItem, enchantShort } from './enchants.ts'
 import { EnchantPicker } from './EnchantPicker.tsx'
 import { Icon } from '../ui/icons.tsx'
+import { HOURGLASS_LIVE, hourglassSimUrl } from '../data/links.ts'
 import { ENCHANT_ICON } from '../items/EnchantList.tsx'
 
 type Dialog = { mode: 'create' } | { mode: 'edit' } | { mode: 'shared'; build: Build }
@@ -88,10 +92,12 @@ export function Planner() {
 
   // A shared build in the link: offer to save it as a character.
   const ids = useMemo(() => rollIds(itemsById, file), [itemsById, file])
+  const fromGame = useMemo(() => linkIds(file, itemsById), [file, itemsById])
   const shared = useMemo(() => {
-    const b = parseBuild(params, ids)
+    const b = parseBuild(params, ids, fromGame)
     return isEmptyBuild(b) ? undefined : b
-  }, [params, ids])
+  }, [params, ids, fromGame])
+  const sharedFromAddon = params.get('src') === 'addon'
   useEffect(() => {
     if (shared && !browserLink) setDialog({ mode: 'shared', build: shared })
   }, [shared, browserLink])
@@ -137,9 +143,13 @@ export function Planner() {
   )
   // What the talents let the character wield: two-handers in both hands, or with a shield.
   const wield = talentWield(cls, active?.specId, active?.talents)
-  // Consumables count like talents: buffs on top of the gear.
+  // The class's stances and buffs, and consumables, count like talents: buffs on top of the gear.
   const consumed = activeConsumables(active?.consumables, consumablesById, active?.classId, equipped)
-  const buffs = [...talentEffects(cls, active?.specId, active?.talents), ...consumableStatEffects(consumed)]
+  const buffs = [
+    ...talentEffects(cls, active?.specId, active?.talents),
+    ...classBuffEffects(cls, active?.specId, active?.talents),
+    ...consumableStatEffects(consumed),
+  ]
   const totals = statTotals(cls, race, gearItems, buffs, level, {
     mainHand: equipped.get('mainHand'),
     ranged: equipped.get('ranged'),
@@ -150,12 +160,25 @@ export function Planner() {
   // The first visit: a character is needed before anything else.
   const firstCharacter = roster.characters.length === 0 && !dialog
   const creator: Dialog | undefined = firstCharacter ? { mode: 'create' } : dialog
+  // A link back from a simulator is the player's own character with new weights: offer to put
+  // them on the saved one instead of making a copy.
+  const sharedMatch =
+    creator?.mode === 'shared' && hasWeights(creator.build.weights) ? matchCharacter(roster, creator.build) : undefined
+  const updateWeights = () => {
+    if (creator?.mode !== 'shared' || !sharedMatch || !creator.build.weights) return
+    setRoster(upsertCharacter(roster, { ...sharedMatch, weights: creator.build.weights }))
+    clearShared()
+    setDialog(undefined)
+    setPicking(undefined)
+  }
 
   const submit = (draft: CharacterDraft) => {
     if (!creator) return
     if (creator.mode === 'edit' && active) {
       // A new class or race may not allow the gear: keep it anyway, the slots show what's equipped.
-      setRoster(upsertCharacter(roster, { ...active, ...draft, specId: draft.specId }))
+      // A cleared description goes, rather than the old one staying.
+      const { description: _old, ...kept } = active
+      setRoster(upsertCharacter(roster, { ...kept, ...draft, specId: draft.specId }))
     } else {
       const sharedBuild = creator.mode === 'shared' ? creator.build : undefined
       setRoster(
@@ -200,17 +223,29 @@ export function Planner() {
     setEnchanting(undefined)
   }
 
+  /** The active character's share link. */
+  const buildLink = () => {
+    const url = new URL(window.location.href)
+    url.hash = `#/?${serializeBuild(characterBuild(active!), ids, file.dataVersion)}`
+    return url.toString()
+  }
   const shareLink = async () => {
     if (!active) return
-    const url = new URL(window.location.href)
-    url.hash = `#/?${serializeBuild(characterBuild(active), ids)}`
+    const link = buildLink()
     try {
-      await navigator.clipboard.writeText(url.toString())
+      await navigator.clipboard.writeText(link)
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
     } catch {
-      window.prompt('Copy this link to share the character:', url.toString())
+      window.prompt('Copy this link to share the character:', link)
     }
+  }
+  // Hourglass opens in a new tab from the link itself (a click, so no popup blocker), and the
+  // share link is copied too, for a Hourglass that doesn't read it from its address yet.
+  const simLink = HOURGLASS_LIVE && active ? hourglassSimUrl(active.specId, buildLink()) : undefined
+  const copyForSim = () => {
+    if (!active) return
+    navigator.clipboard?.writeText(buildLink()).catch(() => {})
   }
 
   return (
@@ -247,7 +282,8 @@ export function Planner() {
                 >
                   {roster.characters.map((c) => (
                     <option key={c.id} value={c.id}>
-                      {c.name} · {classes.find((k) => k.id === c.classId)?.name ?? 'Unknown class'}
+                      {c.name}
+                      {c.description ? ` (${c.description})` : ''} · {classes.find((k) => k.id === c.classId)?.name ?? 'Unknown class'}
                     </option>
                   ))}
                 </select>
@@ -255,13 +291,39 @@ export function Planner() {
             </div>
             <button
               type="button"
-              className="icon-button"
+              className="icon-button icon-button-share"
               data-tip={copied ? 'Link copied' : 'Copy a link to share this character'}
               aria-label="Copy a share link"
               onClick={shareLink}
             >
               <Icon name={copied ? 'check' : 'link'} />
             </button>
+            {simLink ? (
+              <a
+                className="icon-button icon-button-sim"
+                href={simLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-tip={'Sim this build in Hourglass\nOpens in a new tab with this character, and copies its share link.'}
+                aria-label="Sim this build in Hourglass"
+                onClick={copyForSim}
+              >
+                <Icon name="hourglass" />
+              </a>
+            ) : (
+              <span
+                className="icon-button icon-button-off"
+                role="img"
+                data-tip={
+                  HOURGLASS_LIVE
+                    ? `Sim this build in Hourglass\nHourglass doesn’t sim ${spec?.name ?? 'this spec'} yet.`
+                    : 'Sim this build in Hourglass\nComing soon: Hourglass, the raid sim, isn’t open yet.'
+                }
+                aria-label={HOURGLASS_LIVE ? `Hourglass doesn’t sim ${spec?.name ?? 'this spec'} yet` : 'Hourglass is coming soon'}
+              >
+                <Icon name="hourglass" />
+              </span>
+            )}
             <button
               type="button"
               className="icon-button icon-button-danger"
@@ -414,12 +476,23 @@ export function Planner() {
             creator.mode === 'edit'
               ? `Edit ${active?.name ?? 'character'}`
               : creator.mode === 'shared'
-                ? 'Save this shared character'
+                ? sharedMatch
+                  ? `New stat weights for ${sharedMatch.name}`
+                  : sharedFromAddon
+                  ? 'Save your character from the game'
+                  : 'Save this shared character'
                 : roster.characters.length === 0
                   ? 'Create your first character'
                   : 'New character'
           }
-          submitLabel={creator.mode === 'edit' ? 'Save' : 'Create'}
+          submitLabel={creator.mode === 'edit' ? 'Save' : sharedMatch ? 'Save as new' : 'Create'}
+          {...(sharedMatch && {
+            altAction: {
+              label: `Update ${sharedMatch.name}'s weights`,
+              tip: `Keep ${sharedMatch.name} as saved and take only the stat weights from this link`,
+              onClick: updateWeights,
+            },
+          })}
           initial={
             creator.mode === 'edit' && active
               ? active
@@ -466,7 +539,8 @@ function CharacterBadge({
       <ItemIcon icon={specIcon ?? cls.icon} size="xlarge" color={color} />
       <div>
         <div className="character-name" style={{ color: readableColor(color) }}>
-          {character.name}
+          <span className="character-name-text">{character.name}</span>
+          {character.description && <span className="character-tagline">{character.description}</span>}
         </div>
         <div className="character-desc">
           Level {level} {raceName} {specName ? `${specName} ` : ''}

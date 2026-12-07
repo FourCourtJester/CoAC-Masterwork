@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ClassInfo, Item } from '../data/schema.ts'
 import { HANDS } from '../data/labels.ts'
-import { canUse, equip, GEAR_SLOTS, maskAllows, parseBuild, serializeBuild, statTotals } from './build.ts'
+import { canUse, equip, GEAR_SLOTS, linkIds, maskAllows, parseBuild, serializeBuild, statTotals } from './build.ts'
 import type { RollIds } from './rolls.ts'
 
 const item = (id: number, inventoryType: number, extra: Partial<Item> = {}): Item =>
@@ -32,12 +32,19 @@ describe('builds in the URL', () => {
     expect(linked('g=..300-1100 2606')).toEqual({ gear: { shoulder: 300 }, rolls: { shoulder: 'of the Bear' }, enchants: { shoulder: 2606 } })
   })
 
+  it('ends with the data version it was made with, which reading ignores', () => {
+    const build = { classId: 12, gear: { head: 100 } }
+    const text = serializeBuild(build, undefined, 'ac842f3ea785ec6e')
+    expect(text).toBe('c=12&g=100&v=ac842f3ea785ec6e')
+    expect(linked(text)).toEqual(build)
+  })
+
   it('carries the character name', () => {
     const build = { name: 'Grom & Co', classId: 12, gear: {} }
     const text = serializeBuild(build)
     expect(text).toBe('n=Grom%20%26%20Co&c=12')
     expect(linked(text)).toEqual(build)
-    expect(linked(`n=${'x'.repeat(40)}`).name).toHaveLength(24)
+    expect(linked(`n=${'x'.repeat(40)}`).name).toHaveLength(40)
     expect(linked('n=%20%20&c=12')).toEqual({ classId: 12, gear: {} })
   })
 
@@ -58,6 +65,53 @@ describe('builds in the URL', () => {
 
   it('ignores junk', () => {
     expect(linked('c=x&g=abc.0.300-999.7-+.12+x&x=bogus~of the Owl')).toEqual({ gear: { shoulder: 300 } })
+  })
+
+  it("reads the add-on's links: tokens for class and race, and enchants by the game's ID", () => {
+    const fromGame = linkIds({
+      characters: { classes: [{ id: 12, token: 'BARBARIAN' }] },
+      // Two spells put on enchantment 1900: the lower ID is the one picked.
+      enchants: [
+        { id: 20034, enchantment: 1900, itemClass: 2 },
+        { id: 13000, enchantment: 1900, itemClass: 2 },
+        { id: 22844, enchantment: 2564, itemClass: 4 },
+        { id: 2606, itemClass: 4 },
+      ],
+    })
+    const read = (text: string) => parseBuild(new URLSearchParams(text), rollIds, fromGame)
+    expect(read('n=Zo%C3%AB&c=BARBARIAN&r=NightElf&s=2&g=100*2564..300-1100*1900&src=addon')).toEqual({
+      name: 'Zoë',
+      classId: 12,
+      raceId: 4,
+      specId: 2,
+      gear: { head: 100, shoulder: 300 },
+      rolls: { shoulder: 'of the Bear' },
+      enchants: { head: 22844, shoulder: 13000 },
+    })
+    // Tokens ignore case; an unknown token or enchantment is dropped, and so is a token without lookups.
+    expect(read('c=barbarian&r=Scourge')).toMatchObject({ classId: 12, raceId: 5 })
+    expect(read('c=PALADIN&r=Murloc&g=100*9999')).toEqual({ gear: { head: 100 } })
+    expect(linked('c=BARBARIAN&r=Orc&g=100*2564')).toEqual({ gear: { head: 100 } })
+    // One enchantment, a spell per slot: the one that fits the item, else the lowest.
+    const items = new Map([
+      [9, { class: 4, subclass: 4, inventoryType: 9 }],
+      [10, { class: 4, subclass: 4, inventoryType: 10 }],
+    ])
+    const perSlot = linkIds(
+      {
+        enchants: [
+          { id: 13939, enchantment: 927, itemClass: 4, inventoryTypeMask: 1 << 9 },
+          { id: 20013, enchantment: 927, itemClass: 4, inventoryTypeMask: 1 << 10 },
+        ],
+      },
+      items,
+    )
+    expect(perSlot.enchantOf(927, 10)).toBe(20013)
+    expect(perSlot.enchantOf(927, 9)).toBe(13939)
+    expect(perSlot.enchantOf(927)).toBe(13939)
+    expect(perSlot.enchantOf(927, 404)).toBe(13939)
+    // Numbers still work alongside the lookups.
+    expect(read('c=12&r=2&g=100+22844')).toEqual({ classId: 12, raceId: 2, gear: { head: 100 }, enchants: { head: 22844 } })
   })
 
   it('still opens links from before the shorter format', () => {

@@ -40,6 +40,7 @@ export type PartKey =
   | 'attackPower'
   | 'rangedAttackPower'
   | 'spellPower'
+  | 'spellHealing'
   | 'blockValue'
   | 'critMelee'
   | 'critRanged'
@@ -67,7 +68,10 @@ export interface StatTotals {
    * is melee crit; `critRanged` ranged, which is the same unless a bonus needs a weapon.
    */
   bonus: Partial<Record<BonusKey, number>>
-  /** Where each bonus comes from: "Talents", or a racial by name ("Heroic Presence (racial)"). */
+  /**
+   * Where each bonus comes from: "Talents", or a racial by name ("Heroic Presence (racial)").
+   * Haste's sources multiply, like `bonus.hasteMelee` and `bonus.hasteSpell` (`multiplyPercents`).
+   */
   bonusParts: Partial<Record<BonusKey, Part[]>>
   /** Bonuses waiting for a weapon the character doesn't hold (Mace Specialization without a mace). */
   unheld: UnheldBonus[]
@@ -76,6 +80,8 @@ export interface StatTotals {
   attackPower: number
   rangedAttackPower: number
   spellPower: number
+  /** Bonus healing: spell power and healing-only gear. */
+  spellHealing: number
   blockValue: number
   /** Chance to crit with melee and ranged attacks, in percent; missing without the class's crit table. */
   critMelee?: number
@@ -84,6 +90,12 @@ export interface StatTotals {
   dodge?: number
   parry?: number
   block?: number
+  /**
+   * Dodge and parry as the game's character sheet shows them: the same sources added up without
+   * diminishing returns (PLAYER_DODGE_PERCENTAGE). The server rolls `dodge` and `parry`
+   * (GetRealDodge, GetRealParry); set only where they differ.
+   */
+  sheet?: { dodge?: number; parry?: number }
   /** Avoidance the class never has: it can't parry, or can't block (no Block spell or no shields). */
   cannot?: { parry?: true; block?: true }
   /** Mana regenerated every 5 seconds, while not casting and while casting; mana classes only. */
@@ -96,6 +108,16 @@ export interface StatTotals {
 
 export const PRIMARY = ['strength', 'agility', 'stamina', 'intellect', 'spirit'] as const
 const BONUS_KEYS = new Set<string>(['hitMelee', 'hitSpell', 'critMelee', 'critRanged', 'critSpell', 'hasteMelee', 'hasteSpell', 'dodge', 'parry', 'block', 'expertise', 'defense'])
+/**
+ * Haste bonuses: the server applies each one to the swing and cast speed by itself
+ * (Unit::ApplyAttackTimePercentMod, ApplyCastTimePercentMod), so they multiply: 10% and 10% make
+ * 21%. Each is kept as `(factor - 1) * 100`.
+ */
+const MULTIPLIED = new Set<string>(['hasteMelee', 'hasteSpell'])
+/** What a haste aura of `value`% multiplies speed by: a slow of x% multiplies the time by 1 + x%. */
+export const hasteFactor = (value: number) => (value >= 0 ? 1 + value / 100 : 1 / (1 - value / 100))
+/** Haste percentages, already worked out (`(factor - 1) * 100`), applied one after another. */
+export const multiplyPercents = (...values: number[]) => (values.reduce((f, v) => f * (1 + v / 100), 1) - 1) * 100
 /** Ranged weapon inventory types: not counted in weapon DPS. */
 const RANGED_TYPES = new Set([15, 25, 26, 28])
 const STAT_NAMES: Record<StatSource, string> = {
@@ -318,6 +340,9 @@ export function statTotals(
   /** The sources ("Talents", "Endurance (racial)") touching each target. */
   const touched = new Map<string, Set<string>>()
   const bonusParts: StatTotals['bonusParts'] = {}
+  /** Haste factors: in all, and by source. */
+  const factors: Partial<Record<string, number>> = {}
+  const factorsBySource: Partial<Record<string, Map<string, number>>> = {}
   const unheld: UnheldBonus[] = []
   const fromStat: TalentEffect[] = []
   /** Points consumables add to each target. */
@@ -343,6 +368,13 @@ export function statTotals(
       else if (e.percent) {
         const into = e.base ? basePct : totalPct
         into[t] = (into[t] ?? 1) * (1 + e.value / 100)
+      } else if (MULTIPLIED.has(t)) {
+        const f = hasteFactor(e.value)
+        factors[t] = (factors[t] ?? 1) * f
+        flat[t] = (factors[t] - 1) * 100
+        const bySource = (factorsBySource[t] ??= new Map())
+        bySource.set(source, (bySource.get(source) ?? 1) * f)
+        bonusParts[t as BonusKey] = partList([...bySource].map(([label, f]) => ({ label, value: (f - 1) * 100 })))
       } else {
         flat[t] = (flat[t] ?? 0) + e.value
         if (source === CONSUMABLES) consumableFlat[t] = (consumableFlat[t] ?? 0) + e.value
@@ -386,7 +418,9 @@ export function statTotals(
   }
 
   // Primary stats, then those that take a share of another, in the server's order.
-  const create = (k: keyof PrimaryStats) => (cls?.base[k] ?? 0) + (race?.stats[k] ?? 0)
+  // The race's stats with the class's adjustment for it; the server stops the sum at zero.
+  const raceStat = (k: keyof PrimaryStats) => (race?.stats[k] ?? 0) + ((race && cls?.raceStats?.[race.id]?.[k]) ?? 0)
+  const create = (k: keyof PrimaryStats) => Math.max(0, (cls?.base[k] ?? 0) + raceStat(k))
   const statValue = (k: keyof PrimaryStats, additional: number) =>
     Math.trunc(((create(k) + gearPrimary[k]) * bm(k) + fl(k) + additional) * tm(k))
   const primary = Object.fromEntries(PRIMARY.map((k) => [k, statValue(k, 0)])) as PrimaryStats
@@ -419,7 +453,7 @@ export function statTotals(
     const ownTalents = statValue(k, 0) - create(k) - gearPrimary[k]
     parts[k] = partList([
       { label: 'Base', value: cls?.base[k] ?? 0 },
-      { label: 'Race', value: race?.stats[k] ?? 0 },
+      { label: 'Race', value: create(k) - (cls?.base[k] ?? 0) },
       { label: 'Gear', value: gearPrimary[k] },
       ...ownParts(k, ownTalents),
       { label: 'From other stats', value: fromOthers[k] },
@@ -470,8 +504,11 @@ export function statTotals(
   const melee = cls ? meleeFormula(cls) : undefined
   const meleeBase = melee ? level * melee.level + str * melee.str + agi * melee.agi + melee.flat : 0
   const apTalents = fl('attackPower')
-  const apBefore = meleeBase + (gearOther.attackPower ?? 0) + apTalents + apShares.reduce((n, s) => n + s.value, 0)
-  const attackPower = cls ? Math.max(0, Math.trunc(apBefore * tm('attackPower'))) : 0
+  const apMods = (gearOther.attackPower ?? 0) + apTalents + apShares.reduce((n, s) => n + s.value, 0)
+  const apBefore = meleeBase + apMods
+  // The server sends the base and the bonus in whole points and the multiplier apart; the client
+  // multiplies them and rounds to the nearest point (checked in game with Boon of the Bear).
+  const attackPower = cls ? Math.max(0, Math.round((Math.trunc(meleeBase) + Math.trunc(apMods)) * tm('attackPower'))) : 0
   if (melee) {
     parts.attackPower = partList([
       { label: 'Base', value: level * melee.level + melee.flat },
@@ -504,6 +541,15 @@ export function statTotals(
   const spShares = sharesOf('spellPower', Math.trunc)
   const spellPower = spGear + fl('spellPower') + spShares.reduce((n, s) => n + s.value, 0)
   parts.spellPower = partList([{ label: 'Gear', value: spGear }, ...spShares, ...ownParts('spellPower', fl('spellPower'))])
+
+  // Bonus healing: spell power heals too, and some gear adds healing alone ("+8 healing").
+  const healGear = gearOther.spellHealing ?? 0
+  const spellHealing = spellPower + healGear + fl('spellHealing')
+  parts.spellHealing = partList([
+    { label: 'Spell Power', value: spellPower },
+    { label: 'Gear', value: healGear },
+    ...ownParts('spellHealing', fl('spellHealing')),
+  ])
 
   // Block value: the shield's, gear's and talents', plus half of Strength above 20. None for
   // classes that can't block: every CoAC class has the Block spell, but only those that can wear
@@ -546,6 +592,7 @@ export function statTotals(
   const defensePer = cls?.ratings?.defense
   const defenseFromRating = defensePer ? Math.trunc((other.defenseRating ?? 0) / defensePer) : 0
   const dodgeCurve = cls && DODGE[cls.fallback ?? cls.id]
+  const sheet: NonNullable<StatTotals['sheet']> = {}
   let dodge: number | undefined
   if (cls && dodgeCurve && curve) {
     const perPoint = (curve.perPoint * dodgeCurve.ratio) / 1.15
@@ -565,6 +612,7 @@ export function statTotals(
     const scale = raw ? diminish(raw, dodgeCurve.cap, dodgeCurve.k) / raw : 0
     const shown = [...fixed, ...dim.map((p) => ({ ...p, value: p.value * scale }))]
     dodge = shown.reduce((n, p) => n + p.value, 0)
+    if (scale !== 1 && raw) sheet.dodge = [...fixed, ...dim].reduce((n, p) => n + p.value, 0)
     parts.dodge = partList(shown)
   }
   let parry: number | undefined
@@ -585,6 +633,7 @@ export function statTotals(
     const scale = raw && cap && k ? diminish(raw, cap, k) / raw : 1
     const shown = [...fixed, ...dim.map((p) => ({ ...p, value: p.value * scale }))]
     parry = shown.reduce((n, p) => n + p.value, 0)
+    if (scale !== 1 && raw) sheet.parry = [...fixed, ...dim].reduce((n, p) => n + p.value, 0)
     parts.parry = partList(shown)
   }
   let block: number | undefined
@@ -677,12 +726,14 @@ export function statTotals(
     attackPower,
     rangedAttackPower,
     spellPower,
+    spellHealing,
     blockValue,
     ...(critMelee !== undefined && { critMelee }),
     ...(critRanged !== undefined && { critRanged }),
     ...(dodge !== undefined && { dodge }),
     ...(parry !== undefined && { parry }),
     ...(block !== undefined && { block }),
+    ...(Object.keys(sheet).length && { sheet }),
     ...(manaRegen && { manaRegen }),
     ...(cannot.parry || cannot.block ? { cannot } : {}),
     parts,

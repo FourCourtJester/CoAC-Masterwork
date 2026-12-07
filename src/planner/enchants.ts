@@ -6,7 +6,10 @@ import { INVENTORY_TYPES, type Enchant, type Item } from '../data/schema.ts'
 import { itemStatsShort } from '../items/statText.ts'
 
 /** Whether `enchant` can go on `item`: its item class, and the subclasses and inventory types it names. */
-export function enchantFits(enchant: Enchant, item: Item): boolean {
+export function enchantFits(
+  enchant: Pick<Enchant, 'itemClass' | 'subclassMask' | 'inventoryTypeMask'>,
+  item: Pick<Item, 'class' | 'subclass' | 'inventoryType'>,
+): boolean {
   if (enchant.itemClass !== item.class) return false
   if (enchant.subclassMask && !(enchant.subclassMask & (1 << item.subclass))) return false
   if (enchant.inventoryTypeMask && !(enchant.inventoryTypeMask & (1 << item.inventoryType))) return false

@@ -1,5 +1,5 @@
 /**
- * Saved characters: each has a name, class, race, spec and gear. The list and the character last
+ * Saved characters: each has a name (and a description if the player gives one), class, race, spec and gear. The list and the character last
  * shown are kept in the browser's local storage, so the planner reopens on it.
  */
 import type { Build } from './build.ts'
@@ -13,6 +13,8 @@ import { SLOT_KEYS } from './build.ts'
 export interface Character {
   id: string
   name: string
+  /** The player's own note to tell versions of a character apart, such as "ZG set"; shown beside the name. */
+  description?: string
   classId: number
   raceId: number
   specId?: number
@@ -60,6 +62,9 @@ export function parseRoster(text: string | null): Roster {
     )
     for (const c of characters) {
       if (typeof c.gear !== 'object' || c.gear === null) c.gear = {}
+      const description = typeof c.description === 'string' ? c.description.trim() : ''
+      if (description) c.description = description
+      else delete c.description
       const weights = cleanWeights(c.weights)
       if (weights) c.weights = weights
       else delete c.weights
@@ -114,6 +119,19 @@ export function upsertCharacter(roster: Roster, character: Character): Roster {
 export function removeCharacter(roster: Roster, id: string): Roster {
   const characters = roster.characters.filter((c) => c.id !== id)
   return { characters, ...(roster.activeId !== id && roster.activeId && { activeId: roster.activeId }) }
+}
+
+/**
+ * The saved character a shared build is for: the same name (ignoring case and spaces around it)
+ * and, when the build says, the same class. A link back from a simulator is nearly always for a
+ * character the player already has. Undefined when none matches.
+ */
+export function matchCharacter(roster: Roster, build: Pick<Build, 'name' | 'classId'>): Character | undefined {
+  const name = build.name?.trim().toLowerCase()
+  if (!name) return undefined
+  return roster.characters.find(
+    (c) => c.name.trim().toLowerCase() === name && (build.classId === undefined || c.classId === build.classId),
+  )
 }
 
 /** A character as a build (for the gear and stat helpers and for share links). */

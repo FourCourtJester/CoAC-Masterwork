@@ -49,6 +49,13 @@ describe('statTotals as the server works them out', () => {
     expect(w.rangedAttackPower).toBe(60 + 80 - 10)
   })
 
+  it('rounds multiplied attack power to the nearest point, as the game shows it', () => {
+    // 405 × 1.12 = 453.6: the character panel shows 454 (Boon of the Bear with Bountiful Boons).
+    const boon: SourcedEffect[] = [{ target: 'attackPower', value: 12, percent: true }]
+    const t = statTotals(warrior, human, [item(1, { stats: { attackPower: 5 } })], boon, 60)
+    expect(t.attackPower).toBe(454)
+  })
+
   it('counts consumables like talents, under a part of their own', () => {
     const buffs: SourcedEffect[] = [
       { target: 'strength', value: 25, source: CONSUMABLES },
@@ -78,6 +85,9 @@ describe('statTotals as the server works them out', () => {
     const more = statTotals(primalist, human, [item(1, { stats: { agility: 100 } })])
     const dim = 100 * perPoint
     expect(more.dodge).toBeCloseTo(5.6097 + 80 * perPoint + (dim * 116.890707) / (dim + 116.890707 * 0.972))
+    // The game's sheet shows the plain sum; nothing to show without diminished sources.
+    expect(more.sheet?.dodge).toBeCloseTo(5.6097 + 80 * perPoint + dim)
+    expect(t.sheet).toBeUndefined()
   })
 
   it('multiplies percentages and takes shares of other stats', () => {
@@ -95,6 +105,18 @@ describe('statTotals as the server works them out', () => {
     expect(t.attackPower).toBe(110 * 2 - 20 + 40)
     expect(t.spellPower).toBe(Math.trunc(70 * 0.25))
     expect(t.gives.agility).toContainEqual({ label: 'Attack Power', value: 40 })
+  })
+
+  it("adds the class's adjustment for the race to the race's stats, stopping at zero", () => {
+    const orc: RaceInfo = { id: 2, name: 'Orc', stats: { strength: 3, agility: -3, stamina: 1, intellect: -3, spirit: 2 } }
+    const cls: ClassInfo = { ...primalist, raceStats: { 2: { strength: 4, intellect: -100 } } }
+    const t = statTotals(cls, orc, [])
+    expect(t.primary.strength).toBe(100 + 3 + 4)
+    expect(t.primary.intellect).toBe(0)
+    expect(t.primary.agility).toBe(80 - 3)
+    expect(t.parts.strength).toContainEqual({ label: 'Race', value: 7 })
+    // Another race has none.
+    expect(statTotals(cls, human, []).primary.strength).toBe(100)
   })
 
   it('counts Body Builder only while Strength is below unbuffed Agility', () => {
@@ -178,5 +200,25 @@ describe('statTotals as the server works them out', () => {
     const shielded = statTotals({ ...warrior, proficiency: { ...warrior.proficiency!, armor: [1, 2, 3, 4, 6] } }, human, [])
     expect(shielded.block).toBe(5)
     expect(shielded.blockValue).toBe(Math.trunc(120 * 0.5 - 10))
+  })
+})
+
+describe('haste', () => {
+  const haste = (value: number, source?: string): SourcedEffect => ({ target: 'hasteSpell', value, ...(source && { source }) }) as SourcedEffect
+
+  it('multiplies its sources, as the server applies each one by itself', () => {
+    const t = statTotals(primalist, human, [], [haste(10), haste(10, 'Boon of the Hawk')])
+    expect(t.bonus.hasteSpell).toBeCloseTo(21)
+    expect(t.bonusParts.hasteSpell).toEqual([
+      { label: 'Talents', value: expect.closeTo(10) },
+      { label: 'Boon of the Hawk', value: expect.closeTo(10) },
+    ])
+    // Two talents under one label multiply too.
+    expect(statTotals(primalist, human, [], [haste(10), haste(10)]).bonusParts.hasteSpell).toEqual([{ label: 'Talents', value: expect.closeTo(21) }])
+  })
+
+  it('takes a slow as a longer cast time, not as haste taken away', () => {
+    expect(statTotals(primalist, human, [], [haste(-10)]).bonus.hasteSpell).toBeCloseTo(-100 / 11)
+    expect(statTotals(primalist, human, [], [haste(10), haste(-10)]).bonus.hasteSpell).toBeCloseTo(0)
   })
 })

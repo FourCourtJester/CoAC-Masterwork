@@ -7,7 +7,12 @@ slots, and see the stats. A build lives in the page's link, so sharing the link 
 the last build is kept in the browser. The item browser is at `#/items`.
 
 Live at [fourcourtjester.github.io/CoAC-Masterwork](https://fourcourtjester.github.io/CoAC-Masterwork/). A fan
-project for [Conquest of AzerothCore](https://coa-core.cc/), not made or endorsed by Blizzard.
+project for [Conquest of AzerothCore](https://coa-core.org/), not made or endorsed by Blizzard.
+
+The **Masterwork** add-on copies your in-game character as a planner link (`/mw copy`).
+Download it from [Releases](https://github.com/FourCourtJester/CoAC-Masterwork/releases/latest);
+the repository's releases are the add-on's, and the site itself deploys from `main`. See
+[docs/addon.md](docs/addon.md).
 
 If it's useful to you, you can support it through
 [GitHub Sponsors](https://github.com/sponsors/FourCourtJester) or

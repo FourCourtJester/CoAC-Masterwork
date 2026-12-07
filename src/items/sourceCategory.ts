@@ -39,10 +39,11 @@ const ORDER: ItemSource['type'][] = ['drop', 'quest', 'vendor', 'crafted', 'upgr
 /** The category and detail of an item's main source. */
 export function sourceCategory(item: Item, mapsById: Map<number, MapInfo>): CategorisedSource {
   if (item.tag?.text === 'Worldforged') {
-    // An upgraded rank has no place of its own: it comes from the Guardian of Time.
-    const where = placeNames(item.sources, mapsById)
+    // An upgraded rank comes from the Guardian of Time (in Stormwind and Orgrimmar); the first rank
+    // from where it lies.
     const upgrade = item.sources.find((s) => s.type === 'upgrade')
-    return { category: 'worldforged', detail: where || (upgrade ? `${upgrade.name ?? 'Guardian of Time'} upgrade` : '') }
+    if (upgrade) return { category: 'worldforged', detail: `${upgrade.name ?? 'Guardian of Time'} upgrade` }
+    return { category: 'worldforged', detail: placeNames(item.sources, mapsById) }
   }
   const type = ORDER.find((t) => item.sources.some((s) => s.type === t))
   const sources = item.sources.filter((s) => s.type === type)

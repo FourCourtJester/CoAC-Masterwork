@@ -1,7 +1,20 @@
 import { describe, expect, it } from 'vitest'
 import type { ClassInfo } from '../data/schema.ts'
 import { statTotals } from './build.ts'
-import { cleanTalents, conditionalBuffs, parseTalents, serializeTalents, talentEffects, talentWield, trackTalents } from './talents.ts'
+import {
+  boostedBuffEffects,
+  classBuffChoices,
+  classBuffEffects,
+  cleanTalents,
+  conditionalBuffs,
+  parseTalents,
+  serializeTalents,
+  setClassBuff,
+  sharedName,
+  talentEffects,
+  talentWield,
+  trackTalents,
+} from './talents.ts'
 
 const cls = {
   id: 12,
@@ -168,6 +181,59 @@ describe('a conditional buff', () => {
   })
 })
 
+describe("the class's stances and buffs", () => {
+  const buffs = [
+    { id: 100, spell: 101, name: 'Battle Stance', stance: true, groups: [-1], effects: [{ target: 'critMelee', value: 3 }] },
+    { id: 200, spell: 200, name: 'Defensive Stance', stance: true, groups: [-1], effects: [{ target: 'armor', value: 10, percent: true }] },
+    {
+      id: 300,
+      spell: 300,
+      name: 'Battle Shout',
+      effects: [
+        { target: 'strength', value: 25 },
+        { target: 'agility', value: 15 },
+        { target: 'block', value: 50, notCounted: 'unmodelled' },
+      ],
+      // Savagery: 10% more of everything a rank; and 5 more of the second effect.
+      boosts: [
+        { talent: 1, ranks: [10, 20, 30], percent: true },
+        { talent: 1, ranks: [5, 5, 5], effects: [1] },
+      ],
+    },
+  ]
+  const warrior = { ...cls, buffs } as unknown as ClassInfo
+
+  it('counts only those switched on, under Conditional, and one of each group', () => {
+    expect(classBuffEffects(warrior, 7, {})).toEqual([])
+    expect(classBuffEffects(warrior, 7, { '100s': 1, '200s': 1 })).toEqual([{ target: 'critMelee', value: 3, source: 'Conditional' }])
+    const totals = statTotals(warrior, undefined, [], classBuffEffects(warrior, 7, { '300s': 1 }))
+    expect(totals.primary.strength).toBe(75)
+  })
+
+  it('switches the others of its group off', () => {
+    expect(setClassBuff(warrior, { '100s': 1, '300s': 1 }, buffs[1] as never, true)).toEqual({ '200s': 1, '300s': 1 })
+    expect(setClassBuff(warrior, { '100s': 1 }, buffs[0] as never, false)).toEqual({})
+  })
+
+  it("adds its talents' boosts at their ranks, all effects' first, rounded down", () => {
+    const shout = buffs[2] as never
+    expect(boostedBuffEffects(shout, new Map())).toBe(buffs[2]!.effects)
+    // Rank 2: 20% more of each, then 5 more of the second, in a step of its own.
+    expect(boostedBuffEffects(shout, new Map([[1, 2]])).map((e) => e.value)).toEqual([30, 23, 60])
+    // What isn't counted stays so.
+    expect(classBuffEffects(warrior, 7, { 1: 3, '300s': 1 })).toEqual([
+      { target: 'strength', value: 32, source: 'Conditional' },
+      { target: 'agility', value: 24, source: 'Conditional' },
+      { target: 'block', value: 65, notCounted: 'unmodelled' },
+    ])
+  })
+
+  it('goes through a share link and storage', () => {
+    expect(parseTalents(serializeTalents({ 1: 2, '100s': 1 }))).toEqual({ 1: 2, '100s': 1 })
+    expect(cleanTalents({ '100s': 2, '200s': 1 })).toEqual({ '200s': 1 })
+  })
+})
+
 describe('random rolls', () => {
   it('equips a roll with its item and clears it with the slot', async () => {
     const { equip, parseBuild, serializeBuild } = await import('./build.ts')
@@ -185,5 +251,42 @@ describe('random rolls', () => {
       stats: { strength: 5, critRating: 4 },
     })
     expect(rolled).toMatchObject({ name: 'Black Dragonscale Shoulders of Critical Might', stats: { strength: 5, stamina: 11, critRating: 4 } })
+  })
+})
+
+describe('classBuffChoices', () => {
+  const buff = (id: number, name: string, groups?: number[], stance?: true) => ({ id, spell: id, name, groups, stance, effects: [] })
+  const buffs = [
+    buff(1, 'Boon of the Bear', [9], true),
+    buff(2, 'Earthen Endurance', [60]),
+    buff(3, 'Boon of the Hawk', [9], true),
+    buff(4, 'Grove Instinct', [7, 51]),
+    buff(5, 'Primal Instinct', [7, 50]),
+    buff(6, 'Boon of the Wolf', [9], true),
+  ]
+
+  it('gathers buffs that are one at a time into named choices: stances, then other sets, then the rest', () => {
+    const entries = classBuffChoices(buffs)
+    expect(entries.map((e) => ('buff' in e ? e.buff.name : `${e.name}: ${e.options.map((o) => o.id).join(',')}`))).toEqual([
+      'Boon: 1,3,6',
+      'Instinct: 4,5',
+      'Earthen Endurance',
+    ])
+    expect(entries[0]).toMatchObject({ stances: true })
+    expect(entries[1]).toMatchObject({ stances: false })
+  })
+
+  it('keeps buffs apart when not each rules out every other', () => {
+    // 1 and 3 each clash with 2, but not with each other.
+    const chain = [buff(1, 'Ice Ward', [1]), buff(2, 'Fire Ward', [1, 2]), buff(3, 'Bone Ward', [2])]
+    expect(classBuffChoices(chain).every((e) => 'buff' in e)).toBe(true)
+  })
+
+  it('names a choice from the words its buffs share', () => {
+    expect(sharedName(['Boon of the Bear', 'Boon of the Hawk'])).toBe('Boon')
+    expect(sharedName(['Grove Instinct', 'Primal Instinct'])).toBe('Instinct')
+    expect(sharedName(['Runic Tattoos: Arcane', 'Runic Tattoos: Earth'])).toBe('Runic Tattoos')
+    expect(sharedName(['Greater Mark of Korth’azz', "Mark of Korth'azz"])).toBe("Mark of Korth'azz")
+    expect(sharedName(['Brutal Roar', 'Enduring Shout'])).toBeUndefined()
   })
 })

@@ -1,0 +1,6 @@
+## Interface: 30300
+## Title: Masterwork
+## Notes: Copies your character as a Masterwork gear planner link. /mw copy
+## Author: FourCourtJester
+## Version: @VERSION@
+Masterwork.lua

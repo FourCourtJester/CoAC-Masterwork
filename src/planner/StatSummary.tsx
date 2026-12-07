@@ -139,7 +139,7 @@ export function StatSummary({
         {view === 'conditionals' && (
           <span
             className="stat-summary-hint"
-            data-tip="Buffs your talents cast, procs and forms, debuffs kept up on the target, and your race's passives. Switch on what's up: the Stats view counts it; item scores leave it out."
+            data-tip="Your class's stances and buffs, buffs your talents cast, procs and forms, debuffs kept up on the target, and your race's passives. Switch on what's up: the Stats view counts it; item scores leave it out."
           >
             Switch on what&apos;s up: counted in Stats, not in item scores.
           </span>

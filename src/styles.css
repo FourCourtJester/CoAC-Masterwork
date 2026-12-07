@@ -109,12 +109,22 @@ button {
   border-bottom: 1px solid var(--border);
 }
 
-/* Plain inline text: " Gear Planner" is a span only so phones can hide it. */
+/* Our mark and the title; " Gear Planner" is a span only so phones can hide it. */
 .app-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   white-space: nowrap;
   color: var(--accent);
   font-weight: 700;
   text-decoration: none;
+}
+
+/* Our mark, before the title. */
+.app-logo {
+  width: 26px;
+  height: 26px;
+  flex: none;
 }
 
 .app-crest {
@@ -158,7 +168,7 @@ button {
   color: var(--text);
 }
 
-/* CoAC's crest, beside the GitHub icon: a link to coa-core.cc. */
+/* CoAC's crest, beside the GitHub icon: a link to CoAC's site. */
 .app-site {
   display: flex;
   opacity: 0.85;
@@ -191,7 +201,14 @@ button {
   background: var(--surface-2);
 }
 
-/* Hourglass, the raid sim: in the bar but not a page yet. */
+/* Hourglass, the raid sim: another site, so it opens in a new tab and says so. */
+.app-nav a.app-nav-external {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Hourglass before it opens: not a link, dimmed, with a Soon badge (HOURGLASS_LIVE in links.ts). */
 .app-nav-soon {
   display: flex;
   align-items: center;
@@ -256,6 +273,7 @@ button {
   }
 
   /* No room for the sim's entry beside the pages. */
+  .app-nav a.app-nav-external,
   .app-nav-soon {
     display: none;
   }
@@ -376,14 +394,41 @@ button {
 
 .character-badge {
   display: flex;
+  flex: 1 1 320px;
   align-items: center;
   gap: 12px;
+  min-width: 0;
 }
 
+.character-badge > div {
+  min-width: 0;
+}
+
+/* Names have no length limit: a long one is cut off with an ellipsis, and the description after it still shows. */
 .character-name {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
   font-size: 1.5em;
   font-weight: 700;
   line-height: 1.2;
+  white-space: nowrap;
+}
+
+.character-name-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The player's description, after the name: quieter, so the name still leads. */
+.character-tagline {
+  overflow: hidden;
+  flex: 0 1 auto;
+  min-width: 4em;
+  color: var(--muted);
+  font-size: 0.6em;
+  font-weight: 600;
+  text-overflow: ellipsis;
 }
 
 .character-desc {
@@ -398,7 +443,10 @@ button {
 
 .character-switch select {
   width: auto;
-  min-width: 260px;
+  min-width: min(260px, calc(100vw - 80px));
+  /* A long name or description is cut off rather than widening the bar, and never past a phone's screen. */
+  max-width: min(420px, calc(100vw - 80px));
+  text-overflow: ellipsis;
 }
 
 /* Square buttons holding just an icon. */
@@ -418,6 +466,25 @@ button {
 .icon-button:hover {
   background: var(--surface-2);
   color: var(--text);
+}
+
+.icon-button-off,
+.icon-button-off:hover {
+  background: transparent;
+  color: var(--muted);
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* Hover tints that say what a button does: light blue to share, Hourglass yellow to sim, red to delete. */
+.icon-button-share:hover {
+  border-color: #4a7fc4;
+  color: #8cc4ff;
+}
+
+.icon-button-sim:hover {
+  border-color: #a8873a;
+  color: var(--accent);
 }
 
 .icon-button-danger:hover {
@@ -972,7 +1039,7 @@ button {
   position: relative;
 }
 
-/* Room at the right edge for the coa-core.cc link. */
+/* Room at the right edge for the CoAC's site link. */
 .enchant-row,
 .item-list-header.enchant-list-header {
   padding-right: 32px;
@@ -1509,6 +1576,48 @@ button.enchant-row:hover {
   margin: 0;
 }
 
+/* Stances and buffs that are one at a time: a named set, its options side by side as radio buttons. */
+.talent-choice-set {
+  margin-bottom: 6px;
+}
+
+.talent-choice-set-head {
+  margin: 0 0 6px 2px;
+  font-size: 0.78em;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text);
+}
+
+.talent-choice-options {
+  display: grid;
+  grid-template-columns: repeat(min(var(--options), 3), minmax(0, 1fr));
+  gap: 6px;
+}
+
+@media (max-width: 900px) {
+  .talent-choice-options {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.talent-choice-options .talent {
+  border-color: color-mix(in srgb, var(--border) 70%, transparent);
+}
+
+.talent-choice-options .talent.on {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.talent input[type='radio'] {
+  width: auto;
+  min-height: 0;
+  margin: 6px 0 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
 /* What spans both trees: the spec's track, the lists. */
 .talent-wide {
   grid-column: 1 / -1;
@@ -1531,10 +1640,20 @@ button.enchant-row:hover {
   }
 }
 
-/* Each: an icon, then the slot's name and its pick in line, the game text below. */
+/* Each: an icon in line with the slot's name and its pick, the game text below. */
 .consumable {
   grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
+  align-items: start;
+}
+
+.consumable .talent-icon {
+  margin-top: 10px;
+}
+
+.consumable .talent-text {
+  margin-top: 6px;
+  padding: 0 4px 2px 0;
+  line-height: 1.45;
 }
 
 .consumable .talent-icon,
@@ -1547,8 +1666,47 @@ button.enchant-row:hover {
   grid-template-columns: 8.5rem minmax(0, 28rem);
 }
 
+/* An empty slot's stand-in icon, greyed like the gear's empty slots. */
+.consumable-empty .item-icon {
+  filter: grayscale(1) brightness(0.85);
+}
+
+/* Removes the slot's pick: a red x inside its list, left of the list's arrow. */
+.consumable-pick {
+  position: relative;
+  display: block;
+}
+
+.consumable-clear {
+  position: absolute;
+  top: 50%;
+  right: 30px;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: none;
+  color: #e5534b;
+  cursor: pointer;
+}
+
+.consumable-clear:hover,
+.consumable-clear:focus-visible {
+  border-color: #e5534b;
+  background: color-mix(in srgb, #e5534b 15%, transparent);
+}
+
 .consumable-select {
   width: 100%;
+}
+
+.consumable-select.has-clear {
+  padding-right: 38px;
 }
 
 .talent-track-hint {
@@ -2426,9 +2584,17 @@ button.enchant-row:hover {
   box-shadow: 0 24px 64px rgb(0 0 0 / 0.6);
 }
 
+/* The title and close button stay at the top while a long dialog (Help, the changelog) scrolls. */
 .modal-head {
   display: flex;
   align-items: center;
+  position: sticky;
+  top: -20px;
+  z-index: 2;
+  margin: -20px -24px 0;
+  padding: 12px 24px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
 }
 
 .modal-head h2 {
@@ -2448,10 +2614,22 @@ button.enchant-row:hover {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  margin: 0 -24px -20px;
-  padding: 10px 24px;
+  margin: -4px -24px -20px;
+  padding: 8px 24px;
   border-top: 1px solid var(--border);
   background: var(--surface);
+}
+
+/* Slimmer buttons in the footer, so a full dialog fits a laptop screen without scrolling. */
+.modal-foot .button-primary,
+.modal-foot .button-secondary {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+/* A little tighter between the creator's sections than other dialogs, so it fits a laptop screen. */
+.modal.creator {
+  gap: 12px;
 }
 
 .creator-label {
@@ -2475,11 +2653,19 @@ button.enchant-row:hover {
   margin: 0;
 }
 
-/* The same width for the Name and Race labels: the race toggle lines up with the name input. */
+/* The same width for the Name, Description and Race labels: the inputs and the race toggle line up. */
 .creator-name .creator-label,
 .creator-section-head .creator-label {
   flex: none;
-  width: 48px;
+  width: 88px;
+}
+
+.creator-description {
+  margin-top: -6px;
+}
+
+.creator-description input {
+  font-size: 1em;
 }
 
 .creator-name input {
@@ -2875,7 +3061,7 @@ button.enchant-row:hover {
   text-align: right;
 }
 
-/* A link to coa-core.cc laid over the end of each row; the row keeps room for it. */
+/* A link to CoAC's site laid over the end of each row; the row keeps room for it. */
 .item-list-links .item-row,
 .item-list-links .item-list-header {
   padding-right: 32px;
@@ -3262,6 +3448,11 @@ button.enchant-row:hover {
 .tip-source {
   padding-left: 10px;
   color: var(--muted);
+}
+
+/* A second table (spell haste under melee haste). */
+.tip-more {
+  margin-top: 8px;
 }
 
 .tip-source-zero .tip-num {

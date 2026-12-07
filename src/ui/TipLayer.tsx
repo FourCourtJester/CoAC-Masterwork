@@ -102,19 +102,10 @@ function RichTipBody({ tip }: { tip: RichTip }) {
   return (
     <>
       <div className="tip-title">{tip.head}</div>
-      {tip.total && (
-        <div className="tip-total">
-          <span>{tip.total.label}</span>
-          <span className="tip-num">{tip.total.value}</span>
-        </div>
-      )}
-      {tip.rows?.map((r) => (
-        <div key={r.label} className={r.zero ? 'tip-source tip-source-zero' : 'tip-source'}>
-          <span>
-            {r.label}
-            {r.note && <span className="tip-note"> {r.note}</span>}
-          </span>
-          <span className="tip-num">{r.value}</span>
+      <TipTable total={tip.total} rows={tip.rows} />
+      {tip.more?.map((m) => (
+        <div key={m.total.label} className="tip-more">
+          <TipTable total={m.total} rows={m.rows} />
         </div>
       ))}
       {!!tip.text?.length && (
@@ -123,6 +114,29 @@ function RichTipBody({ tip }: { tip: RichTip }) {
           {tip.text.map((line, i) => (line ? <div key={i}>{greenNumbers(line)}</div> : <div key={i} className="tip-gap" />))}
         </>
       )}
+    </>
+  )
+}
+
+/** A figure and the rows it comes from. */
+function TipTable({ total, rows }: Pick<RichTip, 'total' | 'rows'>) {
+  return (
+    <>
+      {total && (
+        <div className="tip-total">
+          <span>{total.label}</span>
+          <span className="tip-num">{total.value}</span>
+        </div>
+      )}
+      {rows?.map((r) => (
+        <div key={r.label} className={r.zero ? 'tip-source tip-source-zero' : 'tip-source'}>
+          <span>
+            {r.label}
+            {r.note && <span className="tip-note"> {r.note}</span>}
+          </span>
+          <span className="tip-num">{r.value}</span>
+        </div>
+      ))}
     </>
   )
 }

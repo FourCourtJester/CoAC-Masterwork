@@ -9,6 +9,8 @@ import { SCHEMA_VERSION, type ItemDataFile } from './schema.ts'
 export interface Manifest {
   schemaVersion: number
   dataVersion: string
+  /** The data's release, e.g. `2026-11-28+2`; see ItemDataFile.release. */
+  release?: string
   files: { items: string }
 }
 

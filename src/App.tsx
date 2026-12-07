@@ -5,7 +5,7 @@ import { ItemDataProvider, RequireItemData, useItemData, useItemDataState } from
 import { HoverTooltipProvider } from './items/HoverTooltip.tsx'
 import { ItemDetail } from './items/ItemDetail.tsx'
 import { Planner } from './planner/Planner.tsx'
-import { COAC_CREST, COAC_SITE, REPO_URL } from './data/links.ts'
+import { ADDON_URL, COAC_CREST, COAC_DOMAIN, COAC_SITE, HOURGLASS_LIVE, HOURGLASS_URL, REPO_URL } from './data/links.ts'
 import { useState } from 'react'
 import { HelpDialog } from './ui/HelpDialog.tsx'
 import { Icon } from './ui/icons.tsx'
@@ -19,7 +19,10 @@ function Layout() {
     <div className="app">
       <header className="app-header">
         <Link to="/" className="app-title">
-          Masterwork<span className="app-title-rest"> Gear Planner</span>
+          <img className="app-logo" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" />
+          <span>
+            Masterwork<span className="app-title-rest"> Gear Planner</span>
+          </span>
         </Link>
         <nav className="app-nav" aria-label="Pages">
           <NavLink to="/" end>
@@ -27,21 +30,50 @@ function Layout() {
           </NavLink>
           <NavLink to="/items">Items</NavLink>
           <NavLink to="/enchants">Enchants</NavLink>
-          {/* Not a link yet: the raid sim is still being made. Focusable so its tip shows by keyboard too. */}
-          <span
-            className="app-nav-soon"
-            role="link"
-            aria-disabled="true"
-            tabIndex={0}
-            data-tip={'CoA Hourglass Raid Sim\nComing soon: a raid simulator for Conquest of AzerothCore is on its way.'}
+          {HOURGLASS_LIVE ? (
+            <a
+              className="app-nav-external"
+              href={HOURGLASS_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-tip={'CoA Hourglass Raid Sim\nA raid simulator for Conquest of AzerothCore, in a new tab. Paste a share link from here to sim your build.'}
+            >
+              Hourglass <Icon name="external" size={12} />
+            </a>
+          ) : (
+            // Not a link yet: the raid sim is nearly ready. Focusable so its tip shows by keyboard too.
+            <span
+              className="app-nav-soon"
+              role="link"
+              aria-disabled="true"
+              tabIndex={0}
+              data-tip={'CoA Hourglass Raid Sim\nComing soon: a raid simulator for Conquest of AzerothCore, which will sim your builds from here.'}
+            >
+              Hourglass <span className="app-nav-badge">Soon</span>
+            </span>
+          )}
+          <a
+            className="app-nav-external"
+            href={ADDON_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-tip={'Masterwork add-on\nA game add-on that copies your character as a planner link: type /mw copy in the game. Download it from GitHub, in a new tab.'}
           >
-            Hourglass <span className="app-nav-badge">Soon</span>
-          </span>
+            Add-on <Icon name="external" size={12} />
+          </a>
         </nav>
         <div className="app-header-end">
           {info && (
-            <span className="app-data" data-tip={`Data version ${info.dataVersion}`}>
-              Phase {info.phase} · server {info.source.serverCommit?.slice(0, 7) ?? info.source.sourceRevision.slice(0, 7)}
+            <span
+              className="app-data"
+              data-tip={[
+                info.release
+                  ? `Data ${info.release}\nServer ${info.source.serverTag} (${info.source.serverCommit?.slice(0, 7)})`
+                  : `Server ${info.source.serverCommit?.slice(0, 7) ?? info.source.sourceRevision.slice(0, 7)}`,
+                `Data version ${info.dataVersion}`,
+              ].join('\n')}
+            >
+              Phase {info.phase}
             </span>
           )}
           <button type="button" className="app-help" aria-label="How to use the planner" data-tip="How to use the planner" onClick={() => setHelp(true)}>
@@ -52,8 +84,8 @@ function Layout() {
             href={COAC_SITE}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="Conquest of AzerothCore's site, coa-core.cc"
-            data-tip="Conquest of AzerothCore (coa-core.cc)"
+            aria-label={`Conquest of AzerothCore's site, ${COAC_DOMAIN}`}
+            data-tip={`Conquest of AzerothCore (${COAC_DOMAIN})`}
           >
             <img className="app-crest" src={COAC_CREST} alt="" onError={(e) => (e.currentTarget.style.display = 'none')} />
           </a>

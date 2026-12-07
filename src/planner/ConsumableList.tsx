@@ -1,7 +1,9 @@
+import { CONSUMABLE_SLOT_ICONS } from '../data/consumableIcons.ts'
 import type { Consumable, Item, TalentEffect } from '../data/schema.ts'
 import { GameText } from '../items/GameText.tsx'
 import { ItemIcon } from '../items/ItemIcon.tsx'
 import { itemStatsShort } from '../items/statText.ts'
+import { Icon } from '../ui/icons.tsx'
 import {
   CONSUMABLE_SLOTS,
   type ConsumableChoices,
@@ -62,17 +64,18 @@ export function ConsumableList({ consumables, choices, onChoose, classId, equipp
             const selectId = `consumable-${key}`
             return (
               <li key={key} className={`talent consumable${chosen && fits && !flasked ? ' on' : ''}`}>
-                <span className="talent-icon">
-                  <ItemIcon icon={chosen?.icon} size="small" />
+                <span className={`talent-icon${chosen ? '' : ' consumable-empty'}`}>
+                  <ItemIcon icon={chosen?.icon ?? CONSUMABLE_SLOT_ICONS[key]} size="small" />
                 </span>
                 <div className="talent-body">
                   <div className="talent-head">
                     <label htmlFor={selectId} className="talent-name">
                       {label}
                     </label>
+                    <span className="consumable-pick">
                     <select
                       id={selectId}
-                      className="consumable-select"
+                      className={`consumable-select${chosen ? ' has-clear' : ''}`}
                       value={id ?? ''}
                       disabled={!options.length && !chosen}
                       onChange={(e) => onChoose(key, e.target.value ? Number(e.target.value) : undefined)}
@@ -88,6 +91,18 @@ export function ConsumableList({ consumables, choices, onChoose, classId, equipp
                         )
                       })}
                     </select>
+                    {chosen && (
+                      <button
+                        type="button"
+                        className="consumable-clear"
+                        aria-label={`Remove ${chosen.name}`}
+                        data-tip={`Remove ${chosen.name}`}
+                        onClick={() => onChoose(key, undefined)}
+                      >
+                        <Icon name="x" size={14} />
+                      </button>
+                    )}
+                    </span>
                   </div>
                   {chosen && (
                     <div className="talent-text">

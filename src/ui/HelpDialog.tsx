@@ -1,4 +1,4 @@
-import { COAC_SITE, ISSUES_URL } from '../data/links.ts'
+import { COAC_DOMAIN, COAC_SITE, ISSUES_URL } from '../data/links.ts'
 import { Dialog } from './Dialog.tsx'
 
 /** How to use the site, from the top bar's help button. */
@@ -24,7 +24,7 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
             It&rsquo;s a fan project, not made by the CoAC team or Blizzard. For the game itself (accounts,
             downloads, news) go to{' '}
             <a href={COAC_SITE} target="_blank" rel="noopener noreferrer">
-              coa-core.cc
+              {COAC_DOMAIN}
             </a>
             ; for a problem with the planner,{' '}
             <a href={ISSUES_URL} target="_blank" rel="noopener noreferrer">
@@ -42,7 +42,11 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
           </li>
           <li>Characters are saved in this browser. Switch between them from the menu beside the name; the pencil edits one.</li>
           <li>
-            The link button copies a link to the character, with its gear, enchants, weights, talents and consumables. Whoever opens it can save a copy.
+            The link button copies a link to the character, with its gear, enchants, weights, talents, conditionals and consumables. Whoever opens it can save a copy.
+          </li>
+          <li>
+            <strong>Add-on</strong> in the top bar downloads Masterwork, a game add-on. Type <code>/mw copy</code> in the game, press Ctrl+C and
+            open the link here: your race, spec, talents and gear, rolls and enchants included, ready to save.
           </li>
         </ul>
       </section>
@@ -55,7 +59,7 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
             Crafted gear rolls a random bonus (&ldquo;of the Tiger&rdquo;). Click the item to see every roll with its score, then pick
             the one you want.
           </li>
-          <li>The arrow at the end of a row opens the item on coa-core.cc.</li>
+          <li>The arrow at the end of a row opens the item on {COAC_DOMAIN}.</li>
           <li>
             Hover a slot that can be enchanted and click the enchant button in its corner to pick an enchant. The enchant belongs
             to the slot, so it stays when you change the item, and counts while the item can take it. Enchants with a * do more
@@ -85,9 +89,10 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
             tier of their track. Bonuses for a weapon type count with a fitting weapon; ones needing a shield are listed but not counted.
           </li>
           <li>
-            <strong>Conditionals</strong> lists what your talents give only some of the time (buffs you cast, buffs from a proc at
-            their most stacks, bonuses in a form), off until you switch them on; Stats then counts them (item scores don&rsquo;t).
-            Debuffs your talents put on the target count while kept up, and your race&rsquo;s passives are listed there too.
+            <strong>Conditionals</strong> lists what you have only some of the time: your class&rsquo;s stances and long buffs,
+            what your talents give (buffs you cast, buffs from a proc at their most stacks, bonuses in a form) and debuffs they put
+            on the target. They&rsquo;re off until you switch them on; Stats then counts them (item scores don&rsquo;t). Your
+            race&rsquo;s passives are listed there too.
           </li>
           <li>
             <strong>Consumables</strong>: a flask or a battle and a guardian elixir, a food, and an oil or stone for each weapon,

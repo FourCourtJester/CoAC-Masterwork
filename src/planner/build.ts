@@ -2,11 +2,11 @@
  * A planned character: class, race and the item in each gear slot. Builds live in the URL (so a link
  * shares one) and in the browser's storage (so the planner reopens on the last one).
  */
-import type { Item, Proficiency, Wield } from '../data/schema.ts'
+import type { ClassInfo, Enchant, Item, Proficiency, Wield } from '../data/schema.ts'
 import { parseWeights, serializeWeights, type Weights } from './statLines.ts'
 import { parseTalents, serializeTalents, type TalentChoices } from './talents.ts'
 import { parseRolls, type RollIds, serializeRolls } from './rolls.ts'
-import { parseEnchants } from './enchants.ts'
+import { enchantFits, parseEnchants } from './enchants.ts'
 import { parseConsumables, serializeConsumables, type ConsumableChoices } from './consumables.ts'
 
 export interface GearSlot {
@@ -96,20 +96,85 @@ export interface Build {
 
 export const EMPTY_BUILD: Build = { gear: {} }
 
-/** The longest character name the creator takes. */
-export const NAME_MAX = 24
+/** Translates what the game's add-on writes in a link into the planner's IDs (see `parseBuild`). */
+export interface LinkIds {
+  /** A class by its token ("BARBARIAN"). */
+  classOf(token: string): number | undefined
+  /** A race by its token, the race's file name ("NightElf", "Scourge"). */
+  raceOf(token: string): number | undefined
+  /**
+   * The enchanting spell (`Enchant.id`) for a SpellItemEnchantment ID on `item`: one enchantment can
+   * be several slots' spells (+7 Strength is Greater Strength on bracers and on gloves).
+   */
+  enchantOf(enchantment: number, item?: number): number | undefined
+}
+
+/**
+ * The stock races' tokens (`UnitRace`'s second value): fixed since the original game, so kept here
+ * rather than in the data.
+ */
+export const RACE_TOKENS: Record<string, number> = {
+  HUMAN: 1,
+  ORC: 2,
+  DWARF: 3,
+  NIGHTELF: 4,
+  SCOURGE: 5,
+  UNDEAD: 5,
+  TAUREN: 6,
+  GNOME: 7,
+  TROLL: 8,
+  GOBLIN: 9,
+  BLOODELF: 10,
+  DRAENEI: 11,
+}
+
+type LinkEnchant = Pick<Enchant, 'id' | 'enchantment' | 'itemClass' | 'subclassMask' | 'inventoryTypeMask'>
+
+export function linkIds(
+  file: { characters?: { classes: Pick<ClassInfo, 'id' | 'token'>[] }; enchants?: LinkEnchant[] },
+  itemsById?: Map<number, Pick<Item, 'class' | 'subclass' | 'inventoryType'>>,
+): LinkIds {
+  const classes = new Map<string, number>()
+  for (const c of file.characters?.classes ?? []) if (c.token) classes.set(c.token.toUpperCase(), c.id)
+  // Several spells can put on one enchantment (a recipe and a scroll, or one per slot): the lowest
+  // spell ID that fits the item wins, else the lowest.
+  const enchants = new Map<number, LinkEnchant[]>()
+  for (const e of [...(file.enchants ?? [])].sort((a, b) => a.id - b.id)) {
+    if (e.enchantment === undefined) continue
+    const list = enchants.get(e.enchantment)
+    if (list) list.push(e)
+    else enchants.set(e.enchantment, [e])
+  }
+  return {
+    classOf: (token) => classes.get(token.toUpperCase()),
+    raceOf: (token) => RACE_TOKENS[token.toUpperCase()],
+    enchantOf: (enchantment, item) => {
+      const list = enchants.get(enchantment)
+      if (!list) return undefined
+      const target = item !== undefined ? itemsById?.get(item) : undefined
+      return ((target && list.find((e) => enchantFits(e, target))) || list[0])?.id
+    },
+  }
+}
 
 /**
  * Reads a build from a share link's parameters: n (name), c (class), r (race), s (spec), g (gear), w
- * (weights), t (talents), k (consumables), and x for rolls the data has no ID for. `g` lists the slots in
+ * (weights), t (talents), k (consumables), and x for rolls the data has no ID for. v is the data
+ * version the link was made with (`ItemDataFile.dataVersion`), for other tools reading the link;
+ * the planner itself doesn't need it. `g` lists the slots in
  * `GEAR_SLOTS` order, split by dots, each as `item-roll+enchant` with the roll and enchant left out
  * when there are none: `g=19372.19377..19436-1095+2621`. Rolls go by the game's ID, which `rollIds`
  * turns back into a suffix; without it they're dropped.
  *
  * Links from before 2026-12-04 have no `g`: a parameter per slot, rolls by name in x, and enchants
  * in e. Those still open.
+ *
+ * Links from the Masterwork add-on (`src=addon`, docs/addon.md) differ in two ways, which
+ * `linkIds` translates: c and r are the game's tokens (`c=BARBARIAN&r=NightElf`), and an enchant is
+ * the SpellItemEnchantment ID after `*` (`19372*1900`), not the enchanting spell after `+`. An
+ * unknown token or enchantment is dropped.
  */
-export function parseBuild(params: URLSearchParams, rollIds?: RollIds): Build {
+export function parseBuild(params: URLSearchParams, rollIds?: RollIds, linkIds?: LinkIds): Build {
   const id = (v: string | null | undefined) => {
     const n = Number(v)
     return v !== null && v !== undefined && v !== '' && Number.isInteger(n) && n > 0 ? n : undefined
@@ -122,7 +187,7 @@ export function parseBuild(params: URLSearchParams, rollIds?: RollIds): Build {
     // A link's `+` reads back as a space.
     const parts = g.replace(/ /g, '+').split('.')
     GEAR_SLOTS.forEach((slot, i) => {
-      const m = /^(\d*)(?:-(\d+))?(?:\+(\d+))?$/.exec(parts[i] ?? '')
+      const m = /^(\d*)(?:-(\d+))?(?:([+*])(\d+))?$/.exec(parts[i] ?? '')
       if (!m) return
       const item = id(m[1])
       if (item !== undefined) {
@@ -131,7 +196,8 @@ export function parseBuild(params: URLSearchParams, rollIds?: RollIds): Build {
         const suffix = roll !== undefined ? rollIds?.suffixOf(item, roll) : undefined
         if (suffix) rolls = { ...rolls, [slot.key]: suffix }
       }
-      const enchant = id(m[3])
+      const given = id(m[4])
+      const enchant = given !== undefined && m[3] === '*' ? linkIds?.enchantOf(given, item) : given
       if (enchant !== undefined) enchants = { ...enchants, [slot.key]: enchant }
     })
   } else {
@@ -146,9 +212,11 @@ export function parseBuild(params: URLSearchParams, rollIds?: RollIds): Build {
     rolls = Object.fromEntries(Object.entries(rolls).filter(([slot]) => gear[slot] !== undefined))
     if (!Object.keys(rolls).length) rolls = undefined
   }
-  const name = params.get('n')?.trim().slice(0, NAME_MAX)
-  const classId = id(params.get('c'))
-  const raceId = id(params.get('r'))
+  const name = params.get('n')?.trim()
+  const token = (v: string | null, of: ((token: string) => number | undefined) | undefined) =>
+    v && /^[a-z_]+$/i.test(v) ? of?.(v) : undefined
+  const classId = id(params.get('c')) ?? token(params.get('c'), linkIds?.classOf)
+  const raceId = id(params.get('r')) ?? token(params.get('r'), linkIds?.raceOf)
   const specId = id(params.get('s'))
   const weights = parseWeights(params.get('w'))
   const talents = parseTalents(params.get('t'))
@@ -172,7 +240,7 @@ export function parseBuild(params: URLSearchParams, rollIds?: RollIds): Build {
  * escape the `+` between an item and its enchant. A roll with no ID in `rollIds` (or none given)
  * goes in x by name.
  */
-export function serializeBuild(build: Build, rollIds?: RollIds): string {
+export function serializeBuild(build: Build, rollIds?: RollIds, dataVersion?: string): string {
   const parts: string[] = []
   const name = build.name?.trim()
   if (name) parts.push(`n=${encodeURIComponent(name)}`)
@@ -199,6 +267,7 @@ export function serializeBuild(build: Build, rollIds?: RollIds): string {
   if (build.talents && Object.keys(build.talents).length) parts.push(`t=${serializeTalents(build.talents)}`)
   if (build.consumables && Object.keys(build.consumables).length) parts.push(`k=${serializeConsumables(build.consumables)}`)
   if (Object.keys(named).length) parts.push(`x=${encodeURIComponent(serializeRolls(named))}`)
+  if (dataVersion) parts.push(`v=${encodeURIComponent(dataVersion)}`)
   return parts.join('&')
 }
 

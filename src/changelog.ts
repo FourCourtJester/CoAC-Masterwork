@@ -11,6 +11,34 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-07',
+    headline: 'Ready for Hourglass',
+    changes: [
+      'Your class’s stances and long buffs are in Conditionals, under your class’s name: the Primalist’s boons and instincts, the Guardian’s formations, protections and the like. Switch on what you keep up and Stats counts it, with your talents’ boosts to it; stances and buffs that can’t be up together, like the Primalist’s boons or the Grovekeeper’s instincts, are one choice with round buttons (click the chosen one again to switch it off). Item scores leave them out, and share links carry which are on.',
+      'Haste combines as in the game: your haste rating and each haste bonus (talents, buffs, stances) multiply rather than add, so 10% and 10% make 21%. A slow lengthens the swing or cast instead of taking haste away. The Haste tooltip says so when it has more than one source. When attacks and spells get different haste, such as from Boon of the Hawk or haste rating (which gives attacks more than spells), it shows both, one table under the other: attacks first, or spells first for casters.',
+      'Bonus Healing is in the Spell box: your spell power plus healing that items add on top.',
+      'Attack power with a percentage bonus, like Boon of the Bear, rounds to the nearest point as the character panel does, instead of always down, so it no longer reads 1 below the game.',
+      'Consumables: every flask, elixir, food, oil and stone shows its icon, an empty slot shows a faded picture of what goes there, and a red x inside the list takes a pick off.',
+      'Share links end with the version of the item data they were made with (v=), so tools that read them, like a simulator, can tell when their copy is different.',
+      'Point at the phase in the header for the data’s release, such as “Data 2026-11-28+2”: the server’s live update it was built from, and which of our builds of it this is, with the server and data versions.',
+      'Hourglass, a raid simulator for Conquest of AzerothCore, is coming soon: it’s marked Soon in the top bar, and the hourglass button beside the share link is dimmed until it opens. Then that button will open Hourglass on your spec’s sim with this character, from its share link.',
+      'Characters can have a description, such as “ZG set” or “More hit”, to tell versions of one character apart: set it when creating or editing, and it shows after the name in the header and the character menu. It stays in your browser; share links don’t carry it.',
+      'Names have no length limit any more; a long one is cut off with “…” in the header.',
+      'The share link button turns light blue when you point at it, and the hourglass yellow.',
+      'A shared link for a character you already have (the same name and class) that carries stat weights, like one coming back from a simulator, offers “Update <name>’s weights” beside “Save as new”, so the character you have takes the new weights instead of gaining a copy.',
+      'The Masterwork add-on is out: “Add-on” in the top bar downloads it. Type /mw copy (or /masterwork copy) in the game, press Ctrl+C and open the link here: your class, race, spec, gear with its rolls and enchants, and learned talents, ready to save as a character. The add-on’s versions are on the repository’s Releases page.',
+      'For simulators: the item data now says how often procs fire, as the server works them out: chance-on-hit items and enchants (procs per minute, a flat chance or the weapon-speed chance, and any cooldown), and equip effects and set bonuses that proc. The planner itself doesn’t change.',
+      'CoAC’s site moved to coa-core.org: the crest in the top bar, the item and enchant links and the help now go there.',
+      'Masterwork has its own icon, beside the title in the top bar, in the browser tab and on phone home screens: a smith’s hammer over a gear slot, since masterwork gear is crafted. CoAC’s crest stays on the link to their site.',
+      'Worldforged upgrades are listed where the Guardian of Time stands, in Stormwind and Orgrimmar, instead of in the raid whose boss opens them. The item level 64 ranks still wait for Zul’Gurub (Hakkar).',
+      'Base stats now match the game: each class’s level-60 health, mana and primary stats, with their adjustment for your race, come from the realm’s own table rather than the stock one, so Stats, health, mana and everything that follows from them (attack power, crit, dodge, armor) read as your character sheet does. Hit chance shows two decimals, as in the game, and the Dodge and Parry tooltips give the character sheet’s figure, which leaves out diminishing returns, next to the chance the server rolls.',
+      'For simulators: each item spell carries its cooldown, shared cooldown category and charges as the item defines them, where they differ from the spell’s own. The planner itself doesn’t change.',
+      'For simulators: the spell data carries the server’s rotation priorities for each spec, the list its .rotation command casts from, the talents that swap one of a class’s spells for another or teach a new one, and the server’s custom spell attributes. The planner itself doesn’t change.',
+      'For simulators: the spell data lists which spells each modifier changes where the spell itself doesn’t say, mostly racials. The planner itself doesn’t change.',
+      'For simulators: a second data file, spells.json, holds every spell your talents, race, gear, enchants and consumables lead to, as the game and the server define them, along with each class’s abilities by level, their ranks, custom resources like the Primalist’s Earthshaping, and the spells the server’s scripts cast, each with its icon. The planner itself doesn’t change.',
+    ],
+  },
+  {
     date: '2026-12-05',
     headline: 'Talent trees, conditionals and consumables',
     changes: [
