@@ -7,7 +7,7 @@ import { type CritCurve, type Item, RESISTANCES, type RatingKind, type Resistanc
 import { dps } from '../browser/query.ts'
 import { WEAPON_SUBCLASSES } from '../data/labels.ts'
 import { CONDITIONAL, CONSUMABLES } from './talents.ts'
-import { type BonusKey, joinList, type Part, type PartKey, type StatTotals } from './totals.ts'
+import { type BonusKey, joinList, multiplyPercents, type Part, type PartKey, type StatTotals } from './totals.ts'
 import { type RichTip, richTipText } from '../ui/richTip.ts'
 
 export interface StatLine {
@@ -128,14 +128,14 @@ const tipRow = (label: string, value: number, format: Format, note?: string): Ti
  * A bonus's sources as rows: Conditionals switched on, Talents, then Racials (named in the
  * note), then anything else under its own name.
  */
-function bonusRows(parts: Part[] | undefined, format: Format): TipRow[] {
+function bonusRows(parts: Part[] | undefined, format: Format, add: (list: Part[]) => number = sum): TipRow[] {
   const list = parts ?? []
   const racials = list.filter((p) => p.label.endsWith(RACIAL))
   const own = new Set(['Talents', CONDITIONAL])
   return [
-    tipRow(CONDITIONAL, sum(list.filter((p) => p.label === CONDITIONAL)), format),
-    tipRow('Talents', sum(list.filter((p) => p.label === 'Talents')), format),
-    tipRow('Racials', sum(racials), format, racials.map((p) => p.label.slice(0, -RACIAL.length)).join(', ')),
+    tipRow(CONDITIONAL, add(list.filter((p) => p.label === CONDITIONAL)), format),
+    tipRow('Talents', add(list.filter((p) => p.label === 'Talents')), format),
+    tipRow('Racials', add(racials), format, racials.map((p) => p.label.slice(0, -RACIAL.length)).join(', ')),
     ...list.filter((p) => !own.has(p.label) && !p.label.endsWith(RACIAL)).map((p) => tipRow(p.label, p.value, format)),
   ]
 }
@@ -199,27 +199,40 @@ function plainPercent(kind: RatingKind, keys: StatKey[], head: string, what?: (v
   }
 }
 
-/** Melee and ranged figures, or spell figures for casters. */
+/** Haste's sources, applied one after another as the server does. */
+const multiplied = (list: Part[]) => multiplyPercents(...list.map((p) => p.value))
+
+/**
+ * Melee and ranged figures, or spell figures for casters. With `multiply` (haste), the rating and
+ * each bonus multiply, as in the game: 10% and 10% make 21%.
+ */
 function physicalOrSpell(
   physical: { kind: RatingKind; keys: StatKey[]; bonus: BonusKey },
   spell: { kind: RatingKind; keys: StatKey[]; bonus: BonusKey },
   head: string,
+  multiply = false,
 ) {
+  const combine = multiply ? multiplyPercents : (a: number, b: number) => a + b
   return (t: StatTotals, ctx: RatingContext): StatDetail | undefined => {
     const meleeRating = ratingPercent(t, ctx, physical.kind, physical.keys)
     const castRating = ratingPercent(t, ctx, spell.kind, spell.keys)
     const meleeBonus = t.bonus[physical.bonus] ?? 0
     const castBonus = t.bonus[spell.bonus] ?? 0
     if ((meleeRating === undefined || castRating === undefined) && !meleeBonus && !castBonus) return undefined
-    const melee = (meleeRating ?? 0) + meleeBonus
-    const cast = (castRating ?? 0) + castBonus
+    const melee = combine(meleeRating ?? 0, meleeBonus)
+    const cast = combine(castRating ?? 0, castBonus)
     // The rows break down the figure shown: spells' for casters, melee and ranged for the rest.
     const [form, shown, shownRating] = ctx.caster ? [spell, cast, castRating] : [physical, melee, meleeRating]
+    const rows = [...bonusRows(t.bonusParts[form.bonus], p2, multiply ? multiplied : sum), ...ratingRows(t, form.keys, shownRating ?? 0, p2)]
     const tip: RichTip = {
       head,
       total: { label: 'Total', value: p2(shown) },
-      rows: [...bonusRows(t.bonusParts[form.bonus], p2), ...ratingRows(t, form.keys, shownRating ?? 0, p2)],
-      text: [`Melee and ranged attacks: ${p2(melee)}`, `Spells: ${p2(cast)}`],
+      rows,
+      text: [
+        `Melee and ranged attacks: ${p2(melee)}`,
+        `Spells: ${p2(cast)}`,
+        ...(multiply && (t.bonusParts[form.bonus]?.length ?? 0) + (shownRating ? 1 : 0) > 1 ? ['', 'Each source multiplies the others, as in the game: 10% and 10% make 21%.'] : []),
+      ],
     }
     return withTip(tip, { text: plus(shown), ...(shown === 0 && { zero: true }) })
   }
@@ -559,6 +572,7 @@ export const STAT_GROUPS: StatGroupDef[] = [
           { kind: 'hasteMelee', keys: ['hasteRating', 'hasteMeleeRating'], bonus: 'hasteMelee' },
           { kind: 'hasteSpell', keys: ['hasteRating', 'hasteSpellRating'], bonus: 'hasteSpell' },
           'Haste',
+          true,
         ),
       ),
     ],

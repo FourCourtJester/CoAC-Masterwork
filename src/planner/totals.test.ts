@@ -195,3 +195,23 @@ describe('statTotals as the server works them out', () => {
     expect(shielded.blockValue).toBe(Math.trunc(120 * 0.5 - 10))
   })
 })
+
+describe('haste', () => {
+  const haste = (value: number, source?: string): SourcedEffect => ({ target: 'hasteSpell', value, ...(source && { source }) }) as SourcedEffect
+
+  it('multiplies its sources, as the server applies each one by itself', () => {
+    const t = statTotals(primalist, human, [], [haste(10), haste(10, 'Boon of the Hawk')])
+    expect(t.bonus.hasteSpell).toBeCloseTo(21)
+    expect(t.bonusParts.hasteSpell).toEqual([
+      { label: 'Talents', value: expect.closeTo(10) },
+      { label: 'Boon of the Hawk', value: expect.closeTo(10) },
+    ])
+    // Two talents under one label multiply too.
+    expect(statTotals(primalist, human, [], [haste(10), haste(10)]).bonusParts.hasteSpell).toEqual([{ label: 'Talents', value: expect.closeTo(21) }])
+  })
+
+  it('takes a slow as a longer cast time, not as haste taken away', () => {
+    expect(statTotals(primalist, human, [], [haste(-10)]).bonus.hasteSpell).toBeCloseTo(-100 / 11)
+    expect(statTotals(primalist, human, [], [haste(10), haste(-10)]).bonus.hasteSpell).toBeCloseTo(0)
+  })
+})

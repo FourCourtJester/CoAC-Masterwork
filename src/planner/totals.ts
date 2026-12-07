@@ -67,7 +67,10 @@ export interface StatTotals {
    * is melee crit; `critRanged` ranged, which is the same unless a bonus needs a weapon.
    */
   bonus: Partial<Record<BonusKey, number>>
-  /** Where each bonus comes from: "Talents", or a racial by name ("Heroic Presence (racial)"). */
+  /**
+   * Where each bonus comes from: "Talents", or a racial by name ("Heroic Presence (racial)").
+   * Haste's sources multiply, like `bonus.hasteMelee` and `bonus.hasteSpell` (`multiplyPercents`).
+   */
   bonusParts: Partial<Record<BonusKey, Part[]>>
   /** Bonuses waiting for a weapon the character doesn't hold (Mace Specialization without a mace). */
   unheld: UnheldBonus[]
@@ -102,6 +105,16 @@ export interface StatTotals {
 
 export const PRIMARY = ['strength', 'agility', 'stamina', 'intellect', 'spirit'] as const
 const BONUS_KEYS = new Set<string>(['hitMelee', 'hitSpell', 'critMelee', 'critRanged', 'critSpell', 'hasteMelee', 'hasteSpell', 'dodge', 'parry', 'block', 'expertise', 'defense'])
+/**
+ * Haste bonuses: the server applies each one to the swing and cast speed by itself
+ * (Unit::ApplyAttackTimePercentMod, ApplyCastTimePercentMod), so they multiply: 10% and 10% make
+ * 21%. Each is kept as `(factor - 1) * 100`.
+ */
+const MULTIPLIED = new Set<string>(['hasteMelee', 'hasteSpell'])
+/** What a haste aura of `value`% multiplies speed by: a slow of x% multiplies the time by 1 + x%. */
+export const hasteFactor = (value: number) => (value >= 0 ? 1 + value / 100 : 1 / (1 - value / 100))
+/** Haste percentages, already worked out (`(factor - 1) * 100`), applied one after another. */
+export const multiplyPercents = (...values: number[]) => (values.reduce((f, v) => f * (1 + v / 100), 1) - 1) * 100
 /** Ranged weapon inventory types: not counted in weapon DPS. */
 const RANGED_TYPES = new Set([15, 25, 26, 28])
 const STAT_NAMES: Record<StatSource, string> = {
@@ -324,6 +337,9 @@ export function statTotals(
   /** The sources ("Talents", "Endurance (racial)") touching each target. */
   const touched = new Map<string, Set<string>>()
   const bonusParts: StatTotals['bonusParts'] = {}
+  /** Haste factors: in all, and by source. */
+  const factors: Partial<Record<string, number>> = {}
+  const factorsBySource: Partial<Record<string, Map<string, number>>> = {}
   const unheld: UnheldBonus[] = []
   const fromStat: TalentEffect[] = []
   /** Points consumables add to each target. */
@@ -349,6 +365,13 @@ export function statTotals(
       else if (e.percent) {
         const into = e.base ? basePct : totalPct
         into[t] = (into[t] ?? 1) * (1 + e.value / 100)
+      } else if (MULTIPLIED.has(t)) {
+        const f = hasteFactor(e.value)
+        factors[t] = (factors[t] ?? 1) * f
+        flat[t] = (factors[t] - 1) * 100
+        const bySource = (factorsBySource[t] ??= new Map())
+        bySource.set(source, (bySource.get(source) ?? 1) * f)
+        bonusParts[t as BonusKey] = partList([...bySource].map(([label, f]) => ({ label, value: (f - 1) * 100 })))
       } else {
         flat[t] = (flat[t] ?? 0) + e.value
         if (source === CONSUMABLES) consumableFlat[t] = (consumableFlat[t] ?? 0) + e.value

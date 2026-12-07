@@ -143,6 +143,16 @@ describe('rating details', () => {
     expect(line('haste').detail!(totals({ hasteRating: 28 }), { ratings, caster: true })?.text).toBe('+2.8%')
   })
 
+  it('multiplies haste rating with haste bonuses, as the game does', () => {
+    // 100 rating is 10% spell haste; with a 10% buff the cast takes 1 / 1.21 of the time.
+    const t = { ...totals({ hasteRating: 100 }), bonus: { hasteSpell: 10 }, bonusParts: { hasteSpell: [{ label: 'Boon of the Hawk', value: 10 }] } }
+    const detail = line('haste').detail!(t, { ratings, caster: true })
+    expect(detail?.text).toBe('+21%')
+    expect(detail?.title).toContain('Each source multiplies the others')
+    // One source: nothing to multiply, no note.
+    expect(line('haste').detail!(totals({ hasteRating: 100 }), { ratings, caster: true })?.title).not.toContain('multiplies')
+  })
+
   it('shows PvE Power toward 495 points, as a percentage', () => {
     expect(line('pvePower').detail!(totals({ pvePower: 184 }), { caster: false })).toMatchObject({ text: '9.2 / 24.75%', capped: false })
     expect(line('pvePower').detail!(totals({ pvePower: 600 }), { caster: false })).toMatchObject({ text: '24.75 / 24.75%', capped: true })
