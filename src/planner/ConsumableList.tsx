@@ -72,9 +72,10 @@ export function ConsumableList({ consumables, choices, onChoose, classId, equipp
                     <label htmlFor={selectId} className="talent-name">
                       {label}
                     </label>
+                    <span className="consumable-pick">
                     <select
                       id={selectId}
-                      className="consumable-select"
+                      className={`consumable-select${chosen ? ' has-clear' : ''}`}
                       value={id ?? ''}
                       disabled={!options.length && !chosen}
                       onChange={(e) => onChoose(key, e.target.value ? Number(e.target.value) : undefined)}
@@ -101,6 +102,7 @@ export function ConsumableList({ consumables, choices, onChoose, classId, equipp
                         <Icon name="x" size={14} />
                       </button>
                     )}
+                    </span>
                   </div>
                   {chosen && (
                     <div className="talent-text">

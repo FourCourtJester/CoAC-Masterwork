@@ -1502,10 +1502,7 @@ button.enchant-row:hover {
 
 /* Stances and buffs that are one at a time: a named set, its options side by side as radio buttons. */
 .talent-choice-set {
-  padding: 8px 8px 10px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--surface-2) 50%, transparent);
+  margin-bottom: 6px;
 }
 
 .talent-choice-set-head {
@@ -1567,10 +1564,20 @@ button.enchant-row:hover {
   }
 }
 
-/* Each: an icon, then the slot's name and its pick in line, the game text below. */
+/* Each: an icon in line with the slot's name and its pick, the game text below. */
 .consumable {
   grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
+  align-items: start;
+}
+
+.consumable .talent-icon {
+  margin-top: 10px;
+}
+
+.consumable .talent-text {
+  margin-top: 6px;
+  padding: 0 4px 2px 0;
+  line-height: 1.45;
 }
 
 .consumable .talent-icon,
@@ -1580,7 +1587,7 @@ button.enchant-row:hover {
 
 .consumable .talent-head {
   display: grid;
-  grid-template-columns: 8.5rem minmax(0, 28rem) auto;
+  grid-template-columns: 8.5rem minmax(0, 28rem);
 }
 
 /* An empty slot's stand-in icon, greyed like the gear's empty slots. */
@@ -1588,8 +1595,17 @@ button.enchant-row:hover {
   filter: grayscale(1) brightness(0.85);
 }
 
-/* Removes the slot's pick: a red x beside its list. */
+/* Removes the slot's pick: a red x inside its list, left of the list's arrow. */
+.consumable-pick {
+  position: relative;
+  display: block;
+}
+
 .consumable-clear {
+  position: absolute;
+  top: 50%;
+  right: 30px;
+  transform: translateY(-50%);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1611,6 +1627,10 @@ button.enchant-row:hover {
 
 .consumable-select {
   width: 100%;
+}
+
+.consumable-select.has-clear {
+  padding-right: 58px;
 }
 
 .talent-track-hint {
@@ -2496,7 +2516,7 @@ button.enchant-row:hover {
   top: -20px;
   z-index: 2;
   margin: -20px -24px 0;
-  padding: 20px 24px 10px;
+  padding: 12px 24px;
   border-bottom: 1px solid var(--border);
   background: var(--surface);
 }

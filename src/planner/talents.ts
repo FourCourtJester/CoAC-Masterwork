@@ -148,11 +148,12 @@ export type ClassBuffEntry = { buff: ClassBuff } | { name: string; stances: bool
 /**
  * A class's stances and buffs as the Conditionals view shows them: one at a time where they
  * can't be up together (a single choice, with a name such as "Boon" or "Instinct" from the
- * buffs' own names), else each by itself. In the class's order, a choice where its first buff is.
+ * buffs' own names), else each by itself: the stances first, then the other choices, then the
+ * buffs on their own, each in the class's order.
  */
 export function classBuffChoices(buffs: ClassBuff[]): ClassBuffEntry[] {
   const placed = new Set<ClassBuff>()
-  return buffs.flatMap((b): ClassBuffEntry[] => {
+  const entries = buffs.flatMap((b): ClassBuffEntry[] => {
     if (placed.has(b)) return []
     // The buffs it can't be up with, and theirs in turn.
     const options = [b]
@@ -166,6 +167,9 @@ export function classBuffChoices(buffs: ClassBuff[]): ClassBuffEntry[] {
     const stances = options.every((o) => o.stance)
     return [{ name: sharedName(options.map((o) => o.name)) ?? (stances ? 'Stance' : 'Buff'), stances, options }]
   })
+  // Stances first, then the other one-at-a-time sets, then the buffs on their own.
+  const rank = (e: ClassBuffEntry) => ('buff' in e ? 2 : e.stances ? 0 : 1)
+  return entries.sort((x, y) => rank(x) - rank(y))
 }
 
 /**

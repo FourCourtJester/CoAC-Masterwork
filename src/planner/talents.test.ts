@@ -265,15 +265,15 @@ describe('classBuffChoices', () => {
     buff(6, 'Boon of the Wolf', [9], true),
   ]
 
-  it('gathers buffs that are one at a time into a named choice, where the first of them is', () => {
+  it('gathers buffs that are one at a time into named choices: stances, then other sets, then the rest', () => {
     const entries = classBuffChoices(buffs)
     expect(entries.map((e) => ('buff' in e ? e.buff.name : `${e.name}: ${e.options.map((o) => o.id).join(',')}`))).toEqual([
       'Boon: 1,3,6',
-      'Earthen Endurance',
       'Instinct: 4,5',
+      'Earthen Endurance',
     ])
     expect(entries[0]).toMatchObject({ stances: true })
-    expect(entries[2]).toMatchObject({ stances: false })
+    expect(entries[1]).toMatchObject({ stances: false })
   })
 
   it('keeps buffs apart when not each rules out every other', () => {
