@@ -194,9 +194,26 @@ In order:
 
 Preset stat weights per spec are out of scope: weights are the player's own.
 
+- Before the merge to main (asked 2026-12-07, after QA passed):
+  - Hourglass isn't ready yet (close, though). Disable the Hourglass link in the top bar
+    (`src/App.tsx`) and the "Sim this build" button (`src/planner/Planner.tsx`, `hourglassSimUrl`)
+    until it is, so they're easy to turn back on.
+  - A description for each character: a tagline, empty by default, set in the creator and shown in
+    the character dropdown, so several versions of one character (made for simming, not exported)
+    can be told apart without renaming them.
+  - Drop the name length limit (`NAME_MAX = 24` in `src/planner/build.ts`, used by the creator
+    and when reading `n=` from a link). Long names are the player's choice; the menu and header
+    should cut them off with an ellipsis rather than break.
 - Character wizard redo: the pull request after the Hourglass one (dev to main, December 2026)
-  reworks the character creator (`src/planner/CharacterCreator.tsx`). The user gives the specifics
-  then. Already asked for:
+  reworks the character creator (`src/planner/CharacterCreator.tsx`). Asked for (2026-12-07):
+  - Imports from the add-on become a multi-step wizard in the modal:
+    1. Confirm name, description (empty by default), race, class and spec.
+    2. Conditionals: anything the add-on exported is switched on; the user reviews and turns
+       others on or off.
+    3. Consumables: the same, for what the add-on exported.
+  - Confirming saves the character and opens it in the planner.
+  - The add-on needs to export buffs and consumables for steps 2 and 3, as below.
+  Already asked for:
   - Import buffs from the game (2026-12-07). `/mw copy` sends the buffs up on the character, and
     the import turns them on under Conditionals. The add-on reads `UnitBuff("player", i)` (as
     `/mw stats` does) and sends the spell IDs; it carries no game data, so the planner maps any

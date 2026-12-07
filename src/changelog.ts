@@ -18,7 +18,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       'Haste combines as in the game: your haste rating and each haste bonus (talents, buffs, stances) multiply rather than add, so 10% and 10% make 21%. A slow lengthens the swing or cast instead of taking haste away. The Haste tooltip says so when it has more than one source. When attacks and spells get different haste, such as from Boon of the Hawk or haste rating (which gives attacks more than spells), it shows both, one table under the other: attacks first, or spells first for casters.',
       'Bonus Healing is in the Spell box: your spell power plus healing that items add on top.',
       'Attack power with a percentage bonus, like Boon of the Bear, rounds to the nearest point as the character panel does, instead of always down, so it no longer reads 1 below the game.',
-      'Consumables: every flask, elixir, food, oil and stone shows its icon, an empty slot shows a faded picture of what goes there, and a red x beside a pick takes it off.',
+      'Consumables: every flask, elixir, food, oil and stone shows its icon, an empty slot shows a faded picture of what goes there, and a red x inside the list takes a pick off.',
       'Share links end with the version of the item data they were made with (v=), so tools that read them, like a simulator, can tell when their copy is different.',
       'Point at the phase in the header for the data’s release, such as “Data 2026-11-28+2”: the server’s live update it was built from, and which of our builds of it this is, with the server and data versions.',
       'Hourglass, the raid simulator for Conquest of AzerothCore, is in the top bar: it opens in a new tab, and a share link from the planner is what it reads.',
