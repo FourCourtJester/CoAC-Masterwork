@@ -5,9 +5,10 @@ race, the current spec (with its class and its learned talents) and gear (with r
 enchants). It leaves out conditionals and consumables, and other saved specs. It lives in this
 repository and ships as a GitHub Release.
 
-**Status:** the add-on and its release workflow are drafted (`addon/`,
-`.github/workflows/addon-release.yml`). The planner side isn't built, so its links don't load fully
-yet: don't tag a release until the planner's import lands ("Order of work").
+**Status:** released. The add-on ships from `addon/` through
+`.github/workflows/addon-release.yml`; the repository's GitHub Releases are the add-on's alone
+(the site deploys from `main` and has none). The planner's top bar links "Add-on" to the newest
+release.
 
 ## The round trip
 
@@ -152,7 +153,7 @@ Beside it, `addon/CHANGELOG.md` (the release notes, a `## <version>` section per
 - **Publish:** create the Release with the zip attached (`gh release create`, with permission
   `contents: write`). The notes are the version's section of `addon/CHANGELOG.md` plus
   `addon/INSTALL.md`.
-- **Site link:** the planner gets a "Get the add-on" link to `<REPO_URL>/releases/latest`.
+- **Site link:** the planner's top bar has "Add-on", linking to `<REPO_URL>/releases/latest`.
   That path picks the newest release without a site change for each version.
 
 The add-on's version is separate from the site, and its releases are separate from merges to
@@ -169,7 +170,8 @@ ships (the import), not on each add-on release.
      dropped; the rest of the link still opens.
    - With `src=addon` the dialog reads "Save your character from the game".
    - Tests are in `build.test.ts`.
-2. **"Get the add-on"** link in the top bar or the Characters menu.
+2. **"Add-on"** in the top bar: done. It links to `ADDON_URL` (`src/data/links.ts`),
+   `<REPO_URL>/releases/latest`, and the help's Characters section says what it does.
 3. **To Hourglass:** the copy-link button's share link, `v=` included, is what Hourglass reads. It
    carries everything the planner has, conditionals and consumables too.
    - **"Sim this build"** (the hourglass button beside copy-link, `Planner.tsx`): done. It opens
@@ -239,9 +241,9 @@ GitHub Pages site, `https://fourcourtjester.github.io/CoAC-Hourglass/`. Its depl
    races, and a sample item link.
 2. **Planner import:** done (the Masterwork side's step 1). The extract's `Enchant.enchantment`
    needs a data refresh before merging.
-3. **Add-on export:** drafted; adjust it to what the probe shows.
-4. **Release workflow:** drafted. Tag `addon-v0.1.0`, check the zip unpacks into `Interface/AddOns`, and
-   add the "Get the add-on" link.
+3. **Add-on export:** done; its links open in the planner (tested in game with Hourglass's characters).
+4. **Release workflow:** done. The "Add-on" link is in the top bar; `addon-v0.1.0` is tagged on
+   `main` once the planner side is merged, so the link and the release go out together.
 5. **Hourglass return:** done: "Update <name>'s weights" for a returning link, tested with a
    hand-made one, and the top bar's link to Hourglass.
 

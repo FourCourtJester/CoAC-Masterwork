@@ -5,7 +5,7 @@ import { ItemDataProvider, RequireItemData, useItemData, useItemDataState } from
 import { HoverTooltipProvider } from './items/HoverTooltip.tsx'
 import { ItemDetail } from './items/ItemDetail.tsx'
 import { Planner } from './planner/Planner.tsx'
-import { COAC_CREST, COAC_SITE, HOURGLASS_URL, REPO_URL } from './data/links.ts'
+import { ADDON_URL, COAC_CREST, COAC_SITE, HOURGLASS_URL, REPO_URL } from './data/links.ts'
 import { useState } from 'react'
 import { HelpDialog } from './ui/HelpDialog.tsx'
 import { Icon } from './ui/icons.tsx'
@@ -35,6 +35,15 @@ function Layout() {
             data-tip={'CoA Hourglass Raid Sim\nA raid simulator for Conquest of AzerothCore, in a new tab. Paste a share link from here to sim your build.'}
           >
             Hourglass <Icon name="external" size={12} />
+          </a>
+          <a
+            className="app-nav-external"
+            href={ADDON_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-tip={'Masterwork Export add-on\nA game add-on that copies your character as a planner link: type /masterwork in the game. Download it from GitHub, in a new tab.'}
+          >
+            Add-on <Icon name="external" size={12} />
           </a>
         </nav>
         <div className="app-header-end">

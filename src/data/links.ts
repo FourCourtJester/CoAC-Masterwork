@@ -32,6 +32,9 @@ export const SUPPORT_LINKS = {
 /** The planner's repository on GitHub. */
 export const REPO_URL = 'https://github.com/FourCourtJester/CoAC-Masterwork'
 
+/** The Masterwork Export add-on: its newest GitHub Release, so the link needs no change per version. */
+export const ADDON_URL = `${REPO_URL}/releases/latest`
+
 /** Where to report a problem. */
 export const ISSUES_URL = `${REPO_URL}/issues`
 

@@ -44,6 +44,10 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
           <li>
             The link button copies a link to the character, with its gear, enchants, weights, talents and consumables. Whoever opens it can save a copy.
           </li>
+          <li>
+            <strong>Add-on</strong> in the top bar downloads Masterwork Export, a game add-on. Type <code>/masterwork</code> in the game, press Ctrl+C and
+            open the link here: your race, spec, talents and gear, rolls and enchants included, ready to save.
+          </li>
         </ul>
       </section>
       <section>
