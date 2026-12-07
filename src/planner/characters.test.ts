@@ -15,6 +15,21 @@ describe('roster', () => {
     expect(r.activeId).toBe('c')
   })
 
+  it('keeps a description, trimmed, and drops an empty one', () => {
+    const r = parseRoster(
+      JSON.stringify({
+        characters: [
+          { ...char('a'), description: '  ZG set ' },
+          { ...char('b'), description: '   ' },
+          { ...char('c'), description: 7 },
+        ],
+      }),
+    )
+    expect(r.characters[0]?.description).toBe('ZG set')
+    expect(r.characters[1]).not.toHaveProperty('description')
+    expect(r.characters[2]).not.toHaveProperty('description')
+  })
+
   it('keeps only valid consumables', () => {
     const r = parseRoster(
       JSON.stringify({ characters: [{ ...char('a'), consumables: { flask: 13512, food: 'x' } }, { ...char('b'), consumables: { food: 0 } }] }),

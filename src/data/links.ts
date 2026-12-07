@@ -47,6 +47,12 @@ export const ISSUES_URL = `${REPO_URL}/issues`
 /** Hourglass, the raid simulator that reads the planner's share links and sends weights back. */
 export const HOURGLASS_URL = 'https://fourcourtjester.github.io/CoAC-Hourglass/'
 
+/**
+ * Whether Hourglass is open to players. Until it is, the top bar shows it marked Soon and the
+ * planner's "Sim this build" button is dimmed; set this to true to turn both on.
+ */
+export const HOURGLASS_LIVE = false
+
 /** Hourglass's sim page for each spec it sims, by CoAC spec ID: its folder on the site. */
 export const HOURGLASS_SPEC_PAGES: Record<number, string> = {
   58: 'grovekeeper/', // Primalist, Grovekeeper

@@ -1,5 +1,5 @@
 /**
- * Saved characters: each has a name, class, race, spec and gear. The list and the character last
+ * Saved characters: each has a name (and a description if the player gives one), class, race, spec and gear. The list and the character last
  * shown are kept in the browser's local storage, so the planner reopens on it.
  */
 import type { Build } from './build.ts'
@@ -13,6 +13,8 @@ import { SLOT_KEYS } from './build.ts'
 export interface Character {
   id: string
   name: string
+  /** The player's own note to tell versions of a character apart, such as "ZG set"; shown beside the name. */
+  description?: string
   classId: number
   raceId: number
   specId?: number
@@ -60,6 +62,9 @@ export function parseRoster(text: string | null): Roster {
     )
     for (const c of characters) {
       if (typeof c.gear !== 'object' || c.gear === null) c.gear = {}
+      const description = typeof c.description === 'string' ? c.description.trim() : ''
+      if (description) c.description = description
+      else delete c.description
       const weights = cleanWeights(c.weights)
       if (weights) c.weights = weights
       else delete c.weights

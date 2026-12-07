@@ -44,7 +44,7 @@ describe('builds in the URL', () => {
     const text = serializeBuild(build)
     expect(text).toBe('n=Grom%20%26%20Co&c=12')
     expect(linked(text)).toEqual(build)
-    expect(linked(`n=${'x'.repeat(40)}`).name).toHaveLength(24)
+    expect(linked(`n=${'x'.repeat(40)}`).name).toHaveLength(40)
     expect(linked('n=%20%20&c=12')).toEqual({ classId: 12, gear: {} })
   })
 

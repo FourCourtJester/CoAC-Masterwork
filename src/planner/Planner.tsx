@@ -46,7 +46,7 @@ import { itemRolls, rollIds, withRoll } from './rolls.ts'
 import { appliedEnchants, enchantFits, enchantItem, enchantShort } from './enchants.ts'
 import { EnchantPicker } from './EnchantPicker.tsx'
 import { Icon } from '../ui/icons.tsx'
-import { hourglassSimUrl } from '../data/links.ts'
+import { HOURGLASS_LIVE, hourglassSimUrl } from '../data/links.ts'
 import { ENCHANT_ICON } from '../items/EnchantList.tsx'
 
 type Dialog = { mode: 'create' } | { mode: 'edit' } | { mode: 'shared'; build: Build }
@@ -176,7 +176,9 @@ export function Planner() {
     if (!creator) return
     if (creator.mode === 'edit' && active) {
       // A new class or race may not allow the gear: keep it anyway, the slots show what's equipped.
-      setRoster(upsertCharacter(roster, { ...active, ...draft, specId: draft.specId }))
+      // A cleared description goes, rather than the old one staying.
+      const { description: _old, ...kept } = active
+      setRoster(upsertCharacter(roster, { ...kept, ...draft, specId: draft.specId }))
     } else {
       const sharedBuild = creator.mode === 'shared' ? creator.build : undefined
       setRoster(
@@ -240,7 +242,7 @@ export function Planner() {
   }
   // Hourglass opens in a new tab from the link itself (a click, so no popup blocker), and the
   // share link is copied too, for a Hourglass that doesn't read it from its address yet.
-  const simLink = active ? hourglassSimUrl(active.specId, buildLink()) : undefined
+  const simLink = HOURGLASS_LIVE && active ? hourglassSimUrl(active.specId, buildLink()) : undefined
   const copyForSim = () => {
     if (!active) return
     navigator.clipboard?.writeText(buildLink()).catch(() => {})
@@ -280,7 +282,8 @@ export function Planner() {
                 >
                   {roster.characters.map((c) => (
                     <option key={c.id} value={c.id}>
-                      {c.name} · {classes.find((k) => k.id === c.classId)?.name ?? 'Unknown class'}
+                      {c.name}
+                      {c.description ? ` (${c.description})` : ''} · {classes.find((k) => k.id === c.classId)?.name ?? 'Unknown class'}
                     </option>
                   ))}
                 </select>
@@ -288,7 +291,7 @@ export function Planner() {
             </div>
             <button
               type="button"
-              className="icon-button"
+              className="icon-button icon-button-share"
               data-tip={copied ? 'Link copied' : 'Copy a link to share this character'}
               aria-label="Copy a share link"
               onClick={shareLink}
@@ -297,7 +300,7 @@ export function Planner() {
             </button>
             {simLink ? (
               <a
-                className="icon-button"
+                className="icon-button icon-button-sim"
                 href={simLink}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -311,8 +314,12 @@ export function Planner() {
               <span
                 className="icon-button icon-button-off"
                 role="img"
-                data-tip={`Sim this build in Hourglass\nHourglass doesn’t sim ${spec?.name ?? 'this spec'} yet.`}
-                aria-label={`Hourglass doesn’t sim ${spec?.name ?? 'this spec'} yet`}
+                data-tip={
+                  HOURGLASS_LIVE
+                    ? `Sim this build in Hourglass\nHourglass doesn’t sim ${spec?.name ?? 'this spec'} yet.`
+                    : 'Sim this build in Hourglass\nComing soon: Hourglass, the raid sim, isn’t open yet.'
+                }
+                aria-label={HOURGLASS_LIVE ? `Hourglass doesn’t sim ${spec?.name ?? 'this spec'} yet` : 'Hourglass is coming soon'}
               >
                 <Icon name="hourglass" />
               </span>
@@ -532,7 +539,8 @@ function CharacterBadge({
       <ItemIcon icon={specIcon ?? cls.icon} size="xlarge" color={color} />
       <div>
         <div className="character-name" style={{ color: readableColor(color) }}>
-          {character.name}
+          <span className="character-name-text">{character.name}</span>
+          {character.description && <span className="character-tagline">{character.description}</span>}
         </div>
         <div className="character-desc">
           Level {level} {raceName} {specName ? `${specName} ` : ''}

@@ -96,9 +96,6 @@ export interface Build {
 
 export const EMPTY_BUILD: Build = { gear: {} }
 
-/** The longest character name the creator takes. */
-export const NAME_MAX = 24
-
 /** Translates what the game's add-on writes in a link into the planner's IDs (see `parseBuild`). */
 export interface LinkIds {
   /** A class by its token ("BARBARIAN"). */
@@ -215,7 +212,7 @@ export function parseBuild(params: URLSearchParams, rollIds?: RollIds, linkIds?:
     rolls = Object.fromEntries(Object.entries(rolls).filter(([slot]) => gear[slot] !== undefined))
     if (!Object.keys(rolls).length) rolls = undefined
   }
-  const name = params.get('n')?.trim().slice(0, NAME_MAX)
+  const name = params.get('n')?.trim()
   const token = (v: string | null, of: ((token: string) => number | undefined) | undefined) =>
     v && /^[a-z_]+$/i.test(v) ? of?.(v) : undefined
   const classId = id(params.get('c')) ?? token(params.get('c'), linkIds?.classOf)

@@ -1,7 +1,6 @@
 import { useEffect, useId, useState } from 'react'
 import type { ClassInfo, RaceInfo } from '../data/schema.ts'
 import { ItemIcon } from '../items/ItemIcon.tsx'
-import { NAME_MAX } from './build.ts'
 
 /** The colour classes without one from the client fall back to. */
 export const DEFAULT_CLASS_COLOR = '#c8ccd4'
@@ -37,6 +36,8 @@ const byName = <T extends { name: string }>(a: T, b: T) => a.name.localeCompare(
 
 export interface CharacterDraft {
   name: string
+  /** Empty when the player gives none. */
+  description?: string
   classId: number
   raceId: number
   specId?: number
@@ -58,12 +59,14 @@ interface Props {
 }
 
 /**
- * The character creator: a name, then race, class and spec as icon grids, in the game's colours.
+ * The character creator: a name and an optional description, then race, class and spec as icon
+ * grids, in the game's colours.
  * A modal: the page behind it can't be used until it is done (or cancelled, when allowed).
  */
 export function CharacterCreator({ classes, races, initial, title, submitLabel, closable, onSubmit, onCancel, altAction }: Props) {
   const titleId = useId()
   const [name, setName] = useState(initial?.name ?? '')
+  const [description, setDescription] = useState(initial?.description ?? '')
   const [raceId, setRaceId] = useState(initial?.raceId)
   const [classId, setClassId] = useState(initial?.classId)
   const [specId, setSpecId] = useState(initial?.specId)
@@ -100,7 +103,14 @@ export function CharacterCreator({ classes, races, initial, title, submitLabel, 
         aria-labelledby={titleId}
         onSubmit={(e) => {
           e.preventDefault()
-          if (valid) onSubmit({ name: name.trim(), classId: cls.id, raceId, ...(specId !== undefined && { specId }) })
+          if (!valid) return
+          onSubmit({
+            name: name.trim(),
+            ...(description.trim() && { description: description.trim() }),
+            classId: cls.id,
+            raceId,
+            ...(specId !== undefined && { specId }),
+          })
         }}
       >
         <header className="modal-head">
@@ -117,10 +127,18 @@ export function CharacterCreator({ classes, races, initial, title, submitLabel, 
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
-            maxLength={NAME_MAX}
             placeholder="Character name"
             autoFocus
             required
+          />
+        </label>
+
+        <label className="creator-name creator-description">
+          <span className="creator-label">Description</span>
+          <input
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="Optional: tells versions apart, like “ZG set” or “More hit”"
           />
         </label>
 

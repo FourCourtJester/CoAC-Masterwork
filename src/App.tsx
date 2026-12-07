@@ -5,7 +5,7 @@ import { ItemDataProvider, RequireItemData, useItemData, useItemDataState } from
 import { HoverTooltipProvider } from './items/HoverTooltip.tsx'
 import { ItemDetail } from './items/ItemDetail.tsx'
 import { Planner } from './planner/Planner.tsx'
-import { ADDON_URL, COAC_CREST, COAC_DOMAIN, COAC_SITE, HOURGLASS_URL, REPO_URL } from './data/links.ts'
+import { ADDON_URL, COAC_CREST, COAC_DOMAIN, COAC_SITE, HOURGLASS_LIVE, HOURGLASS_URL, REPO_URL } from './data/links.ts'
 import { useState } from 'react'
 import { HelpDialog } from './ui/HelpDialog.tsx'
 import { Icon } from './ui/icons.tsx'
@@ -30,15 +30,28 @@ function Layout() {
           </NavLink>
           <NavLink to="/items">Items</NavLink>
           <NavLink to="/enchants">Enchants</NavLink>
-          <a
-            className="app-nav-external"
-            href={HOURGLASS_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            data-tip={'CoA Hourglass Raid Sim\nA raid simulator for Conquest of AzerothCore, in a new tab. Paste a share link from here to sim your build.'}
-          >
-            Hourglass <Icon name="external" size={12} />
-          </a>
+          {HOURGLASS_LIVE ? (
+            <a
+              className="app-nav-external"
+              href={HOURGLASS_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-tip={'CoA Hourglass Raid Sim\nA raid simulator for Conquest of AzerothCore, in a new tab. Paste a share link from here to sim your build.'}
+            >
+              Hourglass <Icon name="external" size={12} />
+            </a>
+          ) : (
+            // Not a link yet: the raid sim is nearly ready. Focusable so its tip shows by keyboard too.
+            <span
+              className="app-nav-soon"
+              role="link"
+              aria-disabled="true"
+              tabIndex={0}
+              data-tip={'CoA Hourglass Raid Sim\nComing soon: a raid simulator for Conquest of AzerothCore, which will sim your builds from here.'}
+            >
+              Hourglass <span className="app-nav-badge">Soon</span>
+            </span>
+          )}
           <a
             className="app-nav-external"
             href={ADDON_URL}

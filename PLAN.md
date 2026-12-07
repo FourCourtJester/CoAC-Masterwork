@@ -194,16 +194,12 @@ In order:
 
 Preset stat weights per spec are out of scope: weights are the player's own.
 
-- Before the merge to main (asked 2026-12-07, after QA passed):
-  - Hourglass isn't ready yet (close, though). Disable the Hourglass link in the top bar
-    (`src/App.tsx`) and the "Sim this build" button (`src/planner/Planner.tsx`, `hourglassSimUrl`)
-    until it is, so they're easy to turn back on.
-  - A description for each character: a tagline, empty by default, set in the creator and shown in
-    the character dropdown, so several versions of one character (made for simming, not exported)
-    can be told apart without renaming them.
-  - Drop the name length limit (`NAME_MAX = 24` in `src/planner/build.ts`, used by the creator
-    and when reading `n=` from a link). Long names are the player's choice; the menu and header
-    should cut them off with an ellipsis rather than break.
+- Before the merge to main (asked 2026-12-07, after QA passed): done.
+  - Hourglass isn't ready yet (close, though): the top bar marks it Soon and "Sim this build" is
+    dimmed. Set `HOURGLASS_LIVE` in `src/data/links.ts` to true to turn both back on.
+  - Each character has an optional description, set in the creator and shown after the name in the
+    header and the character menu. It stays in the browser; share links don't carry it.
+  - No name length limit: long names and descriptions are cut off with an ellipsis.
 - Character wizard redo: the pull request after the Hourglass one (dev to main, December 2026)
   reworks the character creator (`src/planner/CharacterCreator.tsx`). Asked for (2026-12-07):
   - Imports from the add-on become a multi-step wizard in the modal:
