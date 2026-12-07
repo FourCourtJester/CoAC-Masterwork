@@ -16,6 +16,7 @@ import {
   hasDebuff,
   isConditionalEffect,
   setClassBuff,
+  setConditional,
   talentRanks,
   type TalentChoices,
   type TrackTier,
@@ -209,20 +210,7 @@ export function TalentList({ cls, specId, track, className, specName, available,
  */
 export function ConditionalList({ cls, specId, track, trackBuffs, conditional, racials, raceName, choices, onChoices }: Props) {
   const tree = new TalentTree(cls, specId, choices)
-  const setBuff = (talent: TalentInfo, up: boolean) => {
-    const next = { ...choices }
-    // A track's buff is picked with it, and drops the other options of its tier.
-    if (trackBuffs.some((t) => t.id === talent.id)) {
-      for (const o of trackBuffs.filter((t) => t.choiceGroup === talent.choiceGroup)) {
-        delete next[o.id]
-        delete next[buffKey(o.id)]
-      }
-      if (up) next[talent.id] = 1
-    }
-    if (up) next[buffKey(talent.id)] = 1
-    else delete next[buffKey(talent.id)]
-    onChoices(next)
-  }
+  const setBuff = (talent: TalentInfo, up: boolean) => onChoices(setConditional(trackBuffs, choices, talent, up))
   const setDebuff = (id: number, up: boolean) => {
     const next = { ...choices }
     if (up) next[debuffKey(id)] = 1

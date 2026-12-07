@@ -12,6 +12,14 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-07',
+    headline: 'Bring your buffs from the game',
+    changes: [
+      'Saving a character from the game is now three steps: your name, race, class and spec, then your Conditionals, then your Consumables. Back and Next move between them, and Save opens the character in the planner.',
+      'With Masterwork 0.2.0, /mw copy also brings what’s up on your character: its own stances and buffs, its form, its flask or elixirs, Well Fed and the oil or stone on each weapon. The wizard switches those on for you, and says how many: check them, and switch on anything you use that wasn’t up when you copied. With an older Masterwork the steps are there to fill in yourself.',
+    ],
+  },
+  {
+    date: '2026-12-07',
     headline: 'Ready for Hourglass',
     changes: [
       'Your class’s stances and long buffs are in Conditionals, under your class’s name: the Primalist’s boons and instincts, the Guardian’s formations, protections and the like. Switch on what you keep up and Stats counts it, with your talents’ boosts to it; stances and buffs that can’t be up together, like the Primalist’s boons or the Grovekeeper’s instincts, are one choice with round buttons (click the chosen one again to switch it off). Item scores leave them out, and share links carry which are on.',

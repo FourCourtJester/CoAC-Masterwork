@@ -40,6 +40,9 @@ The add-on writes the planner's share link, `<site>/#/?<query>`, with one additi
 | `s` | spec ID (ChrSpecs) | `C_CharacterAdvancement.GetActiveChrSpec()` |
 | `g` | gear in `GEAR_SLOTS` order, dot-separated, `item-roll+enchant` | `GetInventoryItemLink("player", slot)` for slots 1–3, 15, 5, 9, 10, 6, 7, 8, 11–14, 16–18. Shirt (4) and tabard (19) are left out |
 | `t` | talents, `entry-rank_entry-rank` | CharacterAdvancement entry IDs and ranks; see "Talents". Learned ranks only: no `<id>b` or `<id>d` |
+| `a` | Masterwork 0.2.0: the character's own buffs, spell IDs dot-separated (empty when none) | `UnitBuff("player", i)` where the caster is `"player"`: stances, its own buffs, a flask or elixirs, Well Fed |
+| `f` | Masterwork 0.2.0: the shapeshift form, when in one | `GetShapeshiftFormID()` |
+| `wm`, `wo` | Masterwork 0.2.0: the main-hand and off-hand oil or stone, by name | `GetWeaponEnchantInfo()` says one is on; a hidden tooltip's green line ("Brilliant Wizard Oil (29 min)") names it, without the time |
 | `v` | data version | left out. The add-on doesn't know it |
 | `src` | `addon`, new | tells the planner where the link came from, so it can say "from the game" in the dialog |
 
@@ -197,14 +200,18 @@ ships (the import), not on each add-on release.
      is a small change when it comes.
 5. **Top bar:** done. "Hourglass" links to `HOURGLASS_URL` (`src/data/links.ts`),
    `https://fourcourtjester.github.io/CoAC-Hourglass/`, in a new tab.
-6. **The import dialog will grow with the export** (noted 2026-12-06). Today it only names and
-   saves what the link carries ("Save your character from the game", `Planner.tsx`), next to the
-   Character Creator (`CharacterCreator.tsx`). As the add-on sends more, the import may need
-   steps of its own, for example:
-   - Active buffs, stance and form (`/mw stats` already lists them): which of them to
-     switch on as conditionals. Class stances and buffs are conditionals now, on `t=` as
-     `<spell>s-1` (the first rank's spell ID, `ClassBuff.id`), so the export can send those up.
-   - Consumables up when exported: keep them, or start without.
+6. **The import wizard** (done 2026-12-07). An add-on link opens a wizard of three steps
+   (`ImportWizard.tsx`, on the Character Creator's `steps`): the character (name, description,
+   race, class, spec), then Conditionals, then Consumables. Saving it opens the planner.
+   - `parseGameState` in `src/planner/fromGame.ts` reads `a`, `f`, `wm` and `wo`.
+     `gameConditionals` switches on the class buffs whose spell, other rank or Greater copy
+     (`ClassBuff.auras`) is up, and the learned talents' conditionals whose `TalentEffect.aura`
+     is up or whose `forms` (bits `1 << (form - 1)`) hold the form. `gameConsumables` picks the
+     flask, elixirs and food by `Consumable.buff` and the oils by `enchantmentName`.
+   - The player reviews both steps and switches anything else on or off before saving.
+   - A link from Masterwork 0.1.0 (no `a`) still gets the steps, with nothing switched on and a
+     note to update the add-on.
+   Still open:
    - Anything the planner can't place (an unknown item or enchant, an unlearned talent): say what
      was dropped instead of losing it quietly.
    - Level, other specs' talents, or professions, if the add-on starts sending them.

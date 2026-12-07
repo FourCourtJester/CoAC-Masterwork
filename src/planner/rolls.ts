@@ -159,3 +159,23 @@ export function cleanRolls(raw: unknown, slots: Set<string>): Record<string, str
   for (const [k, v] of Object.entries(raw)) if (slots.has(k) && typeof v === 'string' && v) out[k] = v
   return Object.keys(out).length ? out : undefined
 }
+
+/**
+ * The item in each slot as rolled: a random roll's suffix and stats on top of the item's own.
+ * Slots whose item the data doesn't have are left out.
+ */
+export function equippedItems(
+  gear: Record<string, number>,
+  rolls: Record<string, string> | undefined,
+  itemsById: Map<number, Item>,
+  file: Pick<ItemDataFile, 'enchantments' | 'randomEnchants' | 'randomSuffixes'>,
+): Map<string, Item> {
+  const equipped = new Map<string, Item>()
+  for (const [key, id] of Object.entries(gear)) {
+    const item = itemsById.get(id)
+    if (!item) continue
+    const suffix = rolls?.[key]
+    equipped.set(key, withRoll(item, suffix ? itemRolls(item, file).find((r) => r.suffix === suffix) : undefined))
+  }
+  return equipped
+}

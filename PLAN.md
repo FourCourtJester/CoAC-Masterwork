@@ -200,23 +200,22 @@ Preset stat weights per spec are out of scope: weights are the player's own.
   - Each character has an optional description, set in the creator and shown after the name in the
     header and the character menu. It stays in the browser; share links don't carry it.
   - No name length limit: long names and descriptions are cut off with an ellipsis.
-- Character wizard redo: the pull request after the Hourglass one (dev to main, December 2026)
-  reworks the character creator (`src/planner/CharacterCreator.tsx`). Asked for (2026-12-07):
-  - Imports from the add-on become a multi-step wizard in the modal:
-    1. Confirm name, description (empty by default), race, class and spec.
-    2. Conditionals: anything the add-on exported is switched on; the user reviews and turns
-       others on or off.
-    3. Consumables: the same, for what the add-on exported.
-  - Confirming saves the character and opens it in the planner.
-  - The add-on needs to export buffs and consumables for steps 2 and 3, as below.
-  Already asked for:
-  - Import buffs from the game (2026-12-07). `/mw copy` sends the buffs up on the character, and
-    the import turns them on under Conditionals. The add-on reads `UnitBuff("player", i)` (as
-    `/mw stats` does) and sends the spell IDs; it carries no game data, so the planner maps any
-    rank's spell ID to its class buff (`<first rank's spell>s-1` on `t=`), and talent-granted
-    buffs (`<id>b`) where their auras match cleanly. The wizard's import step lists what came in,
-    ticked, to untick before saving. Needs an add-on release (after `addon-v0.1.0`); see
-    `docs/addon.md`, "The import dialog will grow with the export".
+- Character wizard redo (done 2026-12-07, for the pull request after the Hourglass one): a link
+  from the add-on (`src=addon`) opens `src/planner/ImportWizard.tsx`, the character creator with
+  two more steps (`CharacterCreator`'s `steps`), the step list beside the title:
+  1. Character: name, description (empty), race, class and spec, filled from the link.
+  2. Conditionals: the Conditionals view, with what was up in the game already switched on.
+  3. Consumables: the same, for the flask or elixirs, food and weapon oils.
+  Save makes the character, with the reviewed talents and consumables, and opens it in the planner.
+  Steps 2 and 3 are worked out as step 1 is left, again only if the class or spec changed, so going
+  Back keeps what was switched. Other shared links keep the one-step creator.
+  - The game state comes from Masterwork 0.2.0 (`a`, `f`, `wm`/`wo` in `docs/addon.md`), read by
+    `src/planner/fromGame.ts`: class buffs by any rank's spell (`ClassBuff.auras`, including the
+    Greater copies), talent conditionals by the buff they cast or proc (`TalentEffect.aura`) or
+    the form they need (`TalentEffect.forms`), flasks, elixirs and food by their buff
+    (`Consumable.buff`, food's Well Fed), oils and stones by the name on the weapon's tooltip
+    (`Consumable.enchantmentName`). A 0.1.0 link still gets the steps, with nothing switched on
+    and a line saying to update the add-on.
 - Filters are complete for now (2026-12-07): the user has all the item and picker filters they
   want. Revisit only on request.
 
@@ -355,8 +354,8 @@ Preset stat weights per spec are out of scope: weights are the player's own.
   class's name: switching one on switches off the others sharing a group. Choice key `<spell>s`
   (first rank's ID, in links as `800317s-1`), saved with the talents and kept through tree
   resets. Talent conditionals are a separate list of talent spells, so nothing counts twice.
-  Next: the add-on sending the buffs up, and the import switching them on (`docs/addon.md`,
-  Masterwork side, step 6).
+  Masterwork 0.2.0 sends the buffs up and the import wizard switches them on (Character wizard
+  redo, above).
 
 ## Parked
 

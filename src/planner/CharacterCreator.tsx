@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useState, type ReactNode } from 'react'
 import type { ClassInfo, RaceInfo } from '../data/schema.ts'
 import { ItemIcon } from '../items/ItemIcon.tsx'
 
@@ -43,6 +43,12 @@ export interface CharacterDraft {
   specId?: number
 }
 
+/** A step after the character's own (name, race, class, spec), as in the add-on's import. */
+export interface CreatorStep {
+  label: string
+  content: (draft: CharacterDraft) => ReactNode
+}
+
 interface Props {
   classes: ClassInfo[]
   races: RaceInfo[]
@@ -56,6 +62,12 @@ interface Props {
   onCancel?: () => void
   /** A second way out of the dialog beside the submit button, such as updating a saved character. */
   altAction?: { label: string; tip?: string; onClick: () => void }
+  /** More steps after the character's: the dialog becomes a wizard, saving from the last. */
+  steps?: CreatorStep[]
+  /** Called with the character as it leaves the first step for the next. */
+  onLeaveCharacter?: (draft: CharacterDraft) => void
+  /** A line under the title on the character's step, such as where the character came from. */
+  hint?: ReactNode
 }
 
 /**
@@ -63,8 +75,23 @@ interface Props {
  * grids, in the game's colours.
  * A modal: the page behind it can't be used until it is done (or cancelled, when allowed).
  */
-export function CharacterCreator({ classes, races, initial, title, submitLabel, closable, onSubmit, onCancel, altAction }: Props) {
+export function CharacterCreator({
+  classes,
+  races,
+  initial,
+  title,
+  submitLabel,
+  closable,
+  onSubmit,
+  onCancel,
+  altAction,
+  steps = [],
+  onLeaveCharacter,
+  hint,
+}: Props) {
   const titleId = useId()
+  const [step, setStep] = useState(0)
+  const last = steps.length
   const [name, setName] = useState(initial?.name ?? '')
   const [description, setDescription] = useState(initial?.description ?? '')
   const [raceId, setRaceId] = useState(initial?.raceId)
@@ -87,6 +114,18 @@ export function CharacterCreator({ classes, races, initial, title, submitLabel, 
     return () => document.removeEventListener('keydown', onKey)
   }, [closable, onCancel])
 
+  const draft = (): CharacterDraft | undefined =>
+    valid
+      ? {
+          name: name.trim(),
+          ...(description.trim() && { description: description.trim() }),
+          classId: cls.id,
+          raceId,
+          ...(specId !== undefined && { specId }),
+        }
+      : undefined
+  const current = draft()
+
   const pickClass = (next: ClassInfo) => {
     setClassId(next.id)
     // Keep the race and spec only if they still fit.
@@ -97,24 +136,32 @@ export function CharacterCreator({ classes, races, initial, title, submitLabel, 
   return (
     <div className="modal-backdrop">
       <form
-        className="modal creator"
+        className={`modal creator${steps.length ? ' creator-wizard' : ''}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         onSubmit={(e) => {
           e.preventDefault()
-          if (!valid) return
-          onSubmit({
-            name: name.trim(),
-            ...(description.trim() && { description: description.trim() }),
-            classId: cls.id,
-            raceId,
-            ...(specId !== undefined && { specId }),
-          })
+          if (!current) return
+          // Enter, or the button, goes on to the next step until the last.
+          if (step < last) {
+            if (step === 0) onLeaveCharacter?.(current)
+            setStep(step + 1)
+          } else onSubmit(current)
         }}
       >
         <header className="modal-head">
           <h2 id={titleId}>{title}</h2>
+          {steps.length > 0 && (
+            <ol className="creator-steps" aria-label="Steps">
+              {['Character', ...steps.map((s) => s.label)].map((label, i) => (
+                <li key={label} className={i === step ? 'current' : i < step ? 'done' : undefined} aria-current={i === step ? 'step' : undefined}>
+                  <span className="creator-step-number">{i + 1}</span>
+                  {label}
+                </li>
+              ))}
+            </ol>
+          )}
           {closable && (
             <button type="button" className="close" aria-label="Cancel" onClick={onCancel}>
               ×
@@ -122,109 +169,116 @@ export function CharacterCreator({ classes, races, initial, title, submitLabel, 
           )}
         </header>
 
-        <label className="creator-name">
-          <span className="creator-label">Name</span>
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Character name"
-            autoFocus
-            required
-          />
-        </label>
+        {step > 0 && current ? (
+          steps[step - 1]!.content(current)
+        ) : (
+          <>
+            {hint && <p className="creator-hint">{hint}</p>}
+            <label className="creator-name">
+              <span className="creator-label">Name</span>
+              <input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Character name"
+                autoFocus
+                required
+              />
+            </label>
 
-        <label className="creator-name creator-description">
-          <span className="creator-label">Description</span>
-          <input
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="Optional: tells versions apart, like “ZG set” or “More hit”"
-          />
-        </label>
+            <label className="creator-name creator-description">
+              <span className="creator-label">Description</span>
+              <input
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Optional: tells versions apart, like “ZG set” or “More hit”"
+              />
+            </label>
 
-        <fieldset className="creator-section">
-          <div className="creator-section-head">
-            <legend className="creator-label">Race</legend>
-            <div className="segmented" role="group" aria-label="Sort races">
-              {(['name', 'faction'] as const).map((s) => (
-                <button key={s} type="button" aria-pressed={raceSort === s} onClick={() => setRaceSort(s)}>
-                  {s === 'name' ? 'A–Z' : 'Faction'}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="choice-grid choice-races">
-            {sortedRaces.map((r) => {
-              const allowed = !cls || cls.races.includes(r.id)
-              // In faction order, Alliance tiles are tinted blue and Horde red.
-              const faction = raceSort === 'faction' ? (ALLIANCE.has(r.id) ? ' faction-alliance' : ' faction-horde') : ''
-              return (
-                <button
-                  key={r.id}
-                  type="button"
-                  className={`choice${faction}`}
-                  aria-pressed={raceId === r.id}
-                  disabled={!allowed}
-                  data-tip={allowed ? r.name : `${r.name} can't be a ${cls?.name}`}
-                  onClick={() => setRaceId(r.id)}
-                >
-                  <ItemIcon icon={r.icon} size="medium" />
-                  <span className="choice-name">{r.name}</span>
-                </button>
-              )
-            })}
-          </div>
-        </fieldset>
+            <fieldset className="creator-section">
+              <div className="creator-section-head">
+                <legend className="creator-label">Race</legend>
+                <div className="segmented" role="group" aria-label="Sort races">
+                  {(['name', 'faction'] as const).map((s) => (
+                    <button key={s} type="button" aria-pressed={raceSort === s} onClick={() => setRaceSort(s)}>
+                      {s === 'name' ? 'A–Z' : 'Faction'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="choice-grid choice-races">
+                {sortedRaces.map((r) => {
+                  const allowed = !cls || cls.races.includes(r.id)
+                  // In faction order, Alliance tiles are tinted blue and Horde red.
+                  const faction = raceSort === 'faction' ? (ALLIANCE.has(r.id) ? ' faction-alliance' : ' faction-horde') : ''
+                  return (
+                    <button
+                      key={r.id}
+                      type="button"
+                      className={`choice${faction}`}
+                      aria-pressed={raceId === r.id}
+                      disabled={!allowed}
+                      data-tip={allowed ? r.name : `${r.name} can't be a ${cls?.name}`}
+                      onClick={() => setRaceId(r.id)}
+                    >
+                      <ItemIcon icon={r.icon} size="medium" />
+                      <span className="choice-name">{r.name}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            </fieldset>
 
-        <fieldset className="creator-section">
-          <legend className="creator-label">Class</legend>
-          <div className="choice-grid choice-classes">
-            {sortedClasses.map((c) => {
-              const color = c.color ?? DEFAULT_CLASS_COLOR
-              return (
-                <button
-                  key={c.id}
-                  type="button"
-                  className="choice"
-                  aria-pressed={classId === c.id}
-                  style={{ '--class-color': color, '--class-text': readableColor(color) } as React.CSSProperties}
-                  onClick={() => pickClass(c)}
-                >
-                  <ItemIcon icon={c.icon} size="medium" color={color} />
-                  <span className="choice-name class-name">{c.name}</span>
-                </button>
-              )
-            })}
-          </div>
-        </fieldset>
+            <fieldset className="creator-section">
+              <legend className="creator-label">Class</legend>
+              <div className="choice-grid choice-classes">
+                {sortedClasses.map((c) => {
+                  const color = c.color ?? DEFAULT_CLASS_COLOR
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      className="choice"
+                      aria-pressed={classId === c.id}
+                      style={{ '--class-color': color, '--class-text': readableColor(color) } as React.CSSProperties}
+                      onClick={() => pickClass(c)}
+                    >
+                      <ItemIcon icon={c.icon} size="medium" color={color} />
+                      <span className="choice-name class-name">{c.name}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            </fieldset>
 
-        {cls && specs.length > 0 && (
-          <fieldset className="creator-section">
-            <legend className="creator-label">Spec</legend>
-            <div className="choice-grid choice-specs">
-              {specs.map((s) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  className="choice choice-spec"
-                  aria-pressed={specId === s.id}
-                  style={
-                    {
-                      '--class-color': cls.color ?? DEFAULT_CLASS_COLOR,
-                      '--class-text': readableColor(cls.color ?? DEFAULT_CLASS_COLOR),
-                    } as React.CSSProperties
-                  }
-                  onClick={() => setSpecId(s.id)}
-                >
-                  <ItemIcon icon={s.icon} size="medium" color={cls.color ?? DEFAULT_CLASS_COLOR} />
-                  <span className="choice-text">
-                    <span className="choice-name">{s.name}</span>
-                    {s.description && <span className="choice-desc">{s.description}</span>}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </fieldset>
+            {cls && specs.length > 0 && (
+              <fieldset className="creator-section">
+                <legend className="creator-label">Spec</legend>
+                <div className="choice-grid choice-specs">
+                  {specs.map((s) => (
+                    <button
+                      key={s.id}
+                      type="button"
+                      className="choice choice-spec"
+                      aria-pressed={specId === s.id}
+                      style={
+                        {
+                          '--class-color': cls.color ?? DEFAULT_CLASS_COLOR,
+                          '--class-text': readableColor(cls.color ?? DEFAULT_CLASS_COLOR),
+                        } as React.CSSProperties
+                      }
+                      onClick={() => setSpecId(s.id)}
+                    >
+                      <ItemIcon icon={s.icon} size="medium" color={cls.color ?? DEFAULT_CLASS_COLOR} />
+                      <span className="choice-text">
+                        <span className="choice-name">{s.name}</span>
+                        {s.description && <span className="choice-desc">{s.description}</span>}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+            )}
+          </>
         )}
 
         <footer className="modal-foot">
@@ -238,8 +292,13 @@ export function CharacterCreator({ classes, races, initial, title, submitLabel, 
               {altAction.label}
             </button>
           )}
+          {step > 0 && (
+            <button type="button" className="button-secondary" onClick={() => setStep(step - 1)}>
+              Back
+            </button>
+          )}
           <button type="submit" className="button-primary" disabled={!valid}>
-            {submitLabel}
+            {step < last ? 'Next' : submitLabel}
           </button>
         </footer>
       </form>
