@@ -9,7 +9,7 @@ the last build is kept in the browser. The item browser is at `#/items`.
 Live at [fourcourtjester.github.io/CoAC-Masterwork](https://fourcourtjester.github.io/CoAC-Masterwork/). A fan
 project for [Conquest of AzerothCore](https://coa-core.org/), not made or endorsed by Blizzard.
 
-The **Masterwork Export** add-on copies your in-game character as a planner link (`/mw copy`).
+The **Masterwork** add-on copies your in-game character as a planner link (`/mw copy`).
 Download it from [Releases](https://github.com/FourCourtJester/CoAC-Masterwork/releases/latest);
 the repository's releases are the add-on's, and the site itself deploys from `main`. See
 [docs/addon.md](docs/addon.md).

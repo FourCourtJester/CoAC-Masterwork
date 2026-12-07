@@ -1,4 +1,4 @@
--- Masterwork Export: copies the logged-in character as a Masterwork gear planner link.
+-- Masterwork: copies the logged-in character as a Masterwork gear planner link.
 --
 -- /masterwork and /mw are the same command:
 --   /mw copy             the link: race, current spec and its learned talents, gear with rolls
@@ -220,7 +220,7 @@ local function probeLines()
   local version, build, date, toc = GetBuildInfo()
   add(string.format("Client: %s build %s (%s), interface %s", tostring(version), tostring(build),
     tostring(date), tostring(toc)))
-  add("Add-on version: " .. tostring(GetAddOnMetadata("MasterworkExport", "Version")))
+  add("Add-on version: " .. tostring(GetAddOnMetadata("Masterwork", "Version")))
 
   local className, classToken = UnitClass("player")
   local raceName, raceToken = UnitRace("player")
@@ -356,7 +356,7 @@ end
 local window
 
 local function createWindow()
-  local frame = CreateFrame("Frame", "MasterworkExportFrame", UIParent)
+  local frame = CreateFrame("Frame", "MasterworkFrame", UIParent)
   frame:SetWidth(560)
   frame:SetHeight(260)
   frame:SetPoint("CENTER")
@@ -374,11 +374,11 @@ local function createWindow()
   frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
   frame:Hide()
   -- Escape closes it.
-  tinsert(UISpecialFrames, "MasterworkExportFrame")
+  tinsert(UISpecialFrames, "MasterworkFrame")
 
   local title = frame:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
   title:SetPoint("TOP", 0, -18)
-  title:SetText("Masterwork Export")
+  title:SetText("Masterwork")
 
   local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
   close:SetPoint("TOPRIGHT", -6, -6)
@@ -389,7 +389,7 @@ local function createWindow()
   hint:SetJustifyH("LEFT")
   frame.hint = hint
 
-  local scroll = CreateFrame("ScrollFrame", "MasterworkExportScroll", frame, "UIPanelScrollFrameTemplate")
+  local scroll = CreateFrame("ScrollFrame", "MasterworkScroll", frame, "UIPanelScrollFrameTemplate")
   scroll:SetPoint("TOPLEFT", 20, -66)
   scroll:SetPoint("BOTTOMRIGHT", -40, 52)
 

@@ -1,4 +1,4 @@
-# Packages the WoW add-on (addon/MasterworkExport) and publishes it as a GitHub Release.
+# Packages the WoW add-on (addon/Masterwork) and publishes it as a GitHub Release.
 # Push a tag to release: git tag addon-v0.1.0 && git push origin addon-v0.1.0
 # The site deploys only from main, so a tag never redeploys it.
 name: Release the add-on
@@ -19,27 +19,27 @@ jobs:
       - name: Check the Lua
         run: |
           sudo apt-get install -y lua5.1 >/dev/null
-          luac5.1 -p addon/MasterworkExport/*.lua
+          luac5.1 -p addon/Masterwork/*.lua
 
       - name: Stamp the version and zip
         run: |
           version="${GITHUB_REF_NAME#addon-v}"
           echo "VERSION=$version" >> "$GITHUB_ENV"
           mkdir -p build
-          cp -r addon/MasterworkExport build/
-          sed -i "s/@VERSION@/$version/" build/MasterworkExport/MasterworkExport.toc
-          (cd build && zip -r "../MasterworkExport-$version.zip" MasterworkExport)
+          cp -r addon/Masterwork build/
+          sed -i "s/@VERSION@/$version/" build/Masterwork/Masterwork.toc
+          (cd build && zip -r "../Masterwork-$version.zip" Masterwork)
 
       - name: Release notes from the add-on's changelog
         run: |
           # The section under "## <version>" in addon/CHANGELOG.md, up to the next "## ".
           awk -v v="## $VERSION" '$0 == v {on=1; next} /^## / {on=0} on' addon/CHANGELOG.md > notes.md
-          if [ ! -s notes.md ]; then echo "Masterwork Export $VERSION." > notes.md; fi
+          if [ ! -s notes.md ]; then echo "Masterwork $VERSION." > notes.md; fi
           cat addon/INSTALL.md >> notes.md
 
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" "MasterworkExport-$VERSION.zip" \
-            --title "Masterwork Export $VERSION" --notes-file notes.md
+          gh release create "$GITHUB_REF_NAME" "Masterwork-$VERSION.zip" \
+            --title "Masterwork $VERSION" --notes-file notes.md

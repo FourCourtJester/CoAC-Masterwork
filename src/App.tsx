@@ -41,7 +41,7 @@ function Layout() {
             href={ADDON_URL}
             target="_blank"
             rel="noopener noreferrer"
-            data-tip={'Masterwork Export add-on\nA game add-on that copies your character as a planner link: type /mw copy in the game. Download it from GitHub, in a new tab.'}
+            data-tip={'Masterwork add-on\nA game add-on that copies your character as a planner link: type /mw copy in the game. Download it from GitHub, in a new tab.'}
           >
             Add-on <Icon name="external" size={12} />
           </a>

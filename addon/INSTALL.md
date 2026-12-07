@@ -1,9 +1,9 @@
 
 ## Installing
 
-1. Download `MasterworkExport-<version>.zip` below.
+1. Download `Masterwork-<version>.zip` below.
 2. Unzip it into `Interface/AddOns` in your game folder, so you have
-   `Interface/AddOns/MasterworkExport/MasterworkExport.toc`.
+   `Interface/AddOns/Masterwork/Masterwork.toc`.
 3. Restart the game, or `/reload` if it's running.
 
 ## Using it

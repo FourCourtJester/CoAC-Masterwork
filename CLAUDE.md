@@ -13,3 +13,7 @@ A static gear planner for Conquest of AzerothCore, published to GitHub Pages fro
 - Several changes may collect on the dev branch before a merge; the changelog entry covers them all.
 - Before merging, the data is refreshed on the branch when the extraction or `config/content.json`
   changed (`npm run update -- --no-client`).
+
+## Naming
+
+- The game add-on is called "Masterwork" (folder `addon/Masterwork`), not "Masterwork Export".

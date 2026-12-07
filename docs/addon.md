@@ -1,4 +1,4 @@
-# Masterwork Export add-on: plan
+# Masterwork add-on: plan
 
 A WoW add-on for CoAC's 3.3.5 client that copies the logged-in character as a Masterwork link:
 race, the current spec (with its class and its learned talents) and gear (with rolls and
@@ -103,11 +103,11 @@ level 60, the add-on says so in its window, and the link still works.
 
 ## The add-on
 
-`addon/MasterworkExport/` in this repository:
+`addon/Masterwork/` in this repository:
 
 ```
-MasterworkExport.toc   ## Interface: 30300, ## Version: @VERSION@ (stamped by the release job)
-MasterworkExport.lua   the slash command, reading the character, building the link
+Masterwork.toc   ## Interface: 30300, ## Version: @VERSION@ (stamped by the release job)
+Masterwork.lua   the slash command, reading the character, building the link
 ```
 
 Beside it, `addon/CHANGELOG.md` (the release notes, a `## <version>` section per release) and
@@ -147,7 +147,7 @@ Beside it, `addon/CHANGELOG.md` (the release notes, a `## <version>` section per
 - **Trigger:** a pushed tag `addon-v*` (for example `addon-v0.1.0`). Site deploys stay on `main`
   only, so a tag never redeploys the site.
 - **Version stamp:** the version comes from the tag, written over `@VERSION@` in the .toc.
-- **Package:** zip `addon/MasterworkExport/` so the archive's top folder is `MasterworkExport/`.
+- **Package:** zip `addon/Masterwork/` so the archive's top folder is `Masterwork/`.
   Players unzip it straight into `Interface/AddOns`.
 - **Check:** `luac5.1 -p` on the Lua first, so a syntax error fails the job.
 - **Publish:** create the Release with the zip attached (`gh release create`, with permission

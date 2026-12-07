@@ -277,7 +277,7 @@ Preset stat weights per spec are out of scope: weights are the player's own.
 
   Nothing can run the update unattended: it needs the game client. A scheduled check for a new
   `live-*` tag that notifies is the most that could be automated.
-- The Masterwork Export add-on and the round trip through Hourglass (game -> Masterwork ->
+- The Masterwork add-on and the round trip through Hourglass (game -> Masterwork ->
   Hourglass -> Masterwork): planned in `docs/addon.md`, with the order of work and open questions.
 - Consumables (done 2026-12-04): the fourth center view, `ConsumableList` in `StatSummary`. Flasks
   and elixirs, food, and weapon oils and stones (`scripts/extract/consumables.ts`), stacking by the

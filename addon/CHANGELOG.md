@@ -1,4 +1,4 @@
-# Masterwork Export changelog
+# Masterwork changelog
 
 Newest first. Each release's notes come from its section here: `## <version>`, matching the tag
 `addon-v<version>`.

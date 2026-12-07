@@ -172,7 +172,7 @@ export function linkIds(
  * Links from before 2026-12-04 have no `g`: a parameter per slot, rolls by name in x, and enchants
  * in e. Those still open.
  *
- * Links from the Masterwork Export add-on (`src=addon`, docs/addon.md) differ in two ways, which
+ * Links from the Masterwork add-on (`src=addon`, docs/addon.md) differ in two ways, which
  * `linkIds` translates: c and r are the game's tokens (`c=BARBARIAN&r=NightElf`), and an enchant is
  * the SpellItemEnchantment ID after `*` (`19372*1900`), not the enchanting spell after `+`. An
  * unknown token or enchantment is dropped.
