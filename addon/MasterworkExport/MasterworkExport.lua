@@ -1,10 +1,13 @@
 -- Masterwork Export: copies the logged-in character as a Masterwork gear planner link.
 --
---   /masterwork          the link: race, current spec and its learned talents, gear with rolls
---                        and enchants. No conditionals, consumables or weights.
---   /masterwork probe    what the client's API returns, for working on this add-on.
---   /masterwork stats    the game's character sheet, buffs and form, beside the link: for
+-- /masterwork and /mw are the same command:
+--   /mw copy             the link: race, current spec and its learned talents, gear with rolls
+--                        and enchants. No conditionals, consumables or weights. /mw generate
+--                        does the same.
+--   /mw probe            what the client's API returns, for working on this add-on.
+--   /mw stats            the game's character sheet, buffs and form, beside the link: for
 --                        checking the planner's numbers.
+--   /mw                  lists these.
 --
 -- The link format is the planner's share link; docs/addon.md in the Masterwork repository has
 -- the details. The add-on carries no game data: the planner translates class and race tokens and
@@ -440,10 +443,11 @@ SlashCmdList["MASTERWORK"] = function(message)
     show("Press Ctrl+C to copy, and send it to the planner's developers.", table.concat(probeLines(), "\n"))
   elseif command == "stats" then
     show("Press Ctrl+C to copy, and send it to the planner's developers.", table.concat(statsLines(), "\n"))
-  elseif command == "" then
+  elseif command == "copy" or command == "generate" then
     local link, warnings = buildLink()
     show("Press Ctrl+C to copy, then open the link in your browser.", link, warnings)
   else
-    chat("/masterwork copies your character as a planner link. /masterwork probe lists what the client's API returns. /masterwork stats copies your character sheet.")
+    chat("/mw copy (or /masterwork copy) copies your character as a planner link.")
+    chat("/mw stats copies your character sheet; /mw probe lists what the client's API returns.")
   end
 end

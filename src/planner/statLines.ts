@@ -175,7 +175,8 @@ const showsZero = (row: TipRow) => Number(row.value.replace(/[+%]/g, '')) === 0
  * nothing ("Gear 0.00%") are left out, so the tooltip lists only what adds to the total.
  */
 const withTip = (full: RichTip, rest: Omit<StatDetail, 'title' | 'tip'>): StatDetail => {
-  const tip = full.rows ? { ...full, rows: full.rows.filter((r) => !showsZero(r)) } : full
+  const keep = <T extends { rows?: TipRow[] }>(t: T): T => (t.rows ? { ...t, rows: t.rows.filter((r) => !showsZero(r)) } : t)
+  const tip = { ...keep(full), ...(full.more && { more: full.more.map(keep) }) }
   return { ...rest, title: richTipText(tip), tip }
 }
 
@@ -203,8 +204,9 @@ function plainPercent(kind: RatingKind, keys: StatKey[], head: string, what?: (v
 const multiplied = (list: Part[]) => multiplyPercents(...list.map((p) => p.value))
 
 /**
- * Melee and ranged figures, or spell figures for casters. With `multiply` (haste), the rating and
- * each bonus multiply, as in the game: 10% and 10% make 21%.
+ * Melee and ranged figures, or spell figures for casters. When the two differ (Boon of the Hawk
+ * hastes only spells), the tooltip has a table for each: the figure shown first, the other below.
+ * With `multiply` (haste), the rating and each bonus multiply, as in the game: 10% and 10% make 21%.
  */
 function physicalOrSpell(
   physical: { kind: RatingKind; keys: StatKey[]; bonus: BonusKey },
@@ -219,28 +221,28 @@ function physicalOrSpell(
     const meleeBonus = t.bonus[physical.bonus] ?? 0
     const castBonus = t.bonus[spell.bonus] ?? 0
     if ((meleeRating === undefined || castRating === undefined) && !meleeBonus && !castBonus) return undefined
-    const melee = combine(meleeRating ?? 0, meleeBonus)
-    const cast = combine(castRating ?? 0, castBonus)
-    // The rows break down the figure shown: spells' for casters, melee and ranged for the rest.
-    const [form, shown, shownRating] = ctx.caster ? [spell, cast, castRating] : [physical, melee, meleeRating]
-    const rows = [...bonusRows(t.bonusParts[form.bonus], p2, multiply ? multiplied : sum), ...ratingRows(t, form.keys, shownRating ?? 0, p2)]
-    // What only the other figure gets (Boon of the Hawk's spell haste), which the rows leave out.
-    const shownParts = t.bonusParts[form.bonus] ?? []
-    const otherOnly = (t.bonusParts[(ctx.caster ? physical : spell).bonus] ?? []).filter(
-      (p) => !shownParts.some((m) => m.label === p.label && m.value === p.value),
-    )
-    const counting = (caster: boolean) => (ctx.caster === caster || !otherOnly.length ? '' : `, counting ${fromSources(otherOnly, p2)}`)
+    const figures = [
+      { form: physical, label: 'Melee and ranged', rating: meleeRating ?? 0, value: combine(meleeRating ?? 0, meleeBonus) },
+      { form: spell, label: 'Spells', rating: castRating ?? 0, value: combine(castRating ?? 0, castBonus) },
+    ]
+    // Spells' figure first for casters, melee and ranged first for the rest.
+    if (ctx.caster) figures.reverse()
+    const [shown, other] = figures as [(typeof figures)[0], (typeof figures)[0]]
+    const split = Math.abs(shown.value - other.value) > 0.005
+    const rowsOf = (f: typeof shown) => [
+      ...bonusRows(t.bonusParts[f.form.bonus], p2, multiply ? multiplied : sum),
+      ...ratingRows(t, f.form.keys, f.rating, p2),
+    ]
+    const sources = (f: typeof shown) => (t.bonusParts[f.form.bonus]?.length ?? 0) + (f.rating ? 1 : 0)
     const tip: RichTip = {
       head,
-      total: { label: 'Total', value: p2(shown) },
-      rows,
-      text: [
-        `Melee and ranged attacks: ${p2(melee)}${counting(false)}`,
-        `Spells: ${p2(cast)}${counting(true)}`,
-        ...(multiply && (t.bonusParts[form.bonus]?.length ?? 0) + (shownRating ? 1 : 0) > 1 ? ['', 'Each source multiplies the others, as in the game: 10% and 10% make 21%.'] : []),
-      ],
+      total: { label: split ? shown.label : 'Total', value: p2(shown.value) },
+      rows: rowsOf(shown),
+      ...(split && { more: [{ total: { label: other.label, value: p2(other.value) }, rows: rowsOf(other) }] }),
+      ...(multiply &&
+        Math.max(sources(shown), split ? sources(other) : 0) > 1 && { text: ['Each source multiplies the others, as in the game: 10% and 10% make 21%.'] }),
     }
-    return withTip(tip, { text: plus(shown), ...(shown === 0 && { zero: true }) })
+    return withTip(tip, { text: plus(shown.value), ...(shown.value === 0 && { zero: true }) })
   }
 }
 
@@ -498,6 +500,7 @@ export const STAT_GROUPS: StatGroupDef[] = [
     title: 'Spell',
     lines: [
       computed('spellPower', 'Spell Power', ['spellPower', 'spellDamage'], 'spellPower', (t) => t.spellPower),
+      computed('spellHealing', 'Bonus Healing', ['spellHealing'], 'spellHealing', (t) => t.spellHealing),
       SPELL_HIT_LINE,
       SPELL_CRIT_LINE,
       fromKeys('spellPenetration', 'Spell Penetration', ['spellPenetration']),
@@ -743,6 +746,7 @@ export const WEIGHT_CODES: Record<string, string> = {
   expertise: 'exp',
   armorPenetration: 'arp',
   spellPower: 'sp',
+  spellHealing: 'heal',
   spellPenetration: 'spp',
   hit: 'hit',
   crit: 'crit',

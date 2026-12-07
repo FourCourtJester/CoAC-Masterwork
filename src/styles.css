@@ -1500,6 +1500,51 @@ button.enchant-row:hover {
   margin: 0;
 }
 
+/* Stances and buffs that are one at a time: a named set, its options side by side as radio buttons. */
+.talent-choice-set {
+  padding: 8px 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--surface-2) 50%, transparent);
+}
+
+.talent-choice-set-head {
+  margin: 0 0 6px 2px;
+  font-size: 0.78em;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text);
+}
+
+.talent-choice-options {
+  display: grid;
+  grid-template-columns: repeat(min(var(--options), 3), minmax(0, 1fr));
+  gap: 6px;
+}
+
+@media (max-width: 900px) {
+  .talent-choice-options {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.talent-choice-options .talent {
+  border-color: color-mix(in srgb, var(--border) 70%, transparent);
+}
+
+.talent-choice-options .talent.on {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.talent input[type='radio'] {
+  width: auto;
+  min-height: 0;
+  margin: 6px 0 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
 /* What spans both trees: the spec's track, the lists. */
 .talent-wide {
   grid-column: 1 / -1;
@@ -1535,7 +1580,33 @@ button.enchant-row:hover {
 
 .consumable .talent-head {
   display: grid;
-  grid-template-columns: 8.5rem minmax(0, 28rem);
+  grid-template-columns: 8.5rem minmax(0, 28rem) auto;
+}
+
+/* An empty slot's stand-in icon, greyed like the gear's empty slots. */
+.consumable-empty .item-icon {
+  filter: grayscale(1) brightness(0.85);
+}
+
+/* Removes the slot's pick: a red x beside its list. */
+.consumable-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: none;
+  color: #e5534b;
+  cursor: pointer;
+}
+
+.consumable-clear:hover,
+.consumable-clear:focus-visible {
+  border-color: #e5534b;
+  background: color-mix(in srgb, #e5534b 15%, transparent);
 }
 
 .consumable-select {
@@ -2417,9 +2488,17 @@ button.enchant-row:hover {
   box-shadow: 0 24px 64px rgb(0 0 0 / 0.6);
 }
 
+/* The title and close button stay at the top while a long dialog (Help, the changelog) scrolls. */
 .modal-head {
   display: flex;
   align-items: center;
+  position: sticky;
+  top: -20px;
+  z-index: 2;
+  margin: -20px -24px 0;
+  padding: 20px 24px 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
 }
 
 .modal-head h2 {
@@ -3253,6 +3332,11 @@ button.enchant-row:hover {
 .tip-source {
   padding-left: 10px;
   color: var(--muted);
+}
+
+/* A second table (spell haste under melee haste). */
+.tip-more {
+  margin-top: 8px;
 }
 
 .tip-source-zero .tip-num {

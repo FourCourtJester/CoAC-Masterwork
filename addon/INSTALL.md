@@ -8,5 +8,5 @@
 
 ## Using it
 
-Type `/masterwork` (or `/mw`). Press Ctrl+C to copy the link, then open it in your browser. The
-planner asks whether to save the character.
+Type `/mw copy` (or `/masterwork copy`). Press Ctrl+C to copy the link, then open it in your browser.
+The planner asks whether to save the character. `/mw` on its own lists the commands.

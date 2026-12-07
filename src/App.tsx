@@ -41,7 +41,7 @@ function Layout() {
             href={ADDON_URL}
             target="_blank"
             rel="noopener noreferrer"
-            data-tip={'Masterwork Export add-on\nA game add-on that copies your character as a planner link: type /masterwork in the game. Download it from GitHub, in a new tab.'}
+            data-tip={'Masterwork Export add-on\nA game add-on that copies your character as a planner link: type /mw copy in the game. Download it from GitHub, in a new tab.'}
           >
             Add-on <Icon name="external" size={12} />
           </a>
@@ -50,12 +50,14 @@ function Layout() {
           {info && (
             <span
               className="app-data"
-              data-tip={`${info.release ? `Server ${info.source.serverTag} (${info.source.serverCommit?.slice(0, 7)}) · ` : ''}Data version ${info.dataVersion}`}
+              data-tip={[
+                info.release
+                  ? `Data ${info.release}\nServer ${info.source.serverTag} (${info.source.serverCommit?.slice(0, 7)})`
+                  : `Server ${info.source.serverCommit?.slice(0, 7) ?? info.source.sourceRevision.slice(0, 7)}`,
+                `Data version ${info.dataVersion}`,
+              ].join('\n')}
             >
-              Phase {info.phase} ·{' '}
-              {info.release
-                ? `data ${info.release}`
-                : `server ${info.source.serverCommit?.slice(0, 7) ?? info.source.sourceRevision.slice(0, 7)}`}
+              Phase {info.phase}
             </span>
           )}
           <button type="button" className="app-help" aria-label="How to use the planner" data-tip="How to use the planner" onClick={() => setHelp(true)}>

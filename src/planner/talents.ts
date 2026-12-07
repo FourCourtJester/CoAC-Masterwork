@@ -129,14 +129,65 @@ export function activeClassBuffs(cls: ClassInfo | undefined, choices: TalentChoi
   })
 }
 
+/** Buffs that can't be up at the same time: they share an exclusive group. */
+const exclusiveWith = (a: ClassBuff, b: ClassBuff) => a !== b && !!a.groups?.some((g) => b.groups?.includes(g))
+
 /** The choices with a class's stance or buff switched on, dropping the others of its groups, or off. */
 export function setClassBuff(cls: ClassInfo | undefined, choices: TalentChoices, buff: ClassBuff, up: boolean): TalentChoices {
   const next = { ...choices }
   if (up) {
-    for (const o of cls?.buffs ?? []) if (o.id !== buff.id && o.groups?.some((g) => buff.groups?.includes(g))) delete next[classBuffKey(o.id)]
+    for (const o of cls?.buffs ?? []) if (o.id !== buff.id && exclusiveWith(o, buff)) delete next[classBuffKey(o.id)]
     next[classBuffKey(buff.id)] = 1
   } else delete next[classBuffKey(buff.id)]
   return next
+}
+
+/** A class buff by itself, or a set of them that are one at a time. */
+export type ClassBuffEntry = { buff: ClassBuff } | { name: string; stances: boolean; options: ClassBuff[] }
+
+/**
+ * A class's stances and buffs as the Conditionals view shows them: one at a time where they
+ * can't be up together (a single choice, with a name such as "Boon" or "Instinct" from the
+ * buffs' own names), else each by itself. In the class's order, a choice where its first buff is.
+ */
+export function classBuffChoices(buffs: ClassBuff[]): ClassBuffEntry[] {
+  const placed = new Set<ClassBuff>()
+  return buffs.flatMap((b): ClassBuffEntry[] => {
+    if (placed.has(b)) return []
+    // The buffs it can't be up with, and theirs in turn.
+    const options = [b]
+    for (let i = 0; i < options.length; i++)
+      for (const o of buffs) if (!options.includes(o) && exclusiveWith(options[i]!, o)) options.push(o)
+    // A single choice only when each rules out every other; otherwise they stay apart.
+    const single = options.length > 1 && options.every((x) => options.every((y) => x === y || exclusiveWith(x, y)))
+    if (!single) return [{ buff: b }]
+    options.sort((x, y) => buffs.indexOf(x) - buffs.indexOf(y))
+    for (const o of options) placed.add(o)
+    const stances = options.every((o) => o.stance)
+    return [{ name: sharedName(options.map((o) => o.name)) ?? (stances ? 'Stance' : 'Buff'), stances, options }]
+  })
+}
+
+/**
+ * The words that names share at their start or their end, without a trailing "of" or "the":
+ * "Boon" from Boon of the Bear and Boon of the Hawk, "Instinct" from Grove and Primal Instinct.
+ */
+export function sharedName(names: string[]): string | undefined {
+  const words = names.map((n) => n.replace(/[’‘]/g, "'").replace(/:/g, '').split(/\s+/))
+  const common = (pick: (w: string[], i: number) => string | undefined) => {
+    const out: string[] = []
+    for (let i = 0; ; i++) {
+      const w = pick(words[0]!, i)
+      if (w === undefined || words.some((n) => pick(n, i) !== w)) return out
+      out.push(w)
+    }
+  }
+  const lead = common((w, i) => w[i])
+  const trail = common((w, i) => w[w.length - 1 - i]).reverse()
+  while (lead.length && /^(of|the)$/i.test(lead.at(-1)!)) lead.pop()
+  while (trail.length && /^(of|the)$/i.test(trail[0]!)) trail.shift()
+  const name = (lead.length ? lead : trail).join(' ')
+  return name || undefined
 }
 
 /** The talents boosting a buff that the character has, with how much each adds at its rank. */

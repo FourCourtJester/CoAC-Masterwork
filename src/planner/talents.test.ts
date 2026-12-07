@@ -3,12 +3,14 @@ import type { ClassInfo } from '../data/schema.ts'
 import { statTotals } from './build.ts'
 import {
   boostedBuffEffects,
+  classBuffChoices,
   classBuffEffects,
   cleanTalents,
   conditionalBuffs,
   parseTalents,
   serializeTalents,
   setClassBuff,
+  sharedName,
   talentEffects,
   talentWield,
   trackTalents,
@@ -249,5 +251,42 @@ describe('random rolls', () => {
       stats: { strength: 5, critRating: 4 },
     })
     expect(rolled).toMatchObject({ name: 'Black Dragonscale Shoulders of Critical Might', stats: { strength: 5, stamina: 11, critRating: 4 } })
+  })
+})
+
+describe('classBuffChoices', () => {
+  const buff = (id: number, name: string, groups?: number[], stance?: true) => ({ id, spell: id, name, groups, stance, effects: [] })
+  const buffs = [
+    buff(1, 'Boon of the Bear', [9], true),
+    buff(2, 'Earthen Endurance', [60]),
+    buff(3, 'Boon of the Hawk', [9], true),
+    buff(4, 'Grove Instinct', [7, 51]),
+    buff(5, 'Primal Instinct', [7, 50]),
+    buff(6, 'Boon of the Wolf', [9], true),
+  ]
+
+  it('gathers buffs that are one at a time into a named choice, where the first of them is', () => {
+    const entries = classBuffChoices(buffs)
+    expect(entries.map((e) => ('buff' in e ? e.buff.name : `${e.name}: ${e.options.map((o) => o.id).join(',')}`))).toEqual([
+      'Boon: 1,3,6',
+      'Earthen Endurance',
+      'Instinct: 4,5',
+    ])
+    expect(entries[0]).toMatchObject({ stances: true })
+    expect(entries[2]).toMatchObject({ stances: false })
+  })
+
+  it('keeps buffs apart when not each rules out every other', () => {
+    // 1 and 3 each clash with 2, but not with each other.
+    const chain = [buff(1, 'Ice Ward', [1]), buff(2, 'Fire Ward', [1, 2]), buff(3, 'Bone Ward', [2])]
+    expect(classBuffChoices(chain).every((e) => 'buff' in e)).toBe(true)
+  })
+
+  it('names a choice from the words its buffs share', () => {
+    expect(sharedName(['Boon of the Bear', 'Boon of the Hawk'])).toBe('Boon')
+    expect(sharedName(['Grove Instinct', 'Primal Instinct'])).toBe('Instinct')
+    expect(sharedName(['Runic Tattoos: Arcane', 'Runic Tattoos: Earth'])).toBe('Runic Tattoos')
+    expect(sharedName(['Greater Mark of Korth’azz', "Mark of Korth'azz"])).toBe("Mark of Korth'azz")
+    expect(sharedName(['Brutal Roar', 'Enduring Shout'])).toBeUndefined()
   })
 })

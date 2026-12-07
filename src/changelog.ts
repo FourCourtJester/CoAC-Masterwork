@@ -11,17 +11,19 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
-    date: '2026-12-05',
+    date: '2026-12-07',
     headline: 'Ready for Hourglass',
     changes: [
-      'Your class’s stances and long buffs are in Conditionals, under your class’s name: the Primalist’s boons and instincts, the Guardian’s formations, protections and the like. Switch on what you keep up and Stats counts it, with your talents’ boosts to it; stances and buffs that can’t be up together switch each other off. Item scores leave them out, and share links carry which are on.',
-      'Haste combines as in the game: your haste rating and each haste bonus (talents, buffs, stances) multiply rather than add, so 10% and 10% make 21%. A slow lengthens the swing or cast instead of taking haste away. The Haste tooltip says so when it has more than one source, and names haste that only spells (or only attacks) get, such as the haste from Boon of the Hawk, beside that figure.',
+      'Your class’s stances and long buffs are in Conditionals, under your class’s name: the Primalist’s boons and instincts, the Guardian’s formations, protections and the like. Switch on what you keep up and Stats counts it, with your talents’ boosts to it; stances and buffs that can’t be up together, like the Primalist’s boons or the Grovekeeper’s instincts, are one choice with round buttons (click the chosen one again to switch it off). Item scores leave them out, and share links carry which are on.',
+      'Haste combines as in the game: your haste rating and each haste bonus (talents, buffs, stances) multiply rather than add, so 10% and 10% make 21%. A slow lengthens the swing or cast instead of taking haste away. The Haste tooltip says so when it has more than one source. When attacks and spells get different haste, such as from Boon of the Hawk or haste rating (which gives attacks more than spells), it shows both, one table under the other: attacks first, or spells first for casters.',
+      'Bonus Healing is in the Spell box: your spell power plus healing that items add on top.',
+      'Consumables: every flask, elixir, food, oil and stone shows its icon, an empty slot shows a faded picture of what goes there, and a red x beside a pick takes it off.',
       'Share links end with the version of the item data they were made with (v=), so tools that read them, like a simulator, can tell when their copy is different.',
-      'The header names the data’s release, such as “data 2026-11-28+2”: the server’s live update it was built from, and which of our builds of it this is. Pointing at it gives the server version and data version.',
+      'Point at the phase in the header for the data’s release, such as “Data 2026-11-28+2”: the server’s live update it was built from, and which of our builds of it this is, with the server and data versions.',
       'Hourglass, the raid simulator for Conquest of AzerothCore, is in the top bar: it opens in a new tab, and a share link from the planner is what it reads.',
       'Sim this build: the hourglass button beside the share link opens Hourglass on your spec’s sim with this character, and copies the share link too. It’s dimmed for specs Hourglass doesn’t sim yet; today that’s all but the Grovekeeper.',
       'A shared link for a character you already have (the same name and class) that carries stat weights, like one coming back from a simulator, offers “Update <name>’s weights” beside “Save as new”, so the character you have takes the new weights instead of gaining a copy.',
-      'The Masterwork Export add-on is out: “Add-on” in the top bar downloads it. Type /masterwork in the game, press Ctrl+C and open the link here: your class, race, spec, gear with its rolls and enchants, and learned talents, ready to save as a character. The add-on’s versions are on the repository’s Releases page.',
+      'The Masterwork Export add-on is out: “Add-on” in the top bar downloads it. Type /mw copy (or /masterwork copy) in the game, press Ctrl+C and open the link here: your class, race, spec, gear with its rolls and enchants, and learned talents, ready to save as a character. The add-on’s versions are on the repository’s Releases page.',
       'For simulators: the item data now says how often procs fire, as the server works them out: chance-on-hit items and enchants (procs per minute, a flat chance or the weapon-speed chance, and any cooldown), and equip effects and set bonuses that proc. The planner itself doesn’t change.',
       'CoAC’s site moved to coa-core.org: the crest in the top bar, the item and enchant links and the help now go there.',
       'Worldforged upgrades are listed where the Guardian of Time stands, in Stormwind and Orgrimmar, instead of in the raid whose boss opens them. The item level 64 ranks still wait for Zul’Gurub (Hakkar).',

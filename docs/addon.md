@@ -12,7 +12,7 @@ release.
 
 ## The round trip
 
-1. **Export the character** (add-on): `/masterwork` opens a window with a link in a text box,
+1. **Export the character** (add-on): `/mw copy` (or `/masterwork copy`, or `generate`) opens a window with a link in a text box,
    already selected. The player presses Ctrl+C.
 2. **Import it into Masterwork**: the player opens the link. The planner's existing
    "Save this shared character" dialog appears, filled in from the link.
@@ -122,12 +122,12 @@ Beside it, `addon/CHANGELOG.md` (the release notes, a `## <version>` section per
   if the repository moves again.
 - **Item cache.** Uncached items still give a link from `GetInventoryItemLink`, because the
   inventory is always known. No cache wait is needed.
-- **Dev check.** `/masterwork probe` shows, in the same copyable window: the client build, class
+- **Dev check.** `/mw probe` shows, in the same copyable window: the client build, class
   and race tokens, level, every `C_*` namespace, `C_CharacterAdvancement`'s functions, what
   `GetActiveChrSpec()` returns, what any getter named like `Known`, `Entries`, `Learned` or
   `Talents` returns, the talents the ID loop finds, three raw item links (`|` shown as `||`) and
   the link it would export. That's the first thing to run in game (step 1).
-- **Sheet check.** `/masterwork stats` shows, in the same window: `UnitStat` for each primary
+- **Sheet check.** `/mw stats` shows, in the same window: `UnitStat` for each primary
   stat (base, total, plus, minus), health and mana, `UnitArmor`, attack power, spell power, crit,
   dodge, parry and block, defense, expertise, mana regeneration, every non-zero combat rating with
   its percentage, the form, every buff and debuff with its spell ID, and the link. Opening the link
@@ -201,7 +201,7 @@ ships (the import), not on each add-on release.
    saves what the link carries ("Save your character from the game", `Planner.tsx`), next to the
    Character Creator (`CharacterCreator.tsx`). As the add-on sends more, the import may need
    steps of its own, for example:
-   - Active buffs, stance and form (`/masterwork stats` already lists them): which of them to
+   - Active buffs, stance and form (`/mw stats` already lists them): which of them to
      switch on as conditionals. Class stances and buffs are conditionals now, on `t=` as
      `<spell>s-1` (the first rank's spell ID, `ClassBuff.id`), so the export can send those up.
    - Consumables up when exported: keep them, or start without.
@@ -235,7 +235,7 @@ GitHub Pages site, `https://fourcourtjester.github.io/CoAC-Hourglass/`. Its depl
 
 ## Order of work
 
-1. **In-game probe:** done (2026-12-06; above). `/masterwork probe`. Copy the folder into `Interface/AddOns` by
+1. **In-game probe:** done (2026-12-06; above). `/mw probe`. Copy the folder into `Interface/AddOns` by
    hand; no release needed. Run it on a character to learn
    `C_CharacterAdvancement`'s functions, `UnitClass` and `UnitRace` tokens for custom classes and
    races, and a sample item link.

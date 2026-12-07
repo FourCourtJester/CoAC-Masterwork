@@ -194,6 +194,16 @@ In order:
 
 Preset stat weights per spec are out of scope: weights are the player's own.
 
+- Character wizard redo: the pull request after the Hourglass one (dev to main, December 2026)
+  reworks the character creator (`src/planner/CharacterCreator.tsx`). The user gives the specifics
+  then.
+- Consumable icons (2026-12-07): `iconNames()` now collects the consumables' icons and the
+  empty-slot pictures (`src/data/consumableIcons.ts`), but 78 of the 126 consumable icons aren't
+  in `public/icons` yet. They appear once the icons are extracted again with the client
+  (`npm run update` on the user's machine), before the merge to main.
+- Filters are complete for now (2026-12-07): the user has all the item and picker filters they
+  want. Revisit only on request.
+
 - Stray drops still leaking through (picking up 2026-12-04). Some items still list several bosses
   or zones as drop locations when they really drop from one: the stray loot rows that
   `pruneNoiseDrops` (`scripts/extract/sources.ts`) filters out, where it drops sources at 1% or

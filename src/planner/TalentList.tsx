@@ -10,6 +10,7 @@ import {
   activeClassBuffs,
   buffBoostsHad,
   buffKey,
+  classBuffChoices,
   classBuffKey,
   debuffKey,
   hasDebuff,
@@ -1222,47 +1223,83 @@ function ClassBuffs({
   const ranks = talentRanks(cls, specId, choices)
   const talentName = new Map((cls.talents ?? []).map((t) => [t.id, t.name]))
   const counted = new Set(activeClassBuffs(cls, choices).map((b) => b.id))
-  const exclusive = (b: ClassBuff) => buffs.filter((o) => o !== b && o.groups?.some((g) => b.groups?.includes(g)))
+  // A buff's text and notes, the same in a list row or as one option of a choice.
+  const body = (b: ClassBuff, id: string, tag: boolean) => {
+    const reasons = [...new Set(b.effects.flatMap((e) => (e.notCounted && !isConditionalEffect(e) ? [NOT_COUNTED[e.notCounted]] : [])))]
+    const boosts = buffBoostsHad(b, ranks)
+    return (
+      <div className="talent-body">
+        <div className="talent-head">
+          <label htmlFor={id} className="talent-name">
+            {b.name}
+          </label>
+          {tag && b.stance && <span className="talent-tag">Stance</span>}
+        </div>
+        {b.text && (
+          <div className="talent-text">
+            <GameText text={b.text} />
+          </div>
+        )}
+        {boosts.length > 0 && (
+          <p className="talent-note">
+            With{' '}
+            {boosts.map((x) => `${talentName.get(x.talent) ?? 'a talent'} (+${x.value}${x.percent ? '%' : ''})`).join(', ')}
+          </p>
+        )}
+        {reasons.length > 0 && <p className="talent-note">Not counted: {reasons.join(', ')}</p>}
+      </div>
+    )
+  }
   return (
     <section className="talent-tree talent-wide">
       <h3>
         {cls.name} <span className="talent-track-hint">stances and buffs you keep up; counted in Stats, not in item scores</span>
       </h3>
       <ul>
-        {buffs.map((b) => {
-          const up = !!choices[classBuffKey(b.id)]
-          const others = exclusive(b)
-          const reasons = [...new Set(b.effects.flatMap((e) => (e.notCounted && !isConditionalEffect(e) ? [NOT_COUNTED[e.notCounted]] : [])))]
-          const boosts = buffBoostsHad(b, ranks)
-          const id = `class-buff-${b.id}`
+        {classBuffChoices(buffs).map((entry) => {
+          if ('buff' in entry) {
+            const b = entry.buff
+            const up = !!choices[classBuffKey(b.id)]
+            const id = `class-buff-${b.id}`
+            return (
+              <li key={b.id} className={`talent${up && counted.has(b.id) ? ' on' : ''}`}>
+                <input id={id} type="checkbox" checked={up} onChange={(e) => onBuff(b, e.target.checked)} />
+                <label htmlFor={id} className="talent-icon">
+                  <ItemIcon icon={b.icon} size="small" />
+                </label>
+                {body(b, id, true)}
+              </li>
+            )
+          }
+          // One at a time: radio buttons side by side; clicking the one that's on switches it off.
+          const name = `class-choice-${entry.options[0]!.id}`
           return (
-            <li key={b.id} className={`talent${up && counted.has(b.id) ? ' on' : ''}`}>
-              <input id={id} type="checkbox" checked={up} onChange={(e) => onBuff(b, e.target.checked)} />
-              <label htmlFor={id} className="talent-icon">
-                <ItemIcon icon={b.icon} size="small" />
-              </label>
-              <div className="talent-body">
-                <div className="talent-head">
-                  <label htmlFor={id} className="talent-name">
-                    {b.name}
-                  </label>
-                  {b.stance && <span className="talent-tag">Stance</span>}
-                </div>
-                {b.text && (
-                  <div className="talent-text">
-                    <GameText text={b.text} />
-                  </div>
-                )}
-                {boosts.length > 0 && (
-                  <p className="talent-note">
-                    With{' '}
-                    {boosts
-                      .map((x) => `${talentName.get(x.talent) ?? 'a talent'} (+${x.value}${x.percent ? '%' : ''})`)
-                      .join(', ')}
-                  </p>
-                )}
-                {others.length > 0 && <p className="talent-note">One at a time with {others.map((o) => o.name).join(', ')}</p>}
-                {reasons.length > 0 && <p className="talent-note">Not counted: {reasons.join(', ')}</p>}
+            <li key={name} className="talent-choice-set">
+              <div className="talent-choice-set-head" id={`${name}-head`}>
+                {entry.name}
+                <span className="talent-track-hint">{entry.stances ? 'stance: ' : ''}one at a time</span>
+              </div>
+              <div className="talent-choice-options" role="radiogroup" aria-labelledby={`${name}-head`} style={{ '--options': entry.options.length } as CSSProperties}>
+                {entry.options.map((b) => {
+                  const up = !!choices[classBuffKey(b.id)]
+                  const id = `class-buff-${b.id}`
+                  return (
+                    <div key={b.id} className={`talent${up && counted.has(b.id) ? ' on' : ''}`}>
+                      <input
+                        id={id}
+                        type="radio"
+                        name={name}
+                        checked={up}
+                        onChange={(e) => e.target.checked && onBuff(b, true)}
+                        onClick={() => up && onBuff(b, false)}
+                      />
+                      <label htmlFor={id} className="talent-icon">
+                        <ItemIcon icon={b.icon} size="small" />
+                      </label>
+                      {body(b, id, false)}
+                    </div>
+                  )
+                })}
               </div>
             </li>
           )

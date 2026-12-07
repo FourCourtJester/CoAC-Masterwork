@@ -40,6 +40,7 @@ export type PartKey =
   | 'attackPower'
   | 'rangedAttackPower'
   | 'spellPower'
+  | 'spellHealing'
   | 'blockValue'
   | 'critMelee'
   | 'critRanged'
@@ -79,6 +80,8 @@ export interface StatTotals {
   attackPower: number
   rangedAttackPower: number
   spellPower: number
+  /** Bonus healing: spell power and healing-only gear. */
+  spellHealing: number
   blockValue: number
   /** Chance to crit with melee and ranged attacks, in percent; missing without the class's crit table. */
   critMelee?: number
@@ -536,6 +539,15 @@ export function statTotals(
   const spellPower = spGear + fl('spellPower') + spShares.reduce((n, s) => n + s.value, 0)
   parts.spellPower = partList([{ label: 'Gear', value: spGear }, ...spShares, ...ownParts('spellPower', fl('spellPower'))])
 
+  // Bonus healing: spell power heals too, and some gear adds healing alone ("+8 healing").
+  const healGear = gearOther.spellHealing ?? 0
+  const spellHealing = spellPower + healGear + fl('spellHealing')
+  parts.spellHealing = partList([
+    { label: 'Spell Power', value: spellPower },
+    { label: 'Gear', value: healGear },
+    ...ownParts('spellHealing', fl('spellHealing')),
+  ])
+
   // Block value: the shield's, gear's and talents', plus half of Strength above 20. None for
   // classes that can't block: every CoAC class has the Block spell, but only those that can wear
   // shields ever block (Unit::GetUnitBlockChance needs one equipped).
@@ -711,6 +723,7 @@ export function statTotals(
     attackPower,
     rangedAttackPower,
     spellPower,
+    spellHealing,
     blockValue,
     ...(critMelee !== undefined && { critMelee }),
     ...(critRanged !== undefined && { critRanged }),

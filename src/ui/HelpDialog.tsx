@@ -42,10 +42,10 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
           </li>
           <li>Characters are saved in this browser. Switch between them from the menu beside the name; the pencil edits one.</li>
           <li>
-            The link button copies a link to the character, with its gear, enchants, weights, talents and consumables. Whoever opens it can save a copy.
+            The link button copies a link to the character, with its gear, enchants, weights, talents, conditionals and consumables. Whoever opens it can save a copy.
           </li>
           <li>
-            <strong>Add-on</strong> in the top bar downloads Masterwork Export, a game add-on. Type <code>/masterwork</code> in the game, press Ctrl+C and
+            <strong>Add-on</strong> in the top bar downloads Masterwork Export, a game add-on. Type <code>/mw copy</code> in the game, press Ctrl+C and
             open the link here: your race, spec, talents and gear, rolls and enchants included, ready to save.
           </li>
         </ul>
@@ -89,9 +89,10 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
             tier of their track. Bonuses for a weapon type count with a fitting weapon; ones needing a shield are listed but not counted.
           </li>
           <li>
-            <strong>Conditionals</strong> lists what your talents give only some of the time (buffs you cast, buffs from a proc at
-            their most stacks, bonuses in a form), off until you switch them on; Stats then counts them (item scores don&rsquo;t).
-            Debuffs your talents put on the target count while kept up, and your race&rsquo;s passives are listed there too.
+            <strong>Conditionals</strong> lists what you have only some of the time: your class&rsquo;s stances and long buffs,
+            what your talents give (buffs you cast, buffs from a proc at their most stacks, bonuses in a form) and debuffs they put
+            on the target. They&rsquo;re off until you switch them on; Stats then counts them (item scores don&rsquo;t). Your
+            race&rsquo;s passives are listed there too.
           </li>
           <li>
             <strong>Consumables</strong>: a flask or a battle and a guardian elixir, a food, and an oil or stone for each weapon,
