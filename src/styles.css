@@ -2627,6 +2627,11 @@ button.enchant-row:hover {
   padding-bottom: 6px;
 }
 
+/* A little tighter between the creator's sections than other dialogs, so it fits a laptop screen. */
+.modal.creator {
+  gap: 12px;
+}
+
 .creator-label {
   margin-bottom: 6px;
   padding: 0;
