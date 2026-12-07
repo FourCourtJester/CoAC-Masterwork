@@ -5,7 +5,7 @@ import { ItemDataProvider, RequireItemData, useItemData, useItemDataState } from
 import { HoverTooltipProvider } from './items/HoverTooltip.tsx'
 import { ItemDetail } from './items/ItemDetail.tsx'
 import { Planner } from './planner/Planner.tsx'
-import { ADDON_URL, COAC_CREST, COAC_SITE, HOURGLASS_URL, REPO_URL } from './data/links.ts'
+import { ADDON_URL, COAC_CREST, COAC_DOMAIN, COAC_SITE, HOURGLASS_URL, REPO_URL } from './data/links.ts'
 import { useState } from 'react'
 import { HelpDialog } from './ui/HelpDialog.tsx'
 import { Icon } from './ui/icons.tsx'
@@ -66,8 +66,8 @@ function Layout() {
             href={COAC_SITE}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="Conquest of AzerothCore's site, coa-core.cc"
-            data-tip="Conquest of AzerothCore (coa-core.cc)"
+            aria-label={`Conquest of AzerothCore's site, ${COAC_DOMAIN}`}
+            data-tip={`Conquest of AzerothCore (${COAC_DOMAIN})`}
           >
             <img className="app-crest" src={COAC_CREST} alt="" onError={(e) => (e.currentTarget.style.display = 'none')} />
           </a>

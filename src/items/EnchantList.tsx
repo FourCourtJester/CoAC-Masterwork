@@ -6,7 +6,7 @@ import { ItemIcon } from './ItemIcon.tsx'
 import { sourceSummary } from './sourceSummary.ts'
 import { type ItemScore, ScoreCell } from '../browser/ItemList.tsx'
 import { enchantItem } from '../planner/enchants.ts'
-import { coaItemUrl, enchantItemId } from '../data/links.ts'
+import { COAC_DOMAIN, coaItemUrl, enchantItemId } from '../data/links.ts'
 import { Icon } from '../ui/icons.tsx'
 import { useItemTooltip } from './HoverTooltip.tsx'
 import { ENCHANT_ICON, enchantRequirement } from './EnchantTooltip.tsx'
@@ -102,8 +102,8 @@ export function EnchantList({
                   href={coaItemUrl(linked)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  data-tip="View on coa-core.cc"
-                  aria-label={`${enchant.name} on coa-core.cc`}
+                  data-tip={`View on ${COAC_DOMAIN}`}
+                  aria-label={`${enchant.name} on ${COAC_DOMAIN}`}
                 >
                   <Icon name="external" />
                 </a>

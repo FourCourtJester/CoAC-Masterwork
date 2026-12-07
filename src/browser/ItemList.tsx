@@ -9,7 +9,7 @@ import { useItemData } from '../data/ItemDataContext.tsx'
 import type { SourceSummary } from '../items/sourceSummary.ts'
 import { itemStatsShort } from '../items/statText.ts'
 import type { SortKey } from './query.ts'
-import { coaItemUrl } from '../data/links.ts'
+import { COAC_DOMAIN, coaItemUrl } from '../data/links.ts'
 import { Icon } from '../ui/icons.tsx'
 
 /** Row heights: two lines on wide screens, five on phones. */
@@ -76,7 +76,7 @@ interface Props {
   onSort: (key: SortKey) => void
   /** False to leave out the stats line under the item level (the planner's slot picker). */
   showStats?: boolean
-  /** Adds a link to each item's page on coa-core.cc at the end of its row. */
+  /** Adds a link to each item's page on CoAC's site at the end of its row. */
   externalLinks?: boolean
   /** Adds a Score column (the planner's slot picker, when the character has stat weights). */
   score?: (item: Item) => ItemScore
@@ -314,8 +314,8 @@ export function ItemList({
                   href={coaItemUrl(item.id)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  data-tip="View on coa-core.cc"
-                  aria-label={`${item.name} on coa-core.cc`}
+                  data-tip={`View on ${COAC_DOMAIN}`}
+                  aria-label={`${item.name} on ${COAC_DOMAIN}`}
                 >
                   <Icon name="external" />
                 </a>}

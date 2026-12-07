@@ -158,7 +158,7 @@ button {
   color: var(--text);
 }
 
-/* CoAC's crest, beside the GitHub icon: a link to coa-core.cc. */
+/* CoAC's crest, beside the GitHub icon: a link to CoAC's site. */
 .app-site {
   display: flex;
   opacity: 0.85;
@@ -963,7 +963,7 @@ button {
   position: relative;
 }
 
-/* Room at the right edge for the coa-core.cc link. */
+/* Room at the right edge for the CoAC's site link. */
 .enchant-row,
 .item-list-header.enchant-list-header {
   padding-right: 32px;
@@ -2866,7 +2866,7 @@ button.enchant-row:hover {
   text-align: right;
 }
 
-/* A link to coa-core.cc laid over the end of each row; the row keeps room for it. */
+/* A link to CoAC's site laid over the end of each row; the row keeps room for it. */
 .item-list-links .item-row,
 .item-list-links .item-list-header {
   padding-right: 32px;

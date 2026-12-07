@@ -1,4 +1,4 @@
-import { COAC_SITE, ISSUES_URL } from '../data/links.ts'
+import { COAC_DOMAIN, COAC_SITE, ISSUES_URL } from '../data/links.ts'
 import { Dialog } from './Dialog.tsx'
 
 /** How to use the site, from the top bar's help button. */
@@ -24,7 +24,7 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
             It&rsquo;s a fan project, not made by the CoAC team or Blizzard. For the game itself (accounts,
             downloads, news) go to{' '}
             <a href={COAC_SITE} target="_blank" rel="noopener noreferrer">
-              coa-core.cc
+              {COAC_DOMAIN}
             </a>
             ; for a problem with the planner,{' '}
             <a href={ISSUES_URL} target="_blank" rel="noopener noreferrer">
@@ -59,7 +59,7 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
             Crafted gear rolls a random bonus (&ldquo;of the Tiger&rdquo;). Click the item to see every roll with its score, then pick
             the one you want.
           </li>
-          <li>The arrow at the end of a row opens the item on coa-core.cc.</li>
+          <li>The arrow at the end of a row opens the item on {COAC_DOMAIN}.</li>
           <li>
             Hover a slot that can be enchanted and click the enchant button in its corner to pick an enchant. The enchant belongs
             to the slot, so it stays when you change the item, and counts while the item can take it. Enchants with a * do more

@@ -2,26 +2,32 @@
 import type { Enchant } from './schema.ts'
 
 /**
- * The coa-core.cc item page for an enchant: the item that applies it (an armor kit, an arcanum),
+ * The CoAC site's item page for an enchant: the item that applies it (an armor kit, an arcanum),
  * else the recipe that teaches it. Undefined for enchants with neither (a quest's reward spell).
  */
 export function enchantItemId(enchant: Enchant): number | undefined {
   return enchant.item ?? enchant.sources.find((s) => s.type === 'crafted' && s.id !== undefined)?.id
 }
 
-/** The item's page on the Conquest of AzerothCore website, which uses the same item IDs. */
-export function coaItemUrl(itemId: number): string {
-  return `https://coa-core.cc/items/${itemId}`
-}
-
-/** The video on CoAC's landing page, shown (dimmed) behind the planner's stats. Hotlinked: it plays while coa-core.cc serves it. */
-export const COA_LANDING_VIDEO = 'https://coa-core.cc/assets/media/landing2.webm'
+/**
+ * Conquest of AzerothCore's website domain. CoAC moves its site now and then (coa-core.cc became
+ * coa-core.org in December 2026): change it here, in index.html's icon and in the README, and every link follows.
+ */
+export const COAC_DOMAIN = 'coa-core.org'
 
 /** Conquest of AzerothCore's official site. */
-export const COAC_SITE = 'https://coa-core.cc/'
+export const COAC_SITE = `https://${COAC_DOMAIN}/`
+
+/** The item's page on the Conquest of AzerothCore website, which uses the same item IDs. */
+export function coaItemUrl(itemId: number): string {
+  return `${COAC_SITE}items/${itemId}`
+}
+
+/** The video on CoAC's landing page, shown (dimmed) behind the planner's stats. Hotlinked: it plays while CoAC's site serves it. */
+export const COA_LANDING_VIDEO = `${COAC_SITE}assets/media/landing2.webm`
 
 /** CoAC's crest, from their site (hotlinked like the video). */
-export const COAC_CREST = 'https://coa-core.cc/assets/crest.svg'
+export const COAC_CREST = `${COAC_SITE}assets/crest.svg`
 
 /** Where to support the planner, from the repository's .github/FUNDING.yml. */
 export const SUPPORT_LINKS = {

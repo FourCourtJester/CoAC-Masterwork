@@ -1,6 +1,6 @@
 import { useItemData } from '../data/ItemDataContext.tsx'
 import { formatChance } from '../data/labels.ts'
-import { coaItemUrl } from '../data/links.ts'
+import { COAC_DOMAIN, coaItemUrl } from '../data/links.ts'
 import { rollStats } from '../data/randomEnchant.ts'
 import type { Item, RandomEnchantOption, Resistance } from '../data/schema.ts'
 import { statLines } from '../data/statOrder.ts'
@@ -45,7 +45,7 @@ export function ItemDetail({ item }: { item: Item }) {
       <p className="item-meta muted small">
         <span>Item ID {item.id}</span>
         <a href={coaItemUrl(item.id)} target="_blank" rel="noopener noreferrer">
-          View on coa-core.cc ↗
+          View on {COAC_DOMAIN} ↗
         </a>
       </p>
     </article>

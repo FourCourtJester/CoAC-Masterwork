@@ -217,6 +217,12 @@ Preset stat weights per spec are out of scope: weights are the player's own.
   say `coa-bis` and can stay; leave the cache's IndexedDB name (`coa-bis`) alone too. The Pages
   site moved with no redirect from `/CoAC-BiS/`. Saved characters live in the browser per site
   address (`fourcourtjester.github.io`), so they survived the move.
+- CoAC's site moved (2026-12-07): coa-core.cc became coa-core.org, at least the seventh address
+  since we started. Every link builds on `COAC_DOMAIN` in `src/data/links.ts`; when it moves again,
+  change that, the favicon in `index.html` and the link in `README.md`. The item pages
+  (`/items/<id>`), crest (`/assets/crest.svg`) and landing video (`/assets/media/landing2.webm`)
+  are assumed to keep their paths; check them on the new site. The crest and the video are
+  hotlinked and hide themselves if they fail to load.
 - Hourglass, the CoA Hourglass Raid Sim, in its own repository: done. The top bar links to it, and
   the planner's "Sim this build" button opens the character's spec page there with the build's
   share link (`docs/addon.md`).
