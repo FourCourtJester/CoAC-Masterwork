@@ -194,7 +194,7 @@ In order:
 
 Preset stat weights per spec are out of scope: weights are the player's own.
 
-- Before the merge to main (asked 2026-12-07, after QA passed): done.
+- Before the merge to main (asked 2026-12-07, after QA passed): done, and merged in #21.
   - Hourglass isn't ready yet (close, though): the top bar marks it Soon and "Sim this build" is
     dimmed. Set `HOURGLASS_LIVE` in `src/data/links.ts` to true to turn both back on.
   - Each character has an optional description, set in the creator and shown after the name in the
@@ -265,9 +265,11 @@ Preset stat weights per spec are out of scope: weights are the player's own.
   Order (agreed 2026-12-06):
   1. Meet Hourglass's data requirements on the dev branch.
   2. Open a PR from the dev branch to `main`, reviewed with care, since merging publishes the site
-     to players.
-  3. Keep the Mythic work (`claude/mythic-phase-2`) as its own PR, merged when the server moves
-     to the next phase.
+     to players. Done: merged 2026-12-07 (FourCourtJester/CoAC-Masterwork#21, "Ready for
+     Hourglass").
+  3. Keep the Mythic work (`claude/mythic-phase-2`) as its own PR
+     (FourCourtJester/CoAC-Masterwork#20). Left alone until the server releases Mythic; then
+     update it from `main` and merge.
   4. Then consider splitting the data out.
 
   The apps keep their own UI, scoring, stat math and sim. Still to settle before the split:
