@@ -2614,10 +2614,17 @@ button.enchant-row:hover {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  margin: 0 -24px -20px;
-  padding: 10px 24px;
+  margin: -4px -24px -20px;
+  padding: 8px 24px;
   border-top: 1px solid var(--border);
   background: var(--surface);
+}
+
+/* Slimmer buttons in the footer, so a full dialog fits a laptop screen without scrolling. */
+.modal-foot .button-primary,
+.modal-foot .button-secondary {
+  padding-top: 6px;
+  padding-bottom: 6px;
 }
 
 .creator-label {
