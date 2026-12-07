@@ -196,11 +196,14 @@ Preset stat weights per spec are out of scope: weights are the player's own.
 
 - Character wizard redo: the pull request after the Hourglass one (dev to main, December 2026)
   reworks the character creator (`src/planner/CharacterCreator.tsx`). The user gives the specifics
-  then.
-- Consumable icons (2026-12-07): `iconNames()` now collects the consumables' icons and the
-  empty-slot pictures (`src/data/consumableIcons.ts`), but 78 of the 126 consumable icons aren't
-  in `public/icons` yet. They appear once the icons are extracted again with the client
-  (`npm run update` on the user's machine), before the merge to main.
+  then. Already asked for:
+  - Import buffs from the game (2026-12-07). `/mw copy` sends the buffs up on the character, and
+    the import turns them on under Conditionals. The add-on reads `UnitBuff("player", i)` (as
+    `/mw stats` does) and sends the spell IDs; it carries no game data, so the planner maps any
+    rank's spell ID to its class buff (`<first rank's spell>s-1` on `t=`), and talent-granted
+    buffs (`<id>b`) where their auras match cleanly. The wizard's import step lists what came in,
+    ticked, to untick before saving. Needs an add-on release (after `addon-v0.1.0`); see
+    `docs/addon.md`, "The import dialog will grow with the export".
 - Filters are complete for now (2026-12-07): the user has all the item and picker filters they
   want. Revisit only on request.
 
