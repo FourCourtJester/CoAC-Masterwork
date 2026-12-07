@@ -504,8 +504,11 @@ export function statTotals(
   const melee = cls ? meleeFormula(cls) : undefined
   const meleeBase = melee ? level * melee.level + str * melee.str + agi * melee.agi + melee.flat : 0
   const apTalents = fl('attackPower')
-  const apBefore = meleeBase + (gearOther.attackPower ?? 0) + apTalents + apShares.reduce((n, s) => n + s.value, 0)
-  const attackPower = cls ? Math.max(0, Math.trunc(apBefore * tm('attackPower'))) : 0
+  const apMods = (gearOther.attackPower ?? 0) + apTalents + apShares.reduce((n, s) => n + s.value, 0)
+  const apBefore = meleeBase + apMods
+  // The server sends the base and the bonus in whole points and the multiplier apart; the client
+  // multiplies them and rounds to the nearest point (checked in game with Boon of the Bear).
+  const attackPower = cls ? Math.max(0, Math.round((Math.trunc(meleeBase) + Math.trunc(apMods)) * tm('attackPower'))) : 0
   if (melee) {
     parts.attackPower = partList([
       { label: 'Base', value: level * melee.level + melee.flat },

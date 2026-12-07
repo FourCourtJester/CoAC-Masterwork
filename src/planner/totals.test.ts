@@ -49,6 +49,13 @@ describe('statTotals as the server works them out', () => {
     expect(w.rangedAttackPower).toBe(60 + 80 - 10)
   })
 
+  it('rounds multiplied attack power to the nearest point, as the game shows it', () => {
+    // 405 × 1.12 = 453.6: the character panel shows 454 (Boon of the Bear with Bountiful Boons).
+    const boon: SourcedEffect[] = [{ target: 'attackPower', value: 12, percent: true }]
+    const t = statTotals(warrior, human, [item(1, { stats: { attackPower: 5 } })], boon, 60)
+    expect(t.attackPower).toBe(454)
+  })
+
   it('counts consumables like talents, under a part of their own', () => {
     const buffs: SourcedEffect[] = [
       { target: 'strength', value: 25, source: CONSUMABLES },
