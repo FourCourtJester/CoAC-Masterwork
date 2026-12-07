@@ -224,13 +224,19 @@ function physicalOrSpell(
     // The rows break down the figure shown: spells' for casters, melee and ranged for the rest.
     const [form, shown, shownRating] = ctx.caster ? [spell, cast, castRating] : [physical, melee, meleeRating]
     const rows = [...bonusRows(t.bonusParts[form.bonus], p2, multiply ? multiplied : sum), ...ratingRows(t, form.keys, shownRating ?? 0, p2)]
+    // What only the other figure gets (Boon of the Hawk's spell haste), which the rows leave out.
+    const shownParts = t.bonusParts[form.bonus] ?? []
+    const otherOnly = (t.bonusParts[(ctx.caster ? physical : spell).bonus] ?? []).filter(
+      (p) => !shownParts.some((m) => m.label === p.label && m.value === p.value),
+    )
+    const counting = (caster: boolean) => (ctx.caster === caster || !otherOnly.length ? '' : `, counting ${fromSources(otherOnly, p2)}`)
     const tip: RichTip = {
       head,
       total: { label: 'Total', value: p2(shown) },
       rows,
       text: [
-        `Melee and ranged attacks: ${p2(melee)}`,
-        `Spells: ${p2(cast)}`,
+        `Melee and ranged attacks: ${p2(melee)}${counting(false)}`,
+        `Spells: ${p2(cast)}${counting(true)}`,
         ...(multiply && (t.bonusParts[form.bonus]?.length ?? 0) + (shownRating ? 1 : 0) > 1 ? ['', 'Each source multiplies the others, as in the game: 10% and 10% make 21%.'] : []),
       ],
     }

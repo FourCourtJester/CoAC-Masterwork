@@ -153,6 +153,15 @@ describe('rating details', () => {
     expect(line('haste').detail!(totals({ hasteRating: 100 }), { ratings, caster: true })?.title).not.toContain('multiplies')
   })
 
+  it('names spell-only haste on the spell line when the rows show melee', () => {
+    // A Strength spec sees melee haste; Boon of the Hawk only hastes spells, so the rows leave it out.
+    const t = { ...totals({ hasteRating: 100 }), bonus: { hasteSpell: 14 }, bonusParts: { hasteSpell: [{ label: 'Boon of the Hawk', value: 14 }] } }
+    const tip = line('haste').detail!(t, { ratings, caster: false })?.tip
+    expect(tip?.total?.value).toBe('13.00%')
+    expect(tip?.text).toContain('Spells: 25.40%, counting 14.00% from Boon of the Hawk')
+    expect(tip?.text).toContain('Melee and ranged attacks: 13.00%')
+  })
+
   it('shows PvE Power toward 495 points, as a percentage', () => {
     expect(line('pvePower').detail!(totals({ pvePower: 184 }), { caster: false })).toMatchObject({ text: '9.2 / 24.75%', capped: false })
     expect(line('pvePower').detail!(totals({ pvePower: 600 }), { caster: false })).toMatchObject({ text: '24.75 / 24.75%', capped: true })
