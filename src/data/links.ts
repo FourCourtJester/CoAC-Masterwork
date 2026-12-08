@@ -48,10 +48,10 @@ export const ISSUES_URL = `${REPO_URL}/issues`
 export const HOURGLASS_URL = 'https://fourcourtjester.github.io/CoAC-Hourglass/'
 
 /**
- * Whether Hourglass is open to players. Until it is, the top bar shows it marked Soon and the
- * planner's "Sim this build" button is dimmed; set this to true to turn both on.
+ * Whether Hourglass is open to players. When false, the top bar shows it marked Soon and the
+ * planner's "Sim this build" button is dimmed; true links both to it.
  */
-export const HOURGLASS_LIVE = false
+export const HOURGLASS_LIVE = true
 
 /** Hourglass's sim page for each spec it sims, by CoAC spec ID: its folder on the site. */
 export const HOURGLASS_SPEC_PAGES: Record<number, string> = {
