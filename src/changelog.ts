@@ -11,11 +11,12 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
-    date: '2026-12-07',
+    date: '2026-12-08',
     headline: 'Bring your buffs from the game',
     changes: [
       'Saving a character from the game is now three steps: your name, race, class and spec, then your Conditionals, then your Consumables. Back and Next move between them, and Save opens the character in the planner.',
       'With Masterwork 0.2.0, /mw copy also brings what’s up on your character: its own stances and buffs, its form, its flask or elixirs, Well Fed and the oil or stone on each weapon. The wizard switches those on for you, and says how many: check them, and switch on anything you use that wasn’t up when you copied. With an older Masterwork the steps are there to fill in yourself.',
+      'Talent and spell tooltips read as they do in the game: they now come from the client’s newest text, which, for example, says Descension where it used to say Ascension.',
     ],
   },
   {
