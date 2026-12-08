@@ -7,7 +7,7 @@ import { type CritCurve, type Item, RESISTANCES, type RatingKind, type Resistanc
 import { dps } from '../browser/query.ts'
 import { WEAPON_SUBCLASSES } from '../data/labels.ts'
 import { CONDITIONAL, CONSUMABLES } from './talents.ts'
-import { type BonusKey, joinList, multiplyPercents, type Part, type PartKey, type StatTotals } from './totals.ts'
+import { type BonusKey, joinList, multiplyPercents, type Part, type PartKey, RANGED_TYPES, type StatTotals } from './totals.ts'
 import { type RichTip, richTipText } from '../ui/richTip.ts'
 
 export interface StatLine {
@@ -31,6 +31,8 @@ export interface StatLine {
    * value, and it has no weight of its own, since the stats behind it carry theirs.
    */
   derived?: true
+  /** Only weighed: the stats view leaves it out (Weapon DPS, which the hands' own lines show). */
+  weightOnly?: true
 }
 
 /** What converting ratings needs: the class's rating conversions, and whether the spec casts. */
@@ -468,7 +470,11 @@ export const STAT_GROUPS: StatGroupDef[] = [
   {
     title: 'Physical',
     lines: [
-      { id: 'weaponDps', label: 'Weapon DPS', decimals: 1, total: (t) => t.weaponDps, item: (i) => dps(i) },
+      // Weapon DPS weighs any weapon; a hand's own weight, where it has one, weighs the weapon in that hand.
+      { id: 'weaponDps', label: 'Weapon DPS', decimals: 1, total: (t) => t.weaponDps, item: (i) => dps(i), weightOnly: true },
+      { id: 'mainHandDps', label: 'Main Hand DPS', decimals: 1, total: (t) => t.mainHandDps, item: (i) => dps(i) },
+      { id: 'offHandDps', label: 'Off Hand DPS', decimals: 1, total: (t) => t.offHandDps, item: (i) => dps(i) },
+      { id: 'rangedDps', label: 'Ranged DPS', decimals: 1, total: (t) => t.rangedDps, item: (i) => dps(i) },
       computed('attackPower', 'Attack Power', ['attackPower'], 'attackPower', (t) => t.attackPower),
       computed('rangedAttackPower', 'Ranged Attack Power', ['rangedAttackPower'], 'rangedAttackPower', (t) => t.rangedAttackPower),
       fromKeys('expertise', 'Expertise', ['expertiseRating'], (t, ctx) => {
@@ -710,10 +716,27 @@ export function hasWeights(weights: Weights | undefined): boolean {
   return !!weights && Object.values(weights).some((w) => w !== 0)
 }
 
-/** An item's score: each of its stats times that stat's weight, summed. */
-export function itemScore(item: Item, weights: Weights): number {
-  let score = 0
+/** The lines that weigh a weapon's DPS: each counts only for the weapon in its own slot. */
+const DPS_LINES = new Set(['weaponDps', 'mainHandDps', 'offHandDps', 'rangedDps'])
+
+/**
+ * What a point of `item`'s DPS is worth in `slot` (a gear slot's key): a ranged weapon goes by
+ * Ranged DPS, a weapon in the off hand by Off Hand DPS, any other (a two-hander too) by Main Hand
+ * DPS; without that weight, by Weapon DPS.
+ */
+export function dpsWeight(item: Item, weights: Weights, slot?: string): number {
+  const own = RANGED_TYPES.has(item.inventoryType) ? 'rangedDps' : slot === 'offHand' ? 'offHandDps' : 'mainHandDps'
+  return weights[own] ?? weights.weaponDps ?? 0
+}
+
+/**
+ * An item's score: each of its stats times that stat's weight, summed. `slot` is the gear slot
+ * it's scored for, which picks the weight for a weapon's DPS (`dpsWeight`).
+ */
+export function itemScore(item: Item, weights: Weights, slot?: string): number {
+  let score = dpsWeight(item, weights, slot) * dps(item)
   for (const line of ALL_LINES) {
+    if (DPS_LINES.has(line.id)) continue
     const w = weights[line.id]
     if (w) score += w * line.item(item)
   }
@@ -741,6 +764,9 @@ export const WEIGHT_CODES: Record<string, string> = {
   intellect: 'int',
   spirit: 'spi',
   weaponDps: 'dps',
+  mainHandDps: 'mhd',
+  offHandDps: 'ohd',
+  rangedDps: 'rgd',
   attackPower: 'ap',
   rangedAttackPower: 'rap',
   expertise: 'exp',

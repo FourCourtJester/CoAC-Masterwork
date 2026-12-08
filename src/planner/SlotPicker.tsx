@@ -123,14 +123,14 @@ export function SlotPicker({
       if (!list) {
         list = itemRolls(i, file).map((roll) => {
           const rolled = withRoll(i, roll)
-          return { roll, item: rolled, score: weights ? itemScore(rolled, weights) : 0 }
+          return { roll, item: rolled, score: weights ? itemScore(rolled, weights, slot.key) : 0 }
         })
         list.sort((a, b) => b.score - a.score || a.roll.suffix.localeCompare(b.roll.suffix))
         cache.set(i, list)
       }
       return list
     }
-  }, [file, weights])
+  }, [file, weights, slot.key])
   const rolledForms = useMemo(() => (i: Item) => allRollsOf(i).map((r) => r.item), [allRollsOf])
   // With stat filters on, an item offers only the rolls that pass them: filtering Haste lists its
   // Haste rolls.
@@ -153,10 +153,10 @@ export function SlotPicker({
     const cache = new Map<Item, number>()
     return (i: Item) => {
       let s = cache.get(i)
-      if (s === undefined) cache.set(i, (s = rollsOf(i)[0]?.score ?? (weights ? itemScore(i, weights) : 0)))
+      if (s === undefined) cache.set(i, (s = rollsOf(i)[0]?.score ?? (weights ? itemScore(i, weights, slot.key) : 0)))
       return s
     }
-  }, [weights, rollsOf])
+  }, [weights, rollsOf, slot.key])
 
   const results = useMemo(() => {
     const base = filterItems(
@@ -180,8 +180,8 @@ export function SlotPicker({
   const equippedScore = useMemo(() => {
     if (!scoring || !equipped || !weights) return undefined
     const roll = equippedRoll ? allRollsOf(equipped).find((r) => r.roll.suffix === equippedRoll) : undefined
-    return roll ? roll.score : itemScore(equipped, weights)
-  }, [scoring, equipped, equippedRoll, weights, allRollsOf])
+    return roll ? roll.score : itemScore(equipped, weights, slot.key)
+  }, [scoring, equipped, equippedRoll, weights, allRollsOf, slot.key])
   const toScore = (value: number): ItemScore => ({ value, ...(equippedScore !== undefined && { delta: value - equippedScore }) })
   const score = useMemo(
     () => (scoring ? (i: Item): ItemScore => toScore(scoreOf(i)) : undefined),

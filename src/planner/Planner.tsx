@@ -148,6 +148,7 @@ export function Planner() {
   ]
   const totals = statTotals(cls, race, gearItems, buffs, level, {
     mainHand: equipped.get('mainHand'),
+    offHand: equipped.get('offHand'),
     ranged: equipped.get('ranged'),
   })
   const enchantingItem = enchanting && equipped.get(enchanting.key)
