@@ -22,6 +22,7 @@
     "data:probe-layout": "node --import tsx scripts/probe-talent-layout.ts",
     "data:probe-lines": "node --import tsx scripts/probe-talent-lines.ts",
     "data:probe-connections": "node --import tsx scripts/probe-talent-connections.ts",
+    "data:probe-archives": "node --import tsx scripts/probe-archives.ts",
     "data": "npm run data:fetch && npm run data:build-db && npm run data:extract"
   },
   "dependencies": {

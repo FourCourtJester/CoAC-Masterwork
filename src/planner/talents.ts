@@ -142,6 +142,24 @@ export function setClassBuff(cls: ClassInfo | undefined, choices: TalentChoices,
   return next
 }
 
+/**
+ * The choices with a talent's conditional switched on or off. A track's buff (`trackBuffs`) is
+ * picked with it, and drops the other options of its tier.
+ */
+export function setConditional(trackBuffs: TalentInfo[], choices: TalentChoices, talent: TalentInfo, up: boolean): TalentChoices {
+  const next = { ...choices }
+  if (trackBuffs.some((t) => t.id === talent.id)) {
+    for (const o of trackBuffs.filter((t) => t.choiceGroup === talent.choiceGroup)) {
+      delete next[o.id]
+      delete next[buffKey(o.id)]
+    }
+    if (up) next[talent.id] = 1
+  }
+  if (up) next[buffKey(talent.id)] = 1
+  else delete next[buffKey(talent.id)]
+  return next
+}
+
 /** A class buff by itself, or a set of them that are one at a time. */
 export type ClassBuffEntry = { buff: ClassBuff } | { name: string; stances: boolean; options: ClassBuff[] }
 

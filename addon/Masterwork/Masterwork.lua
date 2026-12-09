@@ -2,8 +2,9 @@
 --
 -- /masterwork and /mw are the same command:
 --   /mw copy             the link: race, current spec and its learned talents, gear with rolls
---                        and enchants. No conditionals, consumables or weights. /mw generate
---                        does the same.
+--                        and enchants, and what's up on the character (its own buffs, its form,
+--                        its weapons' oils) for the planner's conditionals and consumables. No
+--                        weights. /mw generate does the same.
 --   /mw probe            what the client's API returns, for working on this add-on.
 --   /mw stats            the game's character sheet, buffs and form, beside the link: for
 --                        checking the planner's numbers.
@@ -121,6 +122,50 @@ local function learnedTalents()
   return talents
 end
 
+-- The spell IDs of the buffs the character cast on itself (stances, its own buffs, a flask, Well
+-- Fed), dot-separated: the planner matches them to its conditionals and consumables.
+local function aurasParam()
+  local ids, seen = {}, {}
+  for i = 1, 40 do
+    local name, _, _, _, _, _, _, caster, _, _, spellId = UnitBuff("player", i)
+    if not name then break end
+    if caster == "player" and spellId and not seen[spellId] then
+      seen[spellId] = true
+      ids[#ids + 1] = spellId
+    end
+  end
+  return table.concat(ids, ".")
+end
+
+-- A hidden tooltip, for reading a weapon's temporary enchant: the API gives no ID for it.
+local scanTip
+
+-- The temporary enchant (an oil or stone) on an inventory slot, as its tooltip's green line names
+-- it without the time left: "Brilliant Wizard Oil (29 min)" gives "Brilliant Wizard Oil".
+local function tempEnchantName(slot)
+  if not scanTip then
+    scanTip = CreateFrame("GameTooltip", "MasterworkScanTooltip", nil, "GameTooltipTemplate")
+  end
+  scanTip:SetOwner(WorldFrame, "ANCHOR_NONE")
+  scanTip:ClearLines()
+  scanTip:SetInventoryItem("player", slot)
+  local found
+  for i = 2, scanTip:NumLines() do
+    local line = _G["MasterworkScanTooltipTextLeft" .. i]
+    local text = line and line:GetText()
+    if text then
+      local r, g, b = line:GetTextColor()
+      local named = text:match("^(.+) %(%d+ [^%)]*%)$")
+      if named and r < 0.1 and g > 0.9 and b < 0.1 then
+        found = named
+        break
+      end
+    end
+  end
+  scanTip:Hide()
+  return found
+end
+
 local function talentParam(talents)
   local parts = {}
   for i, talent in ipairs(talents) do parts[i] = talent.id .. "-" .. talent.rank end
@@ -165,6 +210,16 @@ local function buildLink()
   elseif #talents > 0 then
     parts[#parts + 1] = "t=" .. talentParam(talents)
   end
+
+  -- What's up: the planner switches these on in its conditionals and consumables.
+  parts[#parts + 1] = "a=" .. aurasParam()
+  local formId = GetShapeshiftFormID and GetShapeshiftFormID()
+  if formId and formId > 0 then parts[#parts + 1] = "f=" .. formId end
+  local hasMain, _, _, hasOff = GetWeaponEnchantInfo()
+  local mainOil = hasMain and tempEnchantName(16)
+  if mainOil then parts[#parts + 1] = "wm=" .. encode(mainOil) end
+  local offOil = hasOff and tempEnchantName(17)
+  if offOil then parts[#parts + 1] = "wo=" .. encode(offOil) end
 
   parts[#parts + 1] = "src=addon"
 

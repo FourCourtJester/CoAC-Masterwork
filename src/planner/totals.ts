@@ -77,6 +77,10 @@ export interface StatTotals {
   unheld: UnheldBonus[]
   /** The best melee weapon's damage per second (the main hand, usually). */
   weaponDps: number
+  /** Each hand's weapon's damage per second, and the ranged weapon's: 0 without one. */
+  mainHandDps: number
+  offHandDps: number
+  rangedDps: number
   attackPower: number
   rangedAttackPower: number
   spellPower: number
@@ -119,7 +123,7 @@ export const hasteFactor = (value: number) => (value >= 0 ? 1 + value / 100 : 1 
 /** Haste percentages, already worked out (`(factor - 1) * 100`), applied one after another. */
 export const multiplyPercents = (...values: number[]) => (values.reduce((f, v) => f * (1 + v / 100), 1) - 1) * 100
 /** Ranged weapon inventory types: not counted in weapon DPS. */
-const RANGED_TYPES = new Set([15, 25, 26, 28])
+export const RANGED_TYPES = new Set([15, 25, 26, 28])
 const STAT_NAMES: Record<StatSource, string> = {
   strength: 'Strength',
   agility: 'Agility',
@@ -258,9 +262,10 @@ export interface UnheldBonus {
 /** Ranged weapons' subclasses: bow, gun, thrown, crossbow, wand. */
 const RANGED_WEAPONS = (1 << 2) | (1 << 3) | (1 << 16) | (1 << 18) | (1 << 19)
 
-/** The weapons the character holds, for bonuses that need one (Mace Specialization). */
+/** The weapons the character holds, for bonuses that need one (Mace Specialization), and each one's DPS. */
 export interface Wielded {
   mainHand?: Item
+  offHand?: Item
   ranged?: Item
 }
 
@@ -711,6 +716,7 @@ export function statTotals(
   if (cls?.proficiency?.canParry === false) cannot.parry = true
   if (cls?.proficiency?.canBlock !== undefined && !classBlocks(cls)) cannot.block = true
   const weaponDps = Math.max(0, ...gear.filter((i) => i.class === 2 && !RANGED_TYPES.has(i.inventoryType)).map(dps))
+  const heldDps = (i: Item | undefined) => (i?.class === 2 ? dps(i) : 0)
   return {
     primary,
     health,
@@ -723,6 +729,9 @@ export function statTotals(
     bonusParts,
     unheld,
     weaponDps,
+    mainHandDps: heldDps(wielded.mainHand),
+    offHandDps: heldDps(wielded.offHand),
+    rangedDps: heldDps(wielded.ranged),
     attackPower,
     rangedAttackPower,
     spellPower,

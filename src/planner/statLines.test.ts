@@ -20,6 +20,39 @@ describe('item scores', () => {
   it('weighs armor and health from the item itself', () => {
     expect(itemScore(item({ stats: { health: 100 }, armor: 300 }), { armor: 0.1, health: 0.5 })).toBe(30 + 50)
   })
+
+  describe("a weapon's DPS, by the slot it's scored for", () => {
+    // 50 DPS each: (100 + 200) / 2 over 3 seconds.
+    const damage = [{ min: 100, max: 200 }]
+    const oneHand = item({ class: 2, inventoryType: 13, damage, delay: 3000 } as Partial<Item>)
+    const twoHand = item({ class: 2, inventoryType: 17, damage, delay: 3000 } as Partial<Item>)
+    const bow = item({ class: 2, inventoryType: 15, damage, delay: 3000 } as Partial<Item>)
+    const wand = item({ class: 2, inventoryType: 26, damage, delay: 3000 } as Partial<Item>)
+    // Primal Ekawa, as Hourglass measured her: she never shoots, so no ranged weight.
+    const ekawa = { mainHandDps: 2.93, offHandDps: 1.04, weaponDps: 0.5 }
+
+    it("goes by the hand's own weight", () => {
+      expect(itemScore(oneHand, ekawa, 'mainHand')).toBeCloseTo(50 * 2.93)
+      expect(itemScore(oneHand, ekawa, 'offHand')).toBeCloseTo(50 * 1.04)
+      expect(itemScore(twoHand, ekawa, 'mainHand')).toBeCloseTo(50 * 2.93)
+      expect(itemScore(twoHand, ekawa, 'offHand')).toBeCloseTo(50 * 1.04)
+      expect(itemScore(bow, { rangedDps: 0.3, mainHandDps: 2 }, 'ranged')).toBeCloseTo(50 * 0.3)
+      expect(itemScore(wand, { rangedDps: 0.3, mainHandDps: 2 }, 'ranged')).toBeCloseTo(50 * 0.3)
+    })
+
+    it('falls back to Weapon DPS where the slot has no weight of its own', () => {
+      expect(itemScore(bow, ekawa, 'ranged')).toBeCloseTo(50 * 0.5)
+      expect(itemScore(oneHand, { weaponDps: 1, offHandDps: 0.4 }, 'mainHand')).toBeCloseTo(50)
+      expect(itemScore(oneHand, { weaponDps: 1, mainHandDps: 3 }, 'offHand')).toBeCloseTo(50)
+      expect(itemScore(oneHand, { mainHandDps: 3 }, 'offHand')).toBe(0)
+    })
+
+    it('scores without a slot as the main hand, and never counts DPS twice', () => {
+      expect(itemScore(oneHand, ekawa)).toBeCloseTo(50 * 2.93)
+      expect(itemScore(oneHand, { weaponDps: 1 })).toBeCloseTo(50)
+      expect(itemScore(item({ stats: { strength: 10 } }), ekawa, 'mainHand')).toBe(0)
+    })
+  })
 })
 
 describe('weights in storage and links', () => {
@@ -35,6 +68,12 @@ describe('weights in storage and links', () => {
     expect(parseWeights(serializeWeights(weights))).toEqual(weights)
     const params = serializeBuild({ classId: 12, raceId: 1, gear: { head: 100 }, weights })
     expect(parseBuild(new URLSearchParams(params))).toEqual({ classId: 12, raceId: 1, gear: { head: 100 }, weights })
+  })
+
+  it("reads Hourglass's weapon DPS weights for each slot", () => {
+    expect(parseWeights('mhd2.93_ohd1.04_dps0.5_rgd0.2')).toEqual({ mainHandDps: 2.93, offHandDps: 1.04, weaponDps: 0.5, rangedDps: 0.2 })
+    expect(serializeWeights({ mainHandDps: 2.93, offHandDps: 1.04 })).toBe('mhd2.93_ohd1.04')
+    expect(cleanWeights({ mainHandDps: 2.93, rangedDps: 0 })).toEqual({ mainHandDps: 2.93 })
   })
 
   it('reads weights from links made before the short codes', () => {
