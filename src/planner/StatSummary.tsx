@@ -179,8 +179,8 @@ export function StatSummary({
         {STAT_GROUPS.map((g) => {
           // Classes without mana show their power type, which has nothing to weigh.
           const lines = g.lines
-            // Stats worked out from others have no weight of their own.
-            .filter((l) => !(weighting && l.derived))
+            // Stats worked out from others have no weight of their own; some are only weighed.
+            .filter((l) => (weighting ? !l.derived : !l.weightOnly))
             .map((l): StatLine | string =>
             l === MANA_LINE && totals.mana <= 0 ? (power !== undefined ? (POWER_NAMES[power] ?? '') : '') : l,
           )

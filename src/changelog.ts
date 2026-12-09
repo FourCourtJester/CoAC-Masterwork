@@ -11,11 +11,22 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
-    date: '2026-12-08',
+    date: '2026-12-09',
+    headline: 'Set bonuses count',
+    changes: [
+      'Set bonuses that give stats count in Stats once you wear enough of the set: attack power, hit, crit, spell power, armor, resistances and the like. Every worn piece counts, two of one ring included, as in the game.',
+      'The slot picker scores the set bonus an item would complete with what your other slots wear, so the second piece of a set ranks higher when its bonus is worth it. Bonuses that are procs, percentages or need a condition (“when fighting Undead”) are only text, and don’t count.',
+      'An item’s tooltip in the planner shows how many of its set you wear, which pieces, and the bonuses that are on in green.',
+    ],
+  },
+  {
+    date: '2026-12-09',
     headline: 'Bring your buffs from the game',
     changes: [
       'Saving a character from the game is now three steps: your name, race, class and spec, then your Conditionals, then your Consumables. Back and Next move between them, and Save opens the character in the planner.',
       'With Masterwork 0.2.0, /mw copy also brings what’s up on your character: its own stances and buffs, its form, its flask or elixirs, Well Fed and the oil or stone on each weapon. The wizard switches those on for you, and says how many: check them, and switch on anything you use that wasn’t up when you copied. With an older Masterwork the steps are there to fill in yourself.',
+      'Hourglass, the raid simulator for Conquest of AzerothCore, is open: “Hourglass” in the top bar opens it in a new tab, and the hourglass button beside the share link opens your spec’s page there with this character (and copies its share link). The Grovekeeper’s page sims the build; every other spec’s has its rotation, so there the button says “Open in Hourglass”: load the build, see its talents and build a priority list.',
+      'Weapon DPS has a weight for each slot: Main Hand DPS, Off Hand DPS and Ranged DPS, which Hourglass now measures and sends back with its weights. The main hand’s picker scores weapons by Main Hand DPS (two-handers too), the off hand’s by Off Hand DPS and the ranged slot’s by Ranged DPS; a slot without a weight of its own still goes by Weapon DPS. Stats shows each slot’s weapon DPS in place of Weapon DPS, which stays in Stat weights for weights you type yourself.',
       'Talent and spell tooltips read as they do in the game: they now come from the client’s newest text, which, for example, says Descension where it used to say Ascension.',
     ],
   },

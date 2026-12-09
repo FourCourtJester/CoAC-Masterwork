@@ -3,7 +3,8 @@ import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useItemData } from '../data/ItemDataContext.tsx'
 import type { ClassInfo, Enchant, Item, MapInfo } from '../data/schema.ts'
 import { parseQuery, serializeQuery } from '../browser/query.ts'
-import { useItemTooltip, type TooltipSide } from '../items/HoverTooltip.tsx'
+import { HoverTooltipProvider, useItemTooltip, type TooltipSide } from '../items/HoverTooltip.tsx'
+import { type WornSets, WornSetsContext } from '../items/wornSets.ts'
 import { ItemIcon } from '../items/ItemIcon.tsx'
 import { iconUrl } from '../data/icons.ts'
 import { sourceSummary, type SourceSummary } from '../items/sourceSummary.ts'
@@ -44,11 +45,12 @@ import { classBuffEffects, conditionalBuffs, type TalentChoices, talentEffects, 
 import { activeConsumables, chooseConsumable, type ConsumableChoices, consumableStatEffects } from './consumables.ts'
 import { equippedItems, rollIds } from './rolls.ts'
 import { appliedEnchants, enchantFits, enchantItem, enchantShort } from './enchants.ts'
+import { setBonusItems, setCounts } from './sets.ts'
 import { EnchantPicker } from './EnchantPicker.tsx'
 import { ImportWizard } from './ImportWizard.tsx'
 import { parseGameState } from './fromGame.ts'
 import { Icon } from '../ui/icons.tsx'
-import { HOURGLASS_LIVE, hourglassSimUrl } from '../data/links.ts'
+import { HOURGLASS_LIVE, HOURGLASS_SIM_SPECS, hourglassSimUrl } from '../data/links.ts'
 import { ENCHANT_ICON } from '../items/EnchantList.tsx'
 
 type Dialog = { mode: 'create' } | { mode: 'edit' } | { mode: 'shared'; build: Build }
@@ -132,7 +134,16 @@ export function Planner() {
   const equipped = equippedItems(active?.gear ?? {}, active?.rolls, itemsById, file)
   // Enchants count while their slot's item can take them.
   const enchanted = appliedEnchants(active?.enchants, equipped, enchantsById)
-  const gearItems = [...equipped.values(), ...[...enchanted.values()].map(enchantItem)]
+  // Set bonuses count once enough of a set is worn: their item stats, like gear.
+  const worn: WornSets = {
+    counts: setCounts(equipped.values()),
+    ids: new Set([...equipped.values()].map((i) => i.id)),
+  }
+  const gearItems = [
+    ...equipped.values(),
+    ...[...enchanted.values()].map(enchantItem),
+    ...setBonusItems(worn.counts, file.itemSets),
+  ]
   // Slots whose item some enchant fits: they get an enchant button.
   const enchantable = new Set(
     [...equipped].filter(([, item]) => [...enchantsById.values()].some((e) => enchantFits(e, item))).map(([key]) => key),
@@ -148,6 +159,7 @@ export function Planner() {
   ]
   const totals = statTotals(cls, race, gearItems, buffs, level, {
     mainHand: equipped.get('mainHand'),
+    offHand: equipped.get('offHand'),
     ranged: equipped.get('ranged'),
   })
   const enchantingItem = enchanting && equipped.get(enchanting.key)
@@ -250,291 +262,303 @@ export function Planner() {
   // Hourglass opens in a new tab from the link itself (a click, so no popup blocker), and the
   // share link is copied too, for a Hourglass that doesn't read it from its address yet.
   const simLink = HOURGLASS_LIVE && active ? hourglassSimUrl(active.specId, buildLink()) : undefined
+  // Hourglass sims some specs; for the rest its page has the rotation only.
+  const sims = active?.specId !== undefined && HOURGLASS_SIM_SPECS.has(active.specId)
+  const simLabel = sims ? 'Sim this build in Hourglass' : 'Open in Hourglass'
+  const simTip = sims
+    ? `${simLabel}\nOpens its sim in a new tab with this character, and copies its share link.`
+    : `${simLabel}\nHourglass has ${spec?.name ?? 'this spec'}’s rotation, not a sim yet: load this build, see its talents and build a priority list. Opens in a new tab with this character, and copies its share link.`
   const copyForSim = () => {
     if (!active) return
     navigator.clipboard?.writeText(buildLink()).catch(() => {})
   }
 
+  // The planner's own tooltips, so its items' tooltips know what the character wears.
   return (
-    <div className="planner">
-      {active && cls && (
-        <section className="planner-bar" aria-label="Character">
-          <CharacterBadge
-            character={active}
-            cls={cls}
-            raceName={race?.name}
-            specName={spec?.name}
-            specIcon={spec?.icon}
-            level={level}
-          />
-          <div className="planner-actions">
-            <div className="character-switch">
-              <button
-                type="button"
-                className="icon-button"
-                data-tip={`Edit ${active.name}`}
-                aria-label={`Edit ${active.name}`}
-                onClick={() => setDialog({ mode: 'edit' })}
-              >
-                <Icon name="pencil" />
-              </button>
-              <label>
-                <span className="visually-hidden">Switch character</span>
-                <select
-                  value={active.id}
-                  onChange={(e) => {
-                    setRoster({ ...roster, activeId: e.target.value })
-                    setPicking(undefined)
+    <WornSetsContext value={worn}>
+      <HoverTooltipProvider>
+        <div className="planner">
+          {active && cls && (
+            <section className="planner-bar" aria-label="Character">
+              <CharacterBadge
+                character={active}
+                cls={cls}
+                raceName={race?.name}
+                specName={spec?.name}
+                specIcon={spec?.icon}
+                level={level}
+              />
+              <div className="planner-actions">
+                <div className="character-switch">
+                  <button
+                    type="button"
+                    className="icon-button"
+                    data-tip={`Edit ${active.name}`}
+                    aria-label={`Edit ${active.name}`}
+                    onClick={() => setDialog({ mode: 'edit' })}
+                  >
+                    <Icon name="pencil" />
+                  </button>
+                  <label>
+                    <span className="visually-hidden">Switch character</span>
+                    <select
+                      value={active.id}
+                      onChange={(e) => {
+                        setRoster({ ...roster, activeId: e.target.value })
+                        setPicking(undefined)
+                      }}
+                    >
+                      {roster.characters.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                          {c.description ? ` (${c.description})` : ''} · {classes.find((k) => k.id === c.classId)?.name ?? 'Unknown class'}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+                <button
+                  type="button"
+                  className="icon-button icon-button-share"
+                  data-tip={copied ? 'Link copied' : 'Copy a link to share this character'}
+                  aria-label="Copy a share link"
+                  onClick={shareLink}
+                >
+                  <Icon name={copied ? 'check' : 'link'} />
+                </button>
+                {simLink ? (
+                  <a
+                    className="icon-button icon-button-sim"
+                    href={simLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-tip={simTip}
+                    aria-label={simLabel}
+                    onClick={copyForSim}
+                  >
+                    <Icon name="hourglass" />
+                  </a>
+                ) : (
+                  <span
+                    className="icon-button icon-button-off"
+                    role="img"
+                    data-tip={
+                      HOURGLASS_LIVE
+                        ? 'Open in Hourglass\nChoose a spec first: Hourglass opens on its page.'
+                        : 'Sim this build in Hourglass\nComing soon: Hourglass, the raid sim, isn’t open yet.'
+                    }
+                    aria-label={HOURGLASS_LIVE ? 'Choose a spec to open this build in Hourglass' : 'Hourglass is coming soon'}
+                  >
+                    <Icon name="hourglass" />
+                  </span>
+                )}
+                <button
+                  type="button"
+                  className="icon-button icon-button-danger"
+                  data-tip={`Delete ${active.name}`}
+                  aria-label={`Delete ${active.name}`}
+                  onClick={() => {
+                    if (window.confirm(`Delete ${active.name}? This can't be undone.`)) {
+                      setRoster(removeCharacter(roster, active.id))
+                      deletePickerFilters(active.id)
+                      setPicking(undefined)
+                    }
                   }}
                 >
-                  {roster.characters.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                      {c.description ? ` (${c.description})` : ''} · {classes.find((k) => k.id === c.classId)?.name ?? 'Unknown class'}
-                    </option>
+                  <Icon name="trash" />
+                </button>
+                <button type="button" className="button-primary" onClick={() => setDialog({ mode: 'create' })}>
+                  <Icon name="plus" /> New character
+                </button>
+              </div>
+            </section>
+          )}
+
+          {active && (
+            <div className="sheet">
+              {(['left', 'right'] as const).map((column) => (
+                <div key={column} className={`sheet-col sheet-${column}`}>
+                  {GEAR_SLOTS.filter((s) => s.column === column).map((slot) => (
+                    <GearSlotButton
+                      key={slot.key}
+                      slot={slot}
+                      item={equipped.get(slot.key)}
+                      missingId={equipped.has(slot.key) ? undefined : active.gear[slot.key]}
+                      mapsById={mapsById}
+                      active={picking?.key === slot.key}
+                      onClick={() => setPicking(picking?.key === slot.key ? undefined : slot)}
+                      enchant={enchanted.get(slot.key)}
+                      canEnchant={enchantable.has(slot.key)}
+                      enchanting={enchanting?.key === slot.key}
+                      onEnchant={() => setEnchanting(enchanting?.key === slot.key ? undefined : slot)}
+                    />
                   ))}
-                </select>
-              </label>
+                  {/* Two boxes under the left column's six slots: both sides hold eight. */}
+                  {column === 'left' && <SideBoxes />}
+                </div>
+              ))}
+              <div className="sheet-mid">
+                <div className={picking || enchantingItem ? 'sheet-panel picking' : 'sheet-panel'}>
+                  <PanelVideo />
+                  {enchanting && enchantingItem ? (
+                    <EnchantPicker
+                      key={enchanting.key}
+                      slot={enchanting}
+                      item={enchantingItem}
+                      enchantId={active.enchants?.[enchanting.key]}
+                      weights={active.weights}
+                      onPick={(enchant) => enchantSlot(enchanting, enchant)}
+                      onClose={() => setEnchanting(undefined)}
+                    />
+                  ) : picking ? (
+                    <SlotPicker
+                      key={`${active.id}:${picking.key}`}
+                      characterId={active.id}
+                      slot={picking}
+                      items={items}
+                      classId={active.classId}
+                      raceId={active.raceId}
+                      proficiency={cls?.proficiency}
+                      wield={wield}
+                      equippedId={active.gear[picking.key]}
+                      equippedRoll={active.rolls?.[picking.key]}
+                      otherSets={setCounts([...equipped].flatMap(([key, item]) => (key === picking.key ? [] : [item])))}
+                      weights={active.weights}
+                      sourceOf={sourceOf}
+                      onPick={(item, roll) => equipItem(picking, item, roll)}
+                      onClose={() => setPicking(undefined)}
+                    />
+                  ) : (
+                    <StatSummary
+                      key={active.id}
+                      totals={totals}
+                      power={cls?.power}
+                      ratingContext={{
+                        ...(cls?.ratings && { ratings: cls.ratings }),
+                        ...(cls?.crit && { crit: cls.crit }),
+                        ...((cls?.proficiency?.dualWield || wield.dualWield) && { dualWield: true }),
+                        level,
+                        // Intellect and Spirit specs (Chronomancer's main stat is Spirit) cast.
+                        caster: ['Intellect', 'Spirit'].includes(spec?.primaryStat ?? cls?.primaryStat ?? ''),
+                      }}
+                      view={statView}
+                      onView={setStatView}
+                      weights={active.weights ?? {}}
+                      onWeights={(weights) => {
+                        const { weights: _old, ...rest } = active
+                        setRoster(upsertCharacter(roster, Object.keys(weights).length ? { ...rest, weights } : rest))
+                      }}
+                      talents={{
+                        ...(cls && { cls }),
+                        ...(active.specId !== undefined && { specId: active.specId }),
+                        ...trackTalents(cls, active.specId),
+                        conditional: conditionalBuffs(cls, active.specId, active.talents),
+                        racials: raceTraits(cls, race),
+                        ...(spec && { specName: spec.name }),
+                        ...(race && { raceName: race.name }),
+                        ...(cls && { className: cls.name }),
+                        available: !!cls?.talents?.length,
+                      }}
+                      talentChoices={active.talents ?? {}}
+                      onTalentChoices={(talents) => {
+                        const { talents: _old, ...rest } = active
+                        setRoster(upsertCharacter(roster, Object.keys(talents).length ? { ...rest, talents } : rest))
+                      }}
+                      consumables={{
+                        list: [...consumablesById.values()],
+                        choices: active.consumables ?? {},
+                        onChoose: (slot, id) => setConsumables(chooseConsumable(active.consumables ?? {}, slot, id)),
+                        onClear: () => setConsumables({}),
+                        classId: active.classId,
+                        equipped,
+                      }}
+                    />
+                  )}
+                </div>
+                <div className="sheet-weapons">
+                  {GEAR_SLOTS.filter((s) => s.column === 'weapons').map((slot) => (
+                    <GearSlotButton
+                      key={slot.key}
+                      slot={slot}
+                      item={equipped.get(slot.key)}
+                      missingId={equipped.has(slot.key) ? undefined : active.gear[slot.key]}
+                      mapsById={mapsById}
+                      active={picking?.key === slot.key}
+                      onClick={() => setPicking(picking?.key === slot.key ? undefined : slot)}
+                      enchant={enchanted.get(slot.key)}
+                      canEnchant={enchantable.has(slot.key)}
+                      enchanting={enchanting?.key === slot.key}
+                      onEnchant={() => setEnchanting(enchanting?.key === slot.key ? undefined : slot)}
+                    />
+                  ))}
+                </div>
+              </div>
             </div>
-            <button
-              type="button"
-              className="icon-button icon-button-share"
-              data-tip={copied ? 'Link copied' : 'Copy a link to share this character'}
-              aria-label="Copy a share link"
-              onClick={shareLink}
-            >
-              <Icon name={copied ? 'check' : 'link'} />
-            </button>
-            {simLink ? (
-              <a
-                className="icon-button icon-button-sim"
-                href={simLink}
-                target="_blank"
-                rel="noopener noreferrer"
-                data-tip={'Sim this build in Hourglass\nOpens in a new tab with this character, and copies its share link.'}
-                aria-label="Sim this build in Hourglass"
-                onClick={copyForSim}
-              >
-                <Icon name="hourglass" />
-              </a>
-            ) : (
-              <span
-                className="icon-button icon-button-off"
-                role="img"
-                data-tip={
-                  HOURGLASS_LIVE
-                    ? `Sim this build in Hourglass\nHourglass doesn’t sim ${spec?.name ?? 'this spec'} yet.`
-                    : 'Sim this build in Hourglass\nComing soon: Hourglass, the raid sim, isn’t open yet.'
-                }
-                aria-label={HOURGLASS_LIVE ? `Hourglass doesn’t sim ${spec?.name ?? 'this spec'} yet` : 'Hourglass is coming soon'}
-              >
-                <Icon name="hourglass" />
-              </span>
-            )}
-            <button
-              type="button"
-              className="icon-button icon-button-danger"
-              data-tip={`Delete ${active.name}`}
-              aria-label={`Delete ${active.name}`}
-              onClick={() => {
-                if (window.confirm(`Delete ${active.name}? This can't be undone.`)) {
-                  setRoster(removeCharacter(roster, active.id))
-                  deletePickerFilters(active.id)
-                  setPicking(undefined)
-                }
+          )}
+
+          {importing ? (
+            <ImportWizard
+              classes={classes}
+              races={races}
+              build={importing}
+              state={gameState}
+              equipped={equippedItems(importing.gear, importing.rolls, itemsById, file)}
+              consumables={[...consumablesById.values()]}
+              title="Save your character from the game"
+              closable={!firstCharacter}
+              onSubmit={(draft, talents, consumables) => submit(draft, { talents, consumables })}
+              onCancel={() => {
+                clearShared()
+                setDialog(undefined)
               }}
-            >
-              <Icon name="trash" />
-            </button>
-            <button type="button" className="button-primary" onClick={() => setDialog({ mode: 'create' })}>
-              <Icon name="plus" /> New character
-            </button>
-          </div>
-        </section>
-      )}
-
-      {active && (
-        <div className="sheet">
-          {(['left', 'right'] as const).map((column) => (
-            <div key={column} className={`sheet-col sheet-${column}`}>
-              {GEAR_SLOTS.filter((s) => s.column === column).map((slot) => (
-                <GearSlotButton
-                  key={slot.key}
-                  slot={slot}
-                  item={equipped.get(slot.key)}
-                  missingId={equipped.has(slot.key) ? undefined : active.gear[slot.key]}
-                  mapsById={mapsById}
-                  active={picking?.key === slot.key}
-                  onClick={() => setPicking(picking?.key === slot.key ? undefined : slot)}
-                  enchant={enchanted.get(slot.key)}
-                  canEnchant={enchantable.has(slot.key)}
-                  enchanting={enchanting?.key === slot.key}
-                  onEnchant={() => setEnchanting(enchanting?.key === slot.key ? undefined : slot)}
-                />
-              ))}
-              {/* Two boxes under the left column's six slots: both sides hold eight. */}
-              {column === 'left' && <SideBoxes />}
-            </div>
-          ))}
-          <div className="sheet-mid">
-            <div className={picking || enchantingItem ? 'sheet-panel picking' : 'sheet-panel'}>
-              <PanelVideo />
-              {enchanting && enchantingItem ? (
-                <EnchantPicker
-                  key={enchanting.key}
-                  slot={enchanting}
-                  item={enchantingItem}
-                  enchantId={active.enchants?.[enchanting.key]}
-                  weights={active.weights}
-                  onPick={(enchant) => enchantSlot(enchanting, enchant)}
-                  onClose={() => setEnchanting(undefined)}
-                />
-              ) : picking ? (
-                <SlotPicker
-                  key={`${active.id}:${picking.key}`}
-                  characterId={active.id}
-                  slot={picking}
-                  items={items}
-                  classId={active.classId}
-                  raceId={active.raceId}
-                  proficiency={cls?.proficiency}
-                  wield={wield}
-                  equippedId={active.gear[picking.key]}
-                  equippedRoll={active.rolls?.[picking.key]}
-                  weights={active.weights}
-                  sourceOf={sourceOf}
-                  onPick={(item, roll) => equipItem(picking, item, roll)}
-                  onClose={() => setPicking(undefined)}
-                />
-              ) : (
-                <StatSummary
-                  key={active.id}
-                  totals={totals}
-                  power={cls?.power}
-                  ratingContext={{
-                    ...(cls?.ratings && { ratings: cls.ratings }),
-                    ...(cls?.crit && { crit: cls.crit }),
-                    ...((cls?.proficiency?.dualWield || wield.dualWield) && { dualWield: true }),
-                    level,
-                    // Intellect and Spirit specs (Chronomancer's main stat is Spirit) cast.
-                    caster: ['Intellect', 'Spirit'].includes(spec?.primaryStat ?? cls?.primaryStat ?? ''),
-                  }}
-                  view={statView}
-                  onView={setStatView}
-                  weights={active.weights ?? {}}
-                  onWeights={(weights) => {
-                    const { weights: _old, ...rest } = active
-                    setRoster(upsertCharacter(roster, Object.keys(weights).length ? { ...rest, weights } : rest))
-                  }}
-                  talents={{
-                    ...(cls && { cls }),
-                    ...(active.specId !== undefined && { specId: active.specId }),
-                    ...trackTalents(cls, active.specId),
-                    conditional: conditionalBuffs(cls, active.specId, active.talents),
-                    racials: raceTraits(cls, race),
-                    ...(spec && { specName: spec.name }),
-                    ...(race && { raceName: race.name }),
-                    ...(cls && { className: cls.name }),
-                    available: !!cls?.talents?.length,
-                  }}
-                  talentChoices={active.talents ?? {}}
-                  onTalentChoices={(talents) => {
-                    const { talents: _old, ...rest } = active
-                    setRoster(upsertCharacter(roster, Object.keys(talents).length ? { ...rest, talents } : rest))
-                  }}
-                  consumables={{
-                    list: [...consumablesById.values()],
-                    choices: active.consumables ?? {},
-                    onChoose: (slot, id) => setConsumables(chooseConsumable(active.consumables ?? {}, slot, id)),
-                    onClear: () => setConsumables({}),
-                    classId: active.classId,
-                    equipped,
-                  }}
-                />
-              )}
-            </div>
-            <div className="sheet-weapons">
-              {GEAR_SLOTS.filter((s) => s.column === 'weapons').map((slot) => (
-                <GearSlotButton
-                  key={slot.key}
-                  slot={slot}
-                  item={equipped.get(slot.key)}
-                  missingId={equipped.has(slot.key) ? undefined : active.gear[slot.key]}
-                  mapsById={mapsById}
-                  active={picking?.key === slot.key}
-                  onClick={() => setPicking(picking?.key === slot.key ? undefined : slot)}
-                  enchant={enchanted.get(slot.key)}
-                  canEnchant={enchantable.has(slot.key)}
-                  enchanting={enchanting?.key === slot.key}
-                  onEnchant={() => setEnchanting(enchanting?.key === slot.key ? undefined : slot)}
-                />
-              ))}
-            </div>
-          </div>
+            />
+          ) : creator && (
+            <CharacterCreator
+              key={creator.mode}
+              classes={classes}
+              races={races}
+              title={
+                creator.mode === 'edit'
+                  ? `Edit ${active?.name ?? 'character'}`
+                  : creator.mode === 'shared'
+                    ? sharedMatch
+                      ? `New stat weights for ${sharedMatch.name}`
+                      : 'Save this shared character'
+                    : roster.characters.length === 0
+                      ? 'Create your first character'
+                      : 'New character'
+              }
+              submitLabel={creator.mode === 'edit' ? 'Save' : sharedMatch ? 'Save as new' : 'Create'}
+              {...(sharedMatch && {
+                altAction: {
+                  label: `Update ${sharedMatch.name}'s weights`,
+                  tip: `Keep ${sharedMatch.name} as saved and take only the stat weights from this link`,
+                  onClick: updateWeights,
+                },
+              })}
+              initial={
+                creator.mode === 'edit' && active
+                  ? active
+                  : creator.mode === 'shared'
+                    ? {
+                        ...(creator.build.name && { name: creator.build.name }),
+                        ...(creator.build.classId !== undefined && { classId: creator.build.classId }),
+                        ...(creator.build.raceId !== undefined && { raceId: creator.build.raceId }),
+                        ...(creator.build.specId !== undefined && { specId: creator.build.specId }),
+                      }
+                    : undefined
+              }
+              closable={!firstCharacter}
+              onSubmit={(draft) => submit(draft)}
+              onCancel={() => {
+                if (creator.mode === 'shared') clearShared()
+                setDialog(undefined)
+              }}
+            />
+          )}
         </div>
-      )}
-
-      {importing ? (
-        <ImportWizard
-          classes={classes}
-          races={races}
-          build={importing}
-          state={gameState}
-          equipped={equippedItems(importing.gear, importing.rolls, itemsById, file)}
-          consumables={[...consumablesById.values()]}
-          title="Save your character from the game"
-          closable={!firstCharacter}
-          onSubmit={(draft, talents, consumables) => submit(draft, { talents, consumables })}
-          onCancel={() => {
-            clearShared()
-            setDialog(undefined)
-          }}
-        />
-      ) : creator && (
-        <CharacterCreator
-          key={creator.mode}
-          classes={classes}
-          races={races}
-          title={
-            creator.mode === 'edit'
-              ? `Edit ${active?.name ?? 'character'}`
-              : creator.mode === 'shared'
-                ? sharedMatch
-                  ? `New stat weights for ${sharedMatch.name}`
-                  : 'Save this shared character'
-                : roster.characters.length === 0
-                  ? 'Create your first character'
-                  : 'New character'
-          }
-          submitLabel={creator.mode === 'edit' ? 'Save' : sharedMatch ? 'Save as new' : 'Create'}
-          {...(sharedMatch && {
-            altAction: {
-              label: `Update ${sharedMatch.name}'s weights`,
-              tip: `Keep ${sharedMatch.name} as saved and take only the stat weights from this link`,
-              onClick: updateWeights,
-            },
-          })}
-          initial={
-            creator.mode === 'edit' && active
-              ? active
-              : creator.mode === 'shared'
-                ? {
-                    ...(creator.build.name && { name: creator.build.name }),
-                    ...(creator.build.classId !== undefined && { classId: creator.build.classId }),
-                    ...(creator.build.raceId !== undefined && { raceId: creator.build.raceId }),
-                    ...(creator.build.specId !== undefined && { specId: creator.build.specId }),
-                  }
-                : undefined
-          }
-          closable={!firstCharacter}
-          onSubmit={(draft) => submit(draft)}
-          onCancel={() => {
-            if (creator.mode === 'shared') clearShared()
-            setDialog(undefined)
-          }}
-        />
-      )}
-    </div>
+      </HoverTooltipProvider>
+    </WornSetsContext>
   )
 }
 

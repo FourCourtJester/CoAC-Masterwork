@@ -21,6 +21,7 @@ import { itemRolls, type Roll, withRoll } from './rolls.ts'
 import { statRangeShort } from '../items/statText.ts'
 import { HANDS, itemTypeGroup } from '../data/labels.ts'
 import { loadPickerFilters, savePickerFilters } from './pickerFilters.ts'
+import { setBonusScore } from './sets.ts'
 
 interface Props {
   /** The character the picker is for: each character's slots remember their own filters. */
@@ -35,6 +36,11 @@ interface Props {
   equippedId?: number
   /** The equipped item's random roll (its suffix). */
   equippedRoll?: string
+  /**
+   * How many items of each set the other slots wear, by set ID: an item scores the set bonus it
+   * would complete.
+   */
+  otherSets?: Map<number, number>
   /** The character's stat weights: with any, the list scores items and sorts by score. */
   weights?: Weights
   sourceOf: (item: Item) => SourceSummary
@@ -58,6 +64,7 @@ export function SlotPicker({
   wield,
   equippedId,
   equippedRoll,
+  otherSets,
   weights,
   sourceOf,
   onPick,
@@ -115,6 +122,12 @@ export function SlotPicker({
     [fitting, handTypes],
   )
 
+  // An item's score: its stats, and the set bonus it would complete with what the other slots wear.
+  const otherSetsKey = JSON.stringify([...(otherSets ?? [])])
+  const scoreItem = useMemo(() => {
+    const others = new Map<number, number>(JSON.parse(otherSetsKey))
+    return (i: Item) => (weights ? itemScore(i, weights, slot.key) + setBonusScore(i, others, file.itemSets, weights) : 0)
+  }, [file, weights, slot.key, otherSetsKey])
   // Each item's random rolls (the item as rolled), scored and best first (by name without weights).
   const allRollsOf = useMemo(() => {
     const cache = new Map<Item, { roll: Roll; item: Item; score: number }[]>()
@@ -123,14 +136,14 @@ export function SlotPicker({
       if (!list) {
         list = itemRolls(i, file).map((roll) => {
           const rolled = withRoll(i, roll)
-          return { roll, item: rolled, score: weights ? itemScore(rolled, weights) : 0 }
+          return { roll, item: rolled, score: scoreItem(rolled) }
         })
         list.sort((a, b) => b.score - a.score || a.roll.suffix.localeCompare(b.roll.suffix))
         cache.set(i, list)
       }
       return list
     }
-  }, [file, weights])
+  }, [file, scoreItem])
   const rolledForms = useMemo(() => (i: Item) => allRollsOf(i).map((r) => r.item), [allRollsOf])
   // With stat filters on, an item offers only the rolls that pass them: filtering Haste lists its
   // Haste rolls.
@@ -153,10 +166,10 @@ export function SlotPicker({
     const cache = new Map<Item, number>()
     return (i: Item) => {
       let s = cache.get(i)
-      if (s === undefined) cache.set(i, (s = rollsOf(i)[0]?.score ?? (weights ? itemScore(i, weights) : 0)))
+      if (s === undefined) cache.set(i, (s = rollsOf(i)[0]?.score ?? scoreItem(i)))
       return s
     }
-  }, [weights, rollsOf])
+  }, [rollsOf, scoreItem])
 
   const results = useMemo(() => {
     const base = filterItems(
@@ -180,8 +193,8 @@ export function SlotPicker({
   const equippedScore = useMemo(() => {
     if (!scoring || !equipped || !weights) return undefined
     const roll = equippedRoll ? allRollsOf(equipped).find((r) => r.roll.suffix === equippedRoll) : undefined
-    return roll ? roll.score : itemScore(equipped, weights)
-  }, [scoring, equipped, equippedRoll, weights, allRollsOf])
+    return roll ? roll.score : scoreItem(equipped)
+  }, [scoring, equipped, equippedRoll, weights, allRollsOf, scoreItem])
   const toScore = (value: number): ItemScore => ({ value, ...(equippedScore !== undefined && { delta: value - equippedScore }) })
   const score = useMemo(
     () => (scoring ? (i: Item): ItemScore => toScore(scoreOf(i)) : undefined),
