@@ -138,6 +138,7 @@ export function matchCharacter(roster: Roster, build: Pick<Build, 'name' | 'clas
 export function characterBuild(c: Character): Build {
   return {
     name: c.name,
+    ...(c.description && { description: c.description }),
     classId: c.classId,
     raceId: c.raceId,
     ...(c.specId !== undefined && { specId: c.specId }),

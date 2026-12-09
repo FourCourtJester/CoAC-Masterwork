@@ -3458,6 +3458,11 @@ button.enchant-row:hover {
   margin-top: 8px;
 }
 
+/* A set piece the character wears, as the game shows it. */
+.tooltip-set-worn {
+  color: #ffff98;
+}
+
 .tooltip-gap {
   margin-top: 6px;
 }

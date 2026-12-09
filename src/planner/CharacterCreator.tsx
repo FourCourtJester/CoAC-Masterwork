@@ -1,6 +1,7 @@
 import { useEffect, useId, useState, type ReactNode } from 'react'
 import type { ClassInfo, RaceInfo } from '../data/schema.ts'
 import { ItemIcon } from '../items/ItemIcon.tsx'
+import { DESCRIPTION_MAX } from './build.ts'
 
 /** The colour classes without one from the client fall back to. */
 export const DEFAULT_CLASS_COLOR = '#c8ccd4'
@@ -189,6 +190,7 @@ export function CharacterCreator({
               <span className="creator-label">Description</span>
               <input
                 value={description}
+                maxLength={DESCRIPTION_MAX}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Optional: tells versions apart, like “ZG set” or “More hit”"
               />

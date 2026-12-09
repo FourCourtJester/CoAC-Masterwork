@@ -1,3 +1,4 @@
+import { use } from 'react'
 import {
   BONDING_LABELS,
   DAMAGE_SCHOOLS,
@@ -14,6 +15,7 @@ import { sourceSummary } from './sourceSummary.ts'
 import { dps } from '../browser/query.ts'
 import { useItemData } from '../data/ItemDataContext.tsx'
 import { equipText, statLineText } from './statText.ts'
+import { WornSetsContext } from './wornSets.ts'
 
 /** An item known only from the data's references: a material, token or set piece. */
 export interface ItemRefInfo {
@@ -53,6 +55,8 @@ export function ItemTooltip({ item, enchant }: { item: Item; enchant?: Enchant }
   const { file, itemsById, mapsById } = useItemData()
   const source = sourceSummary(item, mapsById)
   const set = item.itemSet ? file.itemSets[item.itemSet] : undefined
+  const worn = use(WornSetsContext)
+  const wornCount = (item.itemSet && worn?.counts.get(item.itemSet)) || 0
   // Core stats and resistances are white lines above Item Level; green stats are "Equip:" lines.
   const lines = statLines(item.stats, item.resistances)
   const white = lines.filter((l) => l.kind !== 'green')
@@ -126,15 +130,15 @@ export function ItemTooltip({ item, enchant }: { item: Item; enchant?: Enchant }
         {set && (
           <div className="tooltip-set">
             <div className="tooltip-desc">
-              {set.name} (0/{set.items.length})
+              {set.name} ({wornCount}/{set.items.length})
             </div>
             {set.items.map((id) => (
-              <div key={id} className="tooltip-muted tooltip-indent">
+              <div key={id} className={`${worn?.ids.has(id) ? 'tooltip-set-worn' : 'tooltip-muted'} tooltip-indent`}>
                 {itemsById.get(id)?.name ?? file.itemRefs[id]?.name ?? `Item ${id}`}
               </div>
             ))}
-            {set.bonuses.map((b) => (
-              <div key={b.pieces} className="tooltip-muted">
+            {set.bonuses.map((b, i) => (
+              <div key={i} className={b.pieces <= wornCount ? 'tooltip-green' : 'tooltip-muted'}>
                 ({b.pieces}) Set:{' '}
                 {file.spells[b.spell] ? <GameText text={file.spells[b.spell]!} /> : `spell ${b.spell}`}
               </div>
