@@ -178,15 +178,15 @@ ships (the import), not on each add-on release.
 3. **To Hourglass:** the copy-link button's share link, `v=` included, is what Hourglass reads. It
    carries everything the planner has, conditionals and consumables too.
    - **"Sim this build"** (the hourglass button beside copy-link, `Planner.tsx`): done. It opens
-     Hourglass's page for the character's spec in a new tab, with the share link in the query:
-     `<HOURGLASS_URL><spec page>?masterwork=<the share link, URI-encoded>` (`hourglassSimUrl` in
+     Hourglass in a new tab, with the share link in the query:
+     `<HOURGLASS_URL>?masterwork=<the share link, URI-encoded>` (`hourglassSimUrl` in
      `src/data/links.ts`). The query, not the hash, since Hourglass keeps its own settings in the
      hash. It copies the share link too.
-   - The spec pages are `HOURGLASS_SPEC_PAGES`, by CoAC spec ID: only Grovekeeper (58,
-     `grovekeeper/`) so far. Add a spec there when Hourglass gains its sim; for the others the
-     button is dimmed and says Hourglass doesn't sim that spec yet.
-   - **Hourglass side, still to do:** read `masterwork=` on load and fill the Character tab's link
-     with it (`coac_character_tab.ts`), as if pasted. Until then the player pastes the copied link.
+   - Every CoA spec has a page on Hourglass (rotations; Grovekeeper also sims). The site root reads
+     the link's spec (`s`) and goes on to that spec's page, which puts the link on its Character tab
+     as if pasted. A character without a spec has the button dimmed. Hourglass's
+     `docs/masterwork-import.md` ("Opening Hourglass with a link") has the details, including each
+     spec page's own path should the button ever link there directly.
 4. **Return links** (Hourglass's link back): done. The share link with updated weights in `w=`.
    - `w=` round-trips (`serializeWeights` and `parseWeights` in `src/planner/statLines.ts`).
    - When a shared link has weights and names a character the player already has (the same name,

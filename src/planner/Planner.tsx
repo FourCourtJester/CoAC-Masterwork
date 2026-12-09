@@ -324,10 +324,10 @@ export function Planner() {
                 role="img"
                 data-tip={
                   HOURGLASS_LIVE
-                    ? `Sim this build in Hourglass\nHourglass doesn’t sim ${spec?.name ?? 'this spec'} yet.`
+                    ? 'Sim this build in Hourglass\nChoose a spec first: Hourglass opens on its page.'
                     : 'Sim this build in Hourglass\nComing soon: Hourglass, the raid sim, isn’t open yet.'
                 }
-                aria-label={HOURGLASS_LIVE ? `Hourglass doesn’t sim ${spec?.name ?? 'this spec'} yet` : 'Hourglass is coming soon'}
+                aria-label={HOURGLASS_LIVE ? 'Choose a spec to sim this build in Hourglass' : 'Hourglass is coming soon'}
               >
                 <Icon name="hourglass" />
               </span>

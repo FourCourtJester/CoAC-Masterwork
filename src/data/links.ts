@@ -53,18 +53,13 @@ export const HOURGLASS_URL = 'https://fourcourtjester.github.io/CoAC-Hourglass/'
  */
 export const HOURGLASS_LIVE = true
 
-/** Hourglass's sim page for each spec it sims, by CoAC spec ID: its folder on the site. */
-export const HOURGLASS_SPEC_PAGES: Record<number, string> = {
-  58: 'grovekeeper/', // Primalist, Grovekeeper
-}
-
 /**
- * Hourglass's sim page for a spec with a build's share link in `masterwork=`, or undefined when
- * Hourglass doesn't sim the spec yet. The link goes in the query: Hourglass's own settings are in
- * the address's hash.
+ * Hourglass with a build's share link in `masterwork=`, or undefined for a character without a spec.
+ * Every spec has a page there: the site root reads the link's spec (`s`) and goes on to that
+ * spec's page, so the planner needn't know their paths. The link goes in the query: Hourglass's
+ * own settings are in the address's hash.
  */
 export function hourglassSimUrl(specId: number | undefined, shareLink: string): string | undefined {
-  const page = specId === undefined ? undefined : HOURGLASS_SPEC_PAGES[specId]
-  if (!page) return undefined
-  return `${HOURGLASS_URL}${page}?masterwork=${encodeURIComponent(shareLink)}`
+  if (specId === undefined) return undefined
+  return `${HOURGLASS_URL}?masterwork=${encodeURIComponent(shareLink)}`
 }
