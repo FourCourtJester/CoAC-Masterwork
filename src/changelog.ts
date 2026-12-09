@@ -17,6 +17,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       'Set bonuses that give stats count in Stats once you wear enough of the set: attack power, hit, crit, spell power, armor, resistances and the like. Every worn piece counts, two of one ring included, as in the game.',
       'The slot picker scores the set bonus an item would complete with what your other slots wear, so the second piece of a set ranks higher when its bonus is worth it. Bonuses that are procs, percentages or need a condition (“when fighting Undead”) are only text, and don’t count.',
       'An item’s tooltip in the planner shows how many of its set you wear, which pieces, and the bonuses that are on in green.',
+      'Share links carry the character’s description now (up to 80 characters), so saving a shared character keeps it, and Hourglass shows it beside the name under “Your characters”.',
     ],
   },
   {

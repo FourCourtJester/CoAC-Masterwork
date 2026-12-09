@@ -542,6 +542,7 @@ export function Planner() {
                   : creator.mode === 'shared'
                     ? {
                         ...(creator.build.name && { name: creator.build.name }),
+                        ...(creator.build.description && { description: creator.build.description }),
                         ...(creator.build.classId !== undefined && { classId: creator.build.classId }),
                         ...(creator.build.raceId !== undefined && { raceId: creator.build.raceId }),
                         ...(creator.build.specId !== undefined && { specId: creator.build.specId }),

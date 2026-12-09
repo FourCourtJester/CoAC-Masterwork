@@ -48,6 +48,16 @@ describe('builds in the URL', () => {
     expect(linked('n=%20%20&c=12')).toEqual({ classId: 12, gear: {} })
   })
 
+  it('carries the description beside the name, up to 80 characters', () => {
+    const build = { name: 'Grom', description: 'ZG set & more hit', classId: 12, gear: {} }
+    const text = serializeBuild(build)
+    expect(text).toBe('n=Grom&d=ZG%20set%20%26%20more%20hit&c=12')
+    expect(linked(text)).toEqual(build)
+    expect(serializeBuild({ description: `${'x'.repeat(79)} y`, gear: {} })).toBe(`d=${'x'.repeat(79)}`)
+    expect(linked(`d=%20${'x'.repeat(100)}`).description).toHaveLength(80)
+    expect(linked('d=%20%20&c=12')).toEqual({ classId: 12, gear: {} })
+  })
+
   it('carries consumables in slot order', () => {
     const build = { classId: 12, gear: { head: 100 }, consumables: { flask: 13512, food: 13931 } }
     const text = serializeBuild(build)
