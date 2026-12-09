@@ -4,8 +4,11 @@ import { createContext } from 'react'
 export interface WornSets {
   /** Worn items of each set, by set ID; two of one ring count twice. */
   counts: Map<number, number>
-  /** The worn items' IDs. */
-  ids: Set<number>
+  /**
+   * The worn items' names. A set lists its plain pieces, while the character may wear an upgraded
+   * one (a Worldforged rank, a crafted upgrade) under another ID with the same name.
+   */
+  names: Set<string>
 }
 
 /**
