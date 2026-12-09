@@ -8,7 +8,7 @@ import { cleanTalents, type TalentChoices } from './talents.ts'
 import { cleanRolls } from './rolls.ts'
 import { cleanEnchants } from './enchants.ts'
 import { cleanConsumables, type ConsumableChoices } from './consumables.ts'
-import { SLOT_KEYS } from './build.ts'
+import { DESCRIPTION_MAX, SLOT_KEYS } from './build.ts'
 
 export interface Character {
   id: string
@@ -122,21 +122,32 @@ export function removeCharacter(roster: Roster, id: string): Roster {
 }
 
 /**
- * The saved character a shared build is for: the same name (ignoring case and spaces around it)
- * and, when the build says, the same class. A link back from a simulator is nearly always for a
- * character the player already has. Undefined when none matches.
+ * The saved character a shared build is for. A link back from a simulator is nearly always for a
+ * character the player already has: the one its ID names (`Build.id`, kept through a rename), else
+ * one with the same name (ignoring case and spaces around it) and, when the build says, the same
+ * class, preferring the one with the same description. Undefined when none matches.
  */
-export function matchCharacter(roster: Roster, build: Pick<Build, 'name' | 'classId'>): Character | undefined {
+export function matchCharacter(
+  roster: Roster,
+  build: Pick<Build, 'id' | 'name' | 'description' | 'classId'>,
+): Character | undefined {
+  const byId = build.id ? roster.characters.find((c) => c.id === build.id) : undefined
+  if (byId) return byId
   const name = build.name?.trim().toLowerCase()
   if (!name) return undefined
-  return roster.characters.find(
+  const named = roster.characters.filter(
     (c) => c.name.trim().toLowerCase() === name && (build.classId === undefined || c.classId === build.classId),
   )
+  // A link carries the first DESCRIPTION_MAX characters of the description.
+  const note = (text?: string) => text?.trim().slice(0, DESCRIPTION_MAX).trim().toLowerCase() ?? ''
+  const wanted = note(build.description)
+  return named.find((c) => note(c.description) === wanted) ?? named[0]
 }
 
 /** A character as a build (for the gear and stat helpers and for share links). */
 export function characterBuild(c: Character): Build {
   return {
+    id: c.id,
     name: c.name,
     ...(c.description && { description: c.description }),
     classId: c.classId,

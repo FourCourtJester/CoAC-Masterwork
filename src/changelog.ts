@@ -12,6 +12,14 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-09',
+    headline: 'Hourglass weights go on the right character',
+    changes: [
+      'Share links name the character they were made from, so new stat weights coming back from Hourglass go on that character, even with two of the same name, or one renamed since. A link from another browser falls back to the name, then the description, to pick one.',
+      'The dialog for weights from Hourglass says which character they’re for, with its description.',
+    ],
+  },
+  {
+    date: '2026-12-09',
     headline: 'Set bonuses count',
     changes: [
       'Set bonuses that give stats count in Stats once you wear enough of the set: attack power, hit, crit, spell power, armor, resistances and the like. Every worn piece counts, two of one ring included, as in the game.',

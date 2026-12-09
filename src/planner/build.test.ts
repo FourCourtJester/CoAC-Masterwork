@@ -58,6 +58,15 @@ describe('builds in the URL', () => {
     expect(linked('d=%20%20&c=12')).toEqual({ classId: 12, gear: {} })
   })
 
+  it('carries the character ID first, and drops one that isn\'t an ID', () => {
+    const build = { id: 'cmj3k2x9ab12', name: 'Grom', description: 'ZG set', classId: 12, gear: {} }
+    const text = serializeBuild(build)
+    expect(text).toBe('i=cmj3k2x9ab12&n=Grom&d=ZG%20set&c=12')
+    expect(linked(text)).toEqual(build)
+    expect(linked('i=%3Cscript%3E&c=12')).toEqual({ classId: 12, gear: {} })
+    expect(serializeBuild({ id: 'a b', gear: {} })).toBe('')
+  })
+
   it('carries consumables in slot order', () => {
     const build = { classId: 12, gear: { head: 100 }, consumables: { flask: 13512, food: 13931 } }
     const text = serializeBuild(build)
