@@ -522,7 +522,7 @@ export function Planner() {
                   ? `Edit ${active?.name ?? 'character'}`
                   : creator.mode === 'shared'
                     ? sharedMatch
-                      ? `New stat weights for ${sharedMatch.name}`
+                      ? `New stat weights for ${sharedMatch.name}${sharedMatch.description ? ` (${sharedMatch.description})` : ''}`
                       : 'Save this shared character'
                     : roster.characters.length === 0
                       ? 'Create your first character'

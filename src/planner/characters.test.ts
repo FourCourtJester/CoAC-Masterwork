@@ -72,4 +72,24 @@ describe('readableColor', () => {
     expect(matchCharacter(roster, { name: 'Arthas' })).toBeUndefined()
     expect(matchCharacter(roster, {})).toBeUndefined()
   })
+
+  it('matches a link back by its character ID first, then by name and description', () => {
+    const roster = {
+      characters: [
+        { ...char('a', 'Ekawa'), description: 'Raid' },
+        { ...char('b', 'Ekawa'), description: 'Spirit Charge' },
+        char('c', 'Ekawa'),
+        char('d', 'Renamed'),
+      ],
+    }
+    // The ID wins, even when the character was renamed since the link was made.
+    expect(matchCharacter(roster, { id: 'd', name: 'Ekawa', description: 'Raid' })?.id).toBe('d')
+    // Another browser's ID: back to the name, then the description that matches.
+    expect(matchCharacter(roster, { id: 'zzz', name: 'Ekawa', description: 'spirit charge' })?.id).toBe('b')
+    expect(matchCharacter(roster, { name: 'Ekawa' })?.id).toBe('c')
+    expect(matchCharacter(roster, { name: 'Ekawa', description: 'Unknown' })?.id).toBe('a')
+    // A link carries the first 80 characters of a longer description.
+    const long = { characters: [char('a', 'Ekawa'), { ...char('b', 'Ekawa'), description: 'x'.repeat(100) }] }
+    expect(matchCharacter(long, { name: 'Ekawa', description: 'x'.repeat(80) })?.id).toBe('b')
+  })
 })

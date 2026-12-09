@@ -75,6 +75,11 @@ export function fitsBeside(main: Item, off: Item, wield: Wield = {}): boolean {
 }
 
 export interface Build {
+  /**
+   * The saved character's ID (`Character.id`), in share links as i: a link back from Hourglass
+   * names the character it was made from, so its weights go on that one (`matchCharacter`).
+   */
+  id?: string
   /** The character's name, in share links: the shared dialog starts with it. */
   name?: string
   /** The character's description ("ZG set"), in share links as d: at most `DESCRIPTION_MAX` characters. */
@@ -100,6 +105,9 @@ export const EMPTY_BUILD: Build = { gear: {} }
 
 /** The longest description a share link carries; Hourglass reads d= up to the same length. */
 export const DESCRIPTION_MAX = 80
+
+/** What a character ID in a link may be: `newCharacterId`'s are a letter and base-36 digits. */
+const CHARACTER_ID = /^[A-Za-z0-9_-]{1,40}$/
 
 const description = (text: string | null | undefined) => text?.trim().slice(0, DESCRIPTION_MAX).trim()
 
@@ -165,7 +173,7 @@ export function linkIds(
 }
 
 /**
- * Reads a build from a share link's parameters: n (name), d (description), c (class), r (race), s (spec), g (gear), w
+ * Reads a build from a share link's parameters: i (character ID), n (name), d (description), c (class), r (race), s (spec), g (gear), w
  * (weights), t (talents), k (consumables), and x for rolls the data has no ID for. v is the data
  * version the link was made with (`ItemDataFile.dataVersion`), for other tools reading the link;
  * the planner itself doesn't need it. `g` lists the slots in
@@ -219,6 +227,7 @@ export function parseBuild(params: URLSearchParams, rollIds?: RollIds, linkIds?:
     rolls = Object.fromEntries(Object.entries(rolls).filter(([slot]) => gear[slot] !== undefined))
     if (!Object.keys(rolls).length) rolls = undefined
   }
+  const characterId = params.get('i')?.trim()
   const name = params.get('n')?.trim()
   const desc = description(params.get('d'))
   const token = (v: string | null, of: ((token: string) => number | undefined) | undefined) =>
@@ -230,6 +239,7 @@ export function parseBuild(params: URLSearchParams, rollIds?: RollIds, linkIds?:
   const talents = parseTalents(params.get('t'))
   const consumables = parseConsumables(params.get('k'))
   return {
+    ...(characterId && CHARACTER_ID.test(characterId) && { id: characterId }),
     ...(name && { name }),
     ...(desc && { description: desc }),
     ...(rolls && { rolls }),
@@ -251,6 +261,7 @@ export function parseBuild(params: URLSearchParams, rollIds?: RollIds, linkIds?:
  */
 export function serializeBuild(build: Build, rollIds?: RollIds, dataVersion?: string): string {
   const parts: string[] = []
+  if (build.id && CHARACTER_ID.test(build.id)) parts.push(`i=${build.id}`)
   const name = build.name?.trim()
   if (name) parts.push(`n=${encodeURIComponent(name)}`)
   const desc = description(build.description)
