@@ -59,6 +59,12 @@ export const HOURGLASS_LIVE = true
  * spec's page, so the planner needn't know their paths. The link goes in the query: Hourglass's
  * own settings are in the address's hash.
  */
+/**
+ * The specs Hourglass sims, by CoAC spec ID. Every other spec's page has its rotation only (talents
+ * and a priority list to build and export), so the button says "Open in Hourglass" for those.
+ */
+export const HOURGLASS_SIM_SPECS = new Set([58]) // Primalist, Grovekeeper
+
 export function hourglassSimUrl(specId: number | undefined, shareLink: string): string | undefined {
   if (specId === undefined) return undefined
   return `${HOURGLASS_URL}?masterwork=${encodeURIComponent(shareLink)}`

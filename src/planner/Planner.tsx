@@ -48,7 +48,7 @@ import { EnchantPicker } from './EnchantPicker.tsx'
 import { ImportWizard } from './ImportWizard.tsx'
 import { parseGameState } from './fromGame.ts'
 import { Icon } from '../ui/icons.tsx'
-import { HOURGLASS_LIVE, hourglassSimUrl } from '../data/links.ts'
+import { HOURGLASS_LIVE, HOURGLASS_SIM_SPECS, hourglassSimUrl } from '../data/links.ts'
 import { ENCHANT_ICON } from '../items/EnchantList.tsx'
 
 type Dialog = { mode: 'create' } | { mode: 'edit' } | { mode: 'shared'; build: Build }
@@ -251,6 +251,12 @@ export function Planner() {
   // Hourglass opens in a new tab from the link itself (a click, so no popup blocker), and the
   // share link is copied too, for a Hourglass that doesn't read it from its address yet.
   const simLink = HOURGLASS_LIVE && active ? hourglassSimUrl(active.specId, buildLink()) : undefined
+  // Hourglass sims some specs; for the rest its page has the rotation only.
+  const sims = active?.specId !== undefined && HOURGLASS_SIM_SPECS.has(active.specId)
+  const simLabel = sims ? 'Sim this build in Hourglass' : 'Open in Hourglass'
+  const simTip = sims
+    ? `${simLabel}\nOpens its sim in a new tab with this character, and copies its share link.`
+    : `${simLabel}\nHourglass has ${spec?.name ?? 'this spec'}’s rotation, not a sim yet: load this build, see its talents and build a priority list. Opens in a new tab with this character, and copies its share link.`
   const copyForSim = () => {
     if (!active) return
     navigator.clipboard?.writeText(buildLink()).catch(() => {})
@@ -312,8 +318,8 @@ export function Planner() {
                 href={simLink}
                 target="_blank"
                 rel="noopener noreferrer"
-                data-tip={'Sim this build in Hourglass\nOpens in a new tab with this character, and copies its share link.'}
-                aria-label="Sim this build in Hourglass"
+                data-tip={simTip}
+                aria-label={simLabel}
                 onClick={copyForSim}
               >
                 <Icon name="hourglass" />
@@ -324,10 +330,10 @@ export function Planner() {
                 role="img"
                 data-tip={
                   HOURGLASS_LIVE
-                    ? 'Sim this build in Hourglass\nChoose a spec first: Hourglass opens on its page.'
+                    ? 'Open in Hourglass\nChoose a spec first: Hourglass opens on its page.'
                     : 'Sim this build in Hourglass\nComing soon: Hourglass, the raid sim, isn’t open yet.'
                 }
-                aria-label={HOURGLASS_LIVE ? 'Choose a spec to sim this build in Hourglass' : 'Hourglass is coming soon'}
+                aria-label={HOURGLASS_LIVE ? 'Choose a spec to open this build in Hourglass' : 'Hourglass is coming soon'}
               >
                 <Icon name="hourglass" />
               </span>
