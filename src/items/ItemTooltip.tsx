@@ -132,11 +132,14 @@ export function ItemTooltip({ item, enchant }: { item: Item; enchant?: Enchant }
             <div className="tooltip-desc">
               {set.name} ({wornCount}/{set.items.length})
             </div>
-            {set.items.map((id) => (
-              <div key={id} className={`${worn?.ids.has(id) ? 'tooltip-set-worn' : 'tooltip-muted'} tooltip-indent`}>
-                {itemsById.get(id)?.name ?? file.itemRefs[id]?.name ?? `Item ${id}`}
-              </div>
-            ))}
+            {set.items.map((id) => {
+              const name = itemsById.get(id)?.name ?? file.itemRefs[id]?.name ?? `Item ${id}`
+              return (
+                <div key={id} className={`${worn?.names.has(name) ? 'tooltip-set-worn' : 'tooltip-muted'} tooltip-indent`}>
+                  {name}
+                </div>
+              )
+            })}
             {set.bonuses.map((b, i) => (
               <div key={i} className={b.pieces <= wornCount ? 'tooltip-green' : 'tooltip-muted'}>
                 ({b.pieces}) Set:{' '}

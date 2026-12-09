@@ -12,6 +12,13 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-09',
+    headline: 'Upgraded set pieces light up',
+    changes: [
+      'An item’s tooltip in the planner highlights the set pieces you wear when they’re upgraded too (a Worldforged rank or a crafted upgrade), not only the plain ones. The count, such as Black Dragon Mail (3/4), was already right.',
+    ],
+  },
+  {
+    date: '2026-12-09',
     headline: 'Hourglass weights go on the right character',
     changes: [
       'Share links name the character they were made from, so new stat weights coming back from Hourglass go on that character, even with two of the same name, or one renamed since. A link from another browser falls back to the name, then the description, to pick one.',

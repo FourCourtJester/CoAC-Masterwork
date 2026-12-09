@@ -137,7 +137,7 @@ export function Planner() {
   // Set bonuses count once enough of a set is worn: their item stats, like gear.
   const worn: WornSets = {
     counts: setCounts(equipped.values()),
-    ids: new Set([...equipped.values()].map((i) => i.id)),
+    names: new Set([...equipped.values()].map((i) => i.name)),
   }
   const gearItems = [
     ...equipped.values(),
