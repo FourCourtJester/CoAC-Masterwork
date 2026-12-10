@@ -369,6 +369,16 @@ Waiting until a player asks for it.
 
 ## To verify in game
 
+### Crafted gear's random rolls don't match the game (to investigate 2026-12-10)
+
+Gear crafted in game doesn't match some of the crafted gear the planner lists. The suspicion: the
+server takes extra steps when crafted gear rolls its affixes ("of the Tiger"), beyond the
+item_enchantment_template / ItemRandomProperties / ItemRandomSuffix lookup the extraction does
+(`scripts/extract`, `src/planner/rolls.ts`). Start by comparing pieces crafted in game (name, roll,
+stats) with the planner's listing, then read the server's crafting and random-property code (read
+only) for anything that changes or rerolls the result: profession-module hooks, Worldforged or
+upgrade steps, skill-based rolls.
+
 ### Reputation and holiday vendors above the item level cap
 
 These vendors sell gear above phase 1's loot caps (epics 61, everything else 65), so the cap
