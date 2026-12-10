@@ -369,7 +369,15 @@ Waiting until a player asks for it.
 
 ## To verify in game
 
-### Crafted gear's random rolls don't match the game (to investigate 2026-12-10)
+### Server updates of 2026-12-10 (to check 2026-12-11)
+
+Several server updates went out on 2026-12-10, and we don't know yet whether they touch anything the
+planner reads. To check: pull the server repo, read what the new commits change (items, loot,
+vendors, crafting, item sets, spells, talents, client DBC patches), then run the data update
+(`npm run update -- --no-client`, or with the client if the patch changed) and look over the diff in
+`public/data` for anything unexpected.
+
+### Crafted gear's random rolls don't match the game (to investigate 2026-12-11)
 
 Gear crafted in game doesn't match some of the crafted gear the planner lists. The suspicion: the
 server takes extra steps when crafted gear rolls its affixes ("of the Tiger"), beyond the
