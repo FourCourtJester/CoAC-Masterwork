@@ -254,6 +254,18 @@ function sortValue(item: Item, key: SortKey, sourceLabel: (item: Item) => string
   }
 }
 
+/**
+ * Whether a name matches the search: every word of it is in the name, in any order. "blade lord"
+ * finds "Bracers of the Blade Lord".
+ */
+export function matchesSearch(name: string, search: string): boolean {
+  const lower = name.toLowerCase()
+  return search
+    .toLowerCase()
+    .split(/\s+/)
+    .every((word) => lower.includes(word))
+}
+
 /** Whether stats pass the stat filters: every included stat there, no excluded one. */
 export function matchesStatFilters(item: Pick<Item, 'stats' | 'resistances'>, filters: StatFilter[]): boolean {
   return filters.every((f) => !filterStatValue(item, f.key) === !!f.exclude)
@@ -261,10 +273,11 @@ export function matchesStatFilters(item: Pick<Item, 'stats' | 'resistances'>, fi
 
 export interface FilterContext {
   /**
-   * The forms an item comes in, for the stat filters: an item with random rolls with each roll's
-   * stats added. Empty or unset for an item that only comes as it is.
+   * The forms an item comes in, for the stat filters and the search: an item with random rolls
+   * with each roll's stats added and its suffix in the name. Empty or unset for an item that only
+   * comes as it is.
    */
-  variants?: (item: Item) => Pick<Item, 'stats' | 'resistances'>[]
+  variants?: (item: Item) => Pick<Item, 'name' | 'stats' | 'resistances'>[]
   /** The text the "source" sort orders by (the list's source column). */
   sourceLabel?: (item: Item) => string
   /** What kind of place a map is, for location groups ("All dungeons"). */
@@ -312,7 +325,17 @@ export function filterItems(items: Item[], query: ItemQuery, ctx: FilterContext 
         : (maps: number[]) => maps.some((m) => ctx.mapType?.(m) === location)
 
   const result = items.filter((item) => {
-    if (search && item.id !== searchId && !item.name.toLowerCase().includes(search)) return false
+    // An item with random rolls passes when one of its rolls does. The search counts a roll's
+    // suffix ("blade lord" finds the crafts that can roll "of the Blade Lord"); the stat filters,
+    // its stats (crafted boots that can roll Haste show under Haste, and under "no Spirit" while a
+    // roll leaves Spirit out). Both have to hold for the same roll.
+    const named = !search || item.id === searchId || matchesSearch(item.name, search)
+    if (!named || query.stats.length) {
+      const forms = ctx.variants?.(item)
+      const passes = (form: Pick<Item, 'name' | 'stats' | 'resistances'>) =>
+        (named || matchesSearch(form.name, search)) && matchesStatFilters(form, query.stats)
+      if (!(forms?.length ? forms : [item]).some(passes)) return false
+    }
     if (kindTypes && !kindTypes.has(item.inventoryType)) return false
     if (slotTypes && !slotTypes.has(item.inventoryType)) return false
     if (armorSubclass !== undefined && (item.class !== 4 || item.subclass !== armorSubclass)) return false
@@ -323,12 +346,6 @@ export function filterItems(items: Item[], query: ItemQuery, ctx: FilterContext 
     }
     if (query.minSpeed !== undefined || query.maxSpeed !== undefined) {
       if (!item.delay || !inRange(item.delay / 1000, query.minSpeed, query.maxSpeed)) return false
-    }
-    // An item with random rolls passes when one of its rolls does: crafted boots that can roll
-    // Haste show under Haste, and under "no Spirit" while a roll leaves Spirit out.
-    if (query.stats.length) {
-      const forms = ctx.variants?.(item)
-      if (!(forms?.length ? forms : [item]).some((form) => matchesStatFilters(form, query.stats))) return false
     }
     if (query.effect) {
       const spells = item.spells ?? []

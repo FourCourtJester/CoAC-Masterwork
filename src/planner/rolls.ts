@@ -1,8 +1,8 @@
 /**
  * Random rolls ("of the Bear") on gear the planner equips: crafted gear on CoAC rolls one of a
  * group of bonuses. The planner lists every roll, scores an item at its best one, and keeps the
- * roll chosen for each slot. A roll is named by its suffix, which stays the same across data
- * updates.
+ * roll chosen for each slot. A roll is saved by its key: its suffix, which stays the same across
+ * data updates, with its stats added when the group uses that suffix for several of them.
  */
 import { rollStats } from '../data/randomEnchant.ts'
 import type { Item, ItemDataFile, Resistance, StatKey } from '../data/schema.ts'
@@ -11,9 +11,15 @@ type Stats = Partial<Record<StatKey, number>>
 type Resistances = Partial<Record<Resistance, number>>
 
 export interface Roll {
-  /** The suffix ("of the Tiger"): the roll's key in saved characters and links. */
+  /**
+   * The roll's key in saved characters and links: its suffix, or, when the group gives that suffix
+   * to different stats, the suffix and its stats (`of the Swift Blade (critRating, hasteRating,
+   * strength)`).
+   */
+  key: string
+  /** The suffix ("of the Tiger"), as the game names the item. */
   suffix: string
-  /** Its stats; when the suffix comes in several versions, each stat at its highest. */
+  /** Its stats; when the roll comes in several versions, each stat at its highest. */
   stats: Partial<Record<StatKey, number>>
   /** When the suffix comes in several versions: each stat at its lowest, for the range shown. */
   low?: Partial<Record<StatKey, number>>
@@ -34,23 +40,32 @@ export function itemRolls(item: Item, file: Pick<ItemDataFile, 'enchantments' | 
   const options = (random.kind === 'property' ? file.randomEnchants : file.randomSuffixes)?.[random.group] ?? []
   // A group can list one suffix several times: heroic Vice Grips' "of the Bear" is +11 or +12 of
   // Strength and of Stamina, four versions. They are one roll here: its chance is their sum, it
-  // shows each stat's range, and it counts at the top of it.
+  // shows each stat's range, and it counts at the top of it. But crafted gear's groups also give
+  // one suffix to different stats: "of the Swift Blade" is Strength, Crit and Haste, or Strength,
+  // Crit and Expertise, or Attack Power, Hit and Armor Penetration. Those are separate rolls, each
+  // with two or three stats as in the game.
   const factor = random.kind === 'suffix' ? random.factor : undefined
-  const bySuffix = new Map<string, { chance: number; ids: number[]; versions: { stats: Stats; resistances: Resistances }[] }>()
+  const byKind = new Map<string, { suffix: string; kind: string; chance: number; ids: number[]; versions: { stats: Stats; resistances: Resistances }[] }>()
   for (const o of options) {
-    const entry = bySuffix.get(o.suffix) ?? { chance: 0, ids: [], versions: [] }
+    const stats = rollStats(o, file.enchantments ?? {}, factor)
+    const resistances = rollResistances(o.enchantments, file)
+    const kind = [...Object.keys(stats), ...Object.keys(resistances)].sort().join(', ')
+    const entry = byKind.get(`${o.suffix}\n${kind}`) ?? { suffix: o.suffix, kind, chance: 0, ids: [], versions: [] }
     entry.chance += o.chance
     if (o.id !== undefined) entry.ids.push(o.id)
-    entry.versions.push({ stats: rollStats(o, file.enchantments ?? {}, factor), resistances: rollResistances(o.enchantments, file) })
-    bySuffix.set(o.suffix, entry)
+    entry.versions.push({ stats, resistances })
+    byKind.set(`${o.suffix}\n${kind}`, entry)
   }
-  return [...bySuffix].flatMap(([suffix, { chance, ids, versions }]) => {
+  const kindsOf = new Map<string, number>()
+  for (const { suffix } of byKind.values()) kindsOf.set(suffix, (kindsOf.get(suffix) ?? 0) + 1)
+  return [...byKind.values()].flatMap(({ suffix, kind, chance, ids, versions }) => {
     const [stats, low] = range(versions.map((v) => v.stats))
     const [resistances, lowResistances] = range(versions.map((v) => v.resistances))
     // Resistance-only rolls ("of Frost Resistance", Dragoneye Coif) are rolls too.
     if (!stats && !resistances) return []
     return [
       {
+        key: kindsOf.get(suffix)! > 1 ? `${suffix} (${kind})` : suffix,
         suffix,
         stats: stats ?? {},
         chance,
@@ -91,6 +106,14 @@ function range<K extends string>(versions: Partial<Record<K, number>>[]): [Parti
   return [high, keys.some((k) => low[k] !== high[k]) ? low : undefined]
 }
 
+/**
+ * The roll saved under `key`. A key that is only a suffix, saved before a suffix's different stats
+ * were told apart, finds the first roll with that suffix.
+ */
+export function findRoll(rolls: Roll[], key: string): Roll | undefined {
+  return rolls.find((r) => r.key === key) ?? rolls.find((r) => r.suffix === key)
+}
+
 /** The item as rolled: the suffix on its name and the roll's stats added to its own. */
 export function withRoll(item: Item, roll: Pick<Roll, 'suffix' | 'stats' | 'resistances'> | undefined): Item {
   if (!roll) return item
@@ -112,9 +135,9 @@ export function withRoll(item: Item, roll: Pick<Roll, 'suffix' | 'stats' | 'resi
  * write: this looks them up.
  */
 export interface RollIds {
-  /** The ID to write for an item's roll, by its suffix; undefined when the data has none. */
-  idOf(itemId: number, suffix: string): number | undefined
-  /** The suffix of an item's roll, by any of its versions' IDs. */
+  /** The ID to write for an item's roll, by its key; undefined when the data has none. */
+  idOf(itemId: number, key: string): number | undefined
+  /** The key of an item's roll, by any of its versions' IDs. */
   suffixOf(itemId: number, rollId: number): string | undefined
 }
 
@@ -124,8 +147,8 @@ export function rollIds(itemsById: Map<number, Item>, file: Pick<ItemDataFile, '
     return item ? itemRolls(item, file) : []
   }
   return {
-    idOf: (itemId, suffix) => rollsOf(itemId).find((r) => r.suffix === suffix)?.ids[0],
-    suffixOf: (itemId, rollId) => rollsOf(itemId).find((r) => r.ids.includes(rollId))?.suffix,
+    idOf: (itemId, key) => findRoll(rollsOf(itemId), key)?.ids[0],
+    suffixOf: (itemId, rollId) => rollsOf(itemId).find((r) => r.ids.includes(rollId))?.key,
   }
 }
 
@@ -174,8 +197,8 @@ export function equippedItems(
   for (const [key, id] of Object.entries(gear)) {
     const item = itemsById.get(id)
     if (!item) continue
-    const suffix = rolls?.[key]
-    equipped.set(key, withRoll(item, suffix ? itemRolls(item, file).find((r) => r.suffix === suffix) : undefined))
+    const rollKey = rolls?.[key]
+    equipped.set(key, withRoll(item, rollKey ? findRoll(itemRolls(item, file), rollKey) : undefined))
   }
   return equipped
 }

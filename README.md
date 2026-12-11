@@ -70,7 +70,8 @@ directly. That data is missing the server's later SQL updates, so don't commit i
   `{ "default": 65, "epic": 61 }`).
 - `maps`: the phase of each map. Unlisted maps use `defaultPhase`.
 - `difficultyPhases`: the earliest phase for Heroic (1), Mythic (2) and Ascended (3) drops.
-- `pvpPhase`: the phase of gear that needs an honor rank.
+- `pvpPhase` and `pvpStats`: hold PvP gear back to a later phase. Not set: PvP gear is
+  included like any other.
 - `crafting`: which professions count and the highest skill rank.
 - `vendorLists`: vendor lists that NPC scripts open (marks and token exchanges), with a name,
   the NPCs that open them, and a phase.

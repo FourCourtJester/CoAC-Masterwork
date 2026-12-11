@@ -92,7 +92,10 @@ describe('filterItems', () => {
     // The ring can roll Haste (of Speed) or Spirit (of the Owl).
     const rolls = (i: Item) =>
       i === ring
-        ? [{ stats: { ...ring.stats, hasteRating: 10 } }, { stats: { ...ring.stats, spirit: 8 } }]
+        ? [
+            { name: 'Ring of Speed', stats: { ...ring.stats, hasteRating: 10 } },
+            { name: 'Ring of the Owl', stats: { ...ring.stats, spirit: 8 } },
+          ]
         : []
     const filter = (stats: ItemQuery['stats']) => ids(filterItems(all, q({ stats }), { variants: rolls }))
     expect(filter([{ key: 'hasteRating' }])).toEqual([4])
@@ -102,6 +105,26 @@ describe('filterItems', () => {
     expect(filter([{ key: 'hasteRating' }, { key: 'spirit', exclude: true }])).toEqual([4])
     // Every roll keeps the ring's Intellect.
     expect(filter([{ key: 'intellect', exclude: true }])).toEqual([3, 2])
+  })
+
+  it('finds items by the name of a random roll, with the stat filters on that same roll', () => {
+    const rolls = (i: Item) =>
+      i === ring
+        ? [
+            { name: 'Ring of the Blade Lord', stats: { ...ring.stats, hasteRating: 10 } },
+            { name: 'Ring of the Owl', stats: { ...ring.stats, spirit: 8 } },
+          ]
+        : []
+    const filter = (search: string, stats: ItemQuery['stats'] = []) =>
+      ids(filterItems(all, q({ search, stats }), { variants: rolls }))
+    expect(filter('blade lord')).toEqual([4])
+    expect(filter('lord blade')).toEqual([4])
+    expect(filter('owl', [{ key: 'spirit' }])).toEqual([4])
+    // The Owl roll has no Haste, and the Blade Lord roll has it.
+    expect(filter('owl', [{ key: 'hasteRating' }])).toEqual([])
+    // A name match on the item itself lets any roll pass the stat filters.
+    expect(filter('ring', [{ key: 'hasteRating' }])).toEqual([4])
+    expect(filter('blade lord')).not.toContain(3)
   })
 
   it('filters by map', () => {

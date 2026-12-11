@@ -10,6 +10,7 @@ import {
   filterItems,
   hasFilters,
   type ItemQuery,
+  matchesSearch,
   matchesStatFilters,
 } from '../browser/query.ts'
 import { type SourceCategory, sourceCategory } from '../items/sourceCategory.ts'
@@ -17,7 +18,7 @@ import type { SourceSummary } from '../items/sourceSummary.ts'
 import { Icon } from '../ui/icons.tsx'
 import { canUse, type GearSlot } from './build.ts'
 import { hasWeights, itemScore, type Weights } from './statLines.ts'
-import { itemRolls, type Roll, withRoll } from './rolls.ts'
+import { findRoll, itemRolls, type Roll, withRoll } from './rolls.ts'
 import { statRangeShort } from '../items/statText.ts'
 import { HANDS, itemTypeGroup } from '../data/labels.ts'
 import { loadPickerFilters, savePickerFilters } from './pickerFilters.ts'
@@ -146,17 +147,29 @@ export function SlotPicker({
   }, [file, scoreItem])
   const rolledForms = useMemo(() => (i: Item) => allRollsOf(i).map((r) => r.item), [allRollsOf])
   // With stat filters on, an item offers only the rolls that pass them: filtering Haste lists its
-  // Haste rolls.
+  // Haste rolls. A search does the same with the rolled name: "blade lord" lists the Blade Lord
+  // rolls, while the item's own name keeps them all.
   const statFilters = query.stats
+  const search = /^\d*$/.test(query.search.trim()) ? '' : query.search.trim()
   const rollsOf = useMemo(() => {
-    if (!statFilters.length) return allRollsOf
+    if (!statFilters.length && !search) return allRollsOf
     const cache = new Map<Item, { roll: Roll; item: Item; score: number }[]>()
     return (i: Item) => {
       let list = cache.get(i)
-      if (!list) cache.set(i, (list = allRollsOf(i).filter((r) => matchesStatFilters(r.item, statFilters))))
+      if (!list) {
+        list = allRollsOf(i).filter(
+          (r) => matchesStatFilters(r.item, statFilters) && (!search || matchesSearch(r.item.name, search)),
+        )
+        cache.set(i, list)
+      }
       return list
     }
-  }, [allRollsOf, statFilters])
+  }, [allRollsOf, statFilters, search])
+  // Items found by a roll's name show those rolls without a click.
+  const openVariants = useMemo(
+    () => (search ? (i: Item) => !matchesSearch(i.name, search) && rollsOf(i).length > 0 : undefined),
+    [search, rollsOf],
+  )
 
   // Offer only the choices this slot's items (and their rolls) have; stats most common first.
   const options = useMemo(() => filterOptions(inHand, categoryOf, rolledForms), [inHand, categoryOf, rolledForms])
@@ -189,12 +202,18 @@ export function SlotPicker({
   }, [inHand, query, sort, descending, sourceOf, categoryOf, scoreOf, rolledForms])
 
   const equipped = equippedId !== undefined ? itemsById.get(equippedId) : undefined
+  // The equipped roll, as listed (a key saved as only a suffix finds its first roll).
+  const equippedRolled = useMemo(() => {
+    if (!equipped || !equippedRoll) return undefined
+    const all = allRollsOf(equipped)
+    const found = findRoll(all.map((r) => r.roll), equippedRoll)
+    return found && all.find((r) => r.roll === found)
+  }, [equipped, equippedRoll, allRollsOf])
   // What's equipped scores as rolled.
   const equippedScore = useMemo(() => {
     if (!scoring || !equipped || !weights) return undefined
-    const roll = equippedRoll ? allRollsOf(equipped).find((r) => r.roll.suffix === equippedRoll) : undefined
-    return roll ? roll.score : scoreItem(equipped)
-  }, [scoring, equipped, equippedRoll, weights, allRollsOf, scoreItem])
+    return equippedRolled ? equippedRolled.score : scoreItem(equipped)
+  }, [scoring, equipped, equippedRolled, weights, scoreItem])
   const toScore = (value: number): ItemScore => ({ value, ...(equippedScore !== undefined && { delta: value - equippedScore }) })
   const score = useMemo(
     () => (scoring ? (i: Item): ItemScore => toScore(scoreOf(i)) : undefined),
@@ -205,7 +224,7 @@ export function SlotPicker({
     () =>
       (i: Item): ItemVariant[] =>
         rollsOf(i).map(({ roll, item, score: value }) => ({
-          key: roll.suffix,
+          key: roll.key,
           label: roll.suffix,
           detail: statRangeShort(roll.stats, roll.low, roll.resistances, roll.lowResistances),
           chance: roll.chance,
@@ -272,7 +291,8 @@ export function SlotPicker({
         // Items with random rolls are picked by roll: their own row only opens the list.
         onSelect={(item, roll) => onPick(item, roll)}
         variants={variants}
-        selectedVariant={equippedRoll}
+        openVariants={openVariants}
+        selectedVariant={equippedRolled?.roll.key ?? equippedRoll}
         sourceOf={sourceOf}
         // The Item level column sorts by tier (quality, then item level).
         sort={sort === 'tier' ? 'itemLevel' : sort}

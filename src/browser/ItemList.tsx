@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { formatChance, inventoryTypeName, itemTypeGroup, subclassName } from '../data/labels.ts'
 import type { Item } from '../data/schema.ts'
 import { useItemTooltip } from '../items/HoverTooltip.tsx'
@@ -85,6 +85,8 @@ interface Props {
    * its row opens them, and picking one calls onSelect with its key.
    */
   variants?: (item: Item) => ItemVariant[]
+  /** Items whose versions show without a click (found by a version's name); a click hides them. */
+  openVariants?: (item: Item) => boolean
   /** The selected item's version, to mark it. */
   selectedVariant?: string
 }
@@ -106,9 +108,17 @@ export function ItemList({
   externalLinks = false,
   score,
   variants,
+  openVariants,
   selectedVariant,
 }: Props) {
-  const [expanded, setExpanded] = useState<Set<number>>(new Set())
+  // The items opened or closed by a click, against how they start (closed, or open by openVariants).
+  const [toggled, setToggled] = useState<Set<number>>(new Set())
+  // A new search starts each item as it opens.
+  useEffect(() => setToggled(new Set()), [openVariants])
+  const isOpen = useCallback(
+    (item: Item) => (openVariants?.(item) ?? false) !== toggled.has(item.id),
+    [openVariants, toggled],
+  )
   const scroller = useRef<HTMLDivElement>(null)
   const [scrollTop, setScrollTop] = useState(0)
   const [height, setHeight] = useState(600)
@@ -143,12 +153,12 @@ export function ItemList({
         out.push({ group: groups[i]!, count })
       }
       out.push({ item })
-      if (variants && expanded.has(item.id)) out.push(...variants(item).map((variant) => ({ item, variant })))
+      if (variants && isOpen(item)) out.push(...variants(item).map((variant) => ({ item, variant })))
     })
     return out
-  }, [items, variants, expanded, grouped])
+  }, [items, variants, isOpen, grouped])
   const toggle = (id: number) =>
-    setExpanded((prev) => {
+    setToggled((prev) => {
       const next = new Set(prev)
       if (next.has(id)) next.delete(id)
       else next.add(id)
@@ -256,7 +266,7 @@ export function ItemList({
                 role="option"
                 aria-selected={item.id === selectedId}
                 // An item with versions isn't picked as a whole: its row opens and closes them.
-                {...(versions > 0 && { 'aria-expanded': expanded.has(item.id) })}
+                {...(versions > 0 && { 'aria-expanded': isOpen(item) })}
                 className={`item-row${versions > 0 ? ' item-row-parent' : ''}`}
                 style={{ top, height: rowHeight }}
                 onClick={() => {
@@ -295,12 +305,12 @@ export function ItemList({
                 type="button"
                 className="item-row-expand"
                 style={{ top: top + rowHeight / 2 }}
-                aria-expanded={expanded.has(item.id)}
-                aria-label={`${expanded.has(item.id) ? 'Hide' : 'Show'} the ${versions} random rolls of ${item.name}`}
+                aria-expanded={isOpen(item)}
+                aria-label={`${isOpen(item) ? 'Hide' : 'Show'} the ${versions} random rolls of ${item.name}`}
                 data-tip={`${versions} random rolls`}
                 onClick={() => toggle(item.id)}
               >
-                <span aria-hidden="true">{expanded.has(item.id) ? '▾' : '▸'}</span>
+                <span aria-hidden="true">{isOpen(item) ? '▾' : '▸'}</span>
               </button>
             )
             if (!externalLinks && !expand) return row
