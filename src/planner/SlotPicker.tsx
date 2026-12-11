@@ -10,6 +10,7 @@ import {
   filterItems,
   hasFilters,
   type ItemQuery,
+  matchesSearch,
   matchesStatFilters,
 } from '../browser/query.ts'
 import { type SourceCategory, sourceCategory } from '../items/sourceCategory.ts'
@@ -146,17 +147,29 @@ export function SlotPicker({
   }, [file, scoreItem])
   const rolledForms = useMemo(() => (i: Item) => allRollsOf(i).map((r) => r.item), [allRollsOf])
   // With stat filters on, an item offers only the rolls that pass them: filtering Haste lists its
-  // Haste rolls.
+  // Haste rolls. A search does the same with the rolled name: "blade lord" lists the Blade Lord
+  // rolls, while the item's own name keeps them all.
   const statFilters = query.stats
+  const search = /^\d*$/.test(query.search.trim()) ? '' : query.search.trim()
   const rollsOf = useMemo(() => {
-    if (!statFilters.length) return allRollsOf
+    if (!statFilters.length && !search) return allRollsOf
     const cache = new Map<Item, { roll: Roll; item: Item; score: number }[]>()
     return (i: Item) => {
       let list = cache.get(i)
-      if (!list) cache.set(i, (list = allRollsOf(i).filter((r) => matchesStatFilters(r.item, statFilters))))
+      if (!list) {
+        list = allRollsOf(i).filter(
+          (r) => matchesStatFilters(r.item, statFilters) && (!search || matchesSearch(r.item.name, search)),
+        )
+        cache.set(i, list)
+      }
       return list
     }
-  }, [allRollsOf, statFilters])
+  }, [allRollsOf, statFilters, search])
+  // Items found by a roll's name show those rolls without a click.
+  const openVariants = useMemo(
+    () => (search ? (i: Item) => !matchesSearch(i.name, search) && rollsOf(i).length > 0 : undefined),
+    [search, rollsOf],
+  )
 
   // Offer only the choices this slot's items (and their rolls) have; stats most common first.
   const options = useMemo(() => filterOptions(inHand, categoryOf, rolledForms), [inHand, categoryOf, rolledForms])
@@ -278,6 +291,7 @@ export function SlotPicker({
         // Items with random rolls are picked by roll: their own row only opens the list.
         onSelect={(item, roll) => onPick(item, roll)}
         variants={variants}
+        openVariants={openVariants}
         selectedVariant={equippedRolled?.roll.key ?? equippedRoll}
         sourceOf={sourceOf}
         // The Item level column sorts by tier (quality, then item level).
