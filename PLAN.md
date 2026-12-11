@@ -429,7 +429,12 @@ at 60, +7 mana is 6), which are lower at 60 by design.
   any drop, quest reward or pickup with resilience until the PvP phase, which left out two
   Worldforged pickups a player has equipped: Ring of Embered Thought (500820) and Charstone Warband
   (500821), both item level 60 epics in Burning Steppes. It also let in 5 low-level dungeon drops
-  and 3 quest rewards. The PvP vendors' gear still waits for the PvP phase.
+  and 3 quest rewards.
+- PvP gear is in (2026-12-11), so PvP players can plan and share their gear too. `pvpPhase` and
+  `pvpStats` are no longer set: the PvP vendors' Resilience gear (Lieutenant Thorne, Captain
+  Korgash, Samuel Hawke, Rutherford Twing, the Warsong and Arathi quartermasters) goes through the
+  same phase and item level caps as other gear. That's about 570 rares, mostly item level 55-65.
+  CoAC has no honor-rank gear. The battleground maps stay closed: opening them adds nothing.
 - The Silithus Abyssal Council (the Dukes, Templars and Lords) and Alterac Valley's bosses are
   disabled on the server: they stay unplaced, so their loot stays out.
 
