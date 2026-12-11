@@ -16,6 +16,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     changes: [
       'Crafted gear often gives one suffix to different stats: “of the Swift Blade” is Strength, Crit and Haste, or Strength, Crit and Expertise, or Attack Power, Hit and Armor Penetration. The planner had merged them into one roll with all seven stats, which scored crafted gear far too high. Each is its own roll now, with two or three stats as in the game.',
       'A crafted piece you had already set to one of those rolls takes the first of them: pick the right one again in the slot picker, or import from the add-on, which knows the exact roll.',
+      'Gear with Resilience is only held back for PvP when a PvP vendor sells it. Two Worldforged pickups in Burning Steppes, Ring of Embered Thought and Charstone Warband, are in the planner now, along with a few low-level dungeon drops and quest rewards.',
     ],
   },
   {

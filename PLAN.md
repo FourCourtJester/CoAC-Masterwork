@@ -394,9 +394,9 @@ excludes them. If one of them is selling this gear in game, add its npc_vendor e
 `vendorLists` in `config/content.json` with `"itemLevelCap": false`, as done for the Mark of
 Triumph Exchange and Terrance Denman's rings. Then run the data update.
 
-| Vendor (npc_vendor entry) | Faction | Gear above the cap | Examples |
-|---|---|---|---|
-| Penney and Nardstrum Copperpinch, Wulmort and Khole Jinglepocket (13420, 13429, 13433, 13435) | Winter Veil | 2 | Musket of the Gate Warden (68 epic), Crystalized Water Spike (72 epic) |
+| Vendor (npc_vendor entry) | Faction | Gear above the cap | Examples | Status |
+|---|---|---|---|---|
+| Penney and Nardstrum Copperpinch, Wulmort and Khole Jinglepocket (13420, 13429, 13433, 13435) | Winter Veil | 2 | Musket of the Gate Warden (68 epic), Crystalized Water Spike (72 epic) | Not included: not found in game (2026-12-11) |
 
 To list them again after a server update: lift the cap for every vendor for one run (make
 `uncappedVendor` in `scripts/extract/main.ts` return true for any vendor), extract to a scratch
@@ -423,7 +423,13 @@ at 60, +7 mana is 6), which are lower at 60 by design.
 
 - The reputation quartermasters sell their item level 67 and 71 gear in phase 1 (Meilosh checked in
   game; Halrin Kenari, Miranda Breechlock and Lokhtos Darkbargainer taken to sell the same way):
-  they're in `uncappedSources`. The Winter Veil vendors stay out: they only appear for the holiday.
+  they're in `uncappedSources`. The Winter Veil vendors stay out (not included): they only appear for the holiday, and they
+  weren't found in game on 2026-12-11.
+- Resilience only marks gear as PvP when a vendor sells it (2026-12-11). Before, it held back
+  any drop, quest reward or pickup with resilience until the PvP phase, which left out two
+  Worldforged pickups a player has equipped: Ring of Embered Thought (500820) and Charstone Warband
+  (500821), both item level 60 epics in Burning Steppes. It also let in 5 low-level dungeon drops
+  and 3 quest rewards. The PvP vendors' gear still waits for the PvP phase.
 - The Silithus Abyssal Council (the Dukes, Templars and Lords) and Alterac Valley's bosses are
   disabled on the server: they stay unplaced, so their loot stays out.
 
