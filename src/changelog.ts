@@ -11,6 +11,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-11',
+    headline: 'Crafted rolls with only their own stats',
+    changes: [
+      'Crafted gear often gives one suffix to different stats: “of the Swift Blade” is Strength, Crit and Haste, or Strength, Crit and Expertise, or Attack Power, Hit and Armor Penetration. The planner had merged them into one roll with all seven stats, which scored crafted gear far too high. Each is its own roll now, with two or three stats as in the game.',
+      'A crafted piece you had already set to one of those rolls takes the first of them: pick the right one again in the slot picker, or import from the add-on, which knows the exact roll.',
+    ],
+  },
+  {
     date: '2026-12-09',
     headline: 'Upgraded set pieces light up',
     changes: [

@@ -377,15 +377,15 @@ vendors, crafting, item sets, spells, talents, client DBC patches), then run the
 (`npm run update -- --no-client`, or with the client if the patch changed) and look over the diff in
 `public/data` for anything unexpected.
 
-### Crafted gear's random rolls don't match the game (to investigate 2026-12-11)
+### Crafted gear's random rolls don't match the game (found 2026-12-11; confirm in game)
 
-Gear crafted in game doesn't match some of the crafted gear the planner lists. The suspicion: the
-server takes extra steps when crafted gear rolls its affixes ("of the Tiger"), beyond the
-item_enchantment_template / ItemRandomProperties / ItemRandomSuffix lookup the extraction does
-(`scripts/extract`, `src/planner/rolls.ts`). Start by comparing pieces crafted in game (name, roll,
-stats) with the planner's listing, then read the server's crafting and random-property code (read
-only) for anything that changes or rerolls the result: profession-module hooks, Worldforged or
-upgrade steps, skill-based rolls.
+Gear crafted in game has two or three stats per roll, but the planner listed some rolls with up to
+seven. The cause was ours, not the server's: `GetItemEnchantMod` is the stock weighted pick, with
+nothing crafting-specific (the only CoAC caller of the group lists is the Adventurer's Cache). Crafted
+gear's groups give one suffix to different stats ("of the Swift Blade": Str/Crit/Haste,
+Str/Crit/Expertise, or AP/Hit/ArP), and `itemRolls` merged every version of a suffix, taking each
+stat at its highest. It now merges only versions with the same stats. Still to confirm: a few
+crafted pieces from the game (name, roll, stats) against the planner's rolls for them.
 
 ### Reputation and holiday vendors above the item level cap
 

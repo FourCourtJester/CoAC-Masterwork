@@ -17,7 +17,7 @@ import type { SourceSummary } from '../items/sourceSummary.ts'
 import { Icon } from '../ui/icons.tsx'
 import { canUse, type GearSlot } from './build.ts'
 import { hasWeights, itemScore, type Weights } from './statLines.ts'
-import { itemRolls, type Roll, withRoll } from './rolls.ts'
+import { findRoll, itemRolls, type Roll, withRoll } from './rolls.ts'
 import { statRangeShort } from '../items/statText.ts'
 import { HANDS, itemTypeGroup } from '../data/labels.ts'
 import { loadPickerFilters, savePickerFilters } from './pickerFilters.ts'
@@ -189,12 +189,18 @@ export function SlotPicker({
   }, [inHand, query, sort, descending, sourceOf, categoryOf, scoreOf, rolledForms])
 
   const equipped = equippedId !== undefined ? itemsById.get(equippedId) : undefined
+  // The equipped roll, as listed (a key saved as only a suffix finds its first roll).
+  const equippedRolled = useMemo(() => {
+    if (!equipped || !equippedRoll) return undefined
+    const all = allRollsOf(equipped)
+    const found = findRoll(all.map((r) => r.roll), equippedRoll)
+    return found && all.find((r) => r.roll === found)
+  }, [equipped, equippedRoll, allRollsOf])
   // What's equipped scores as rolled.
   const equippedScore = useMemo(() => {
     if (!scoring || !equipped || !weights) return undefined
-    const roll = equippedRoll ? allRollsOf(equipped).find((r) => r.roll.suffix === equippedRoll) : undefined
-    return roll ? roll.score : scoreItem(equipped)
-  }, [scoring, equipped, equippedRoll, weights, allRollsOf, scoreItem])
+    return equippedRolled ? equippedRolled.score : scoreItem(equipped)
+  }, [scoring, equipped, equippedRolled, weights, scoreItem])
   const toScore = (value: number): ItemScore => ({ value, ...(equippedScore !== undefined && { delta: value - equippedScore }) })
   const score = useMemo(
     () => (scoring ? (i: Item): ItemScore => toScore(scoreOf(i)) : undefined),
@@ -205,7 +211,7 @@ export function SlotPicker({
     () =>
       (i: Item): ItemVariant[] =>
         rollsOf(i).map(({ roll, item, score: value }) => ({
-          key: roll.suffix,
+          key: roll.key,
           label: roll.suffix,
           detail: statRangeShort(roll.stats, roll.low, roll.resistances, roll.lowResistances),
           chance: roll.chance,
@@ -272,7 +278,7 @@ export function SlotPicker({
         // Items with random rolls are picked by roll: their own row only opens the list.
         onSelect={(item, roll) => onPick(item, roll)}
         variants={variants}
-        selectedVariant={equippedRoll}
+        selectedVariant={equippedRolled?.roll.key ?? equippedRoll}
         sourceOf={sourceOf}
         // The Item level column sorts by tier (quality, then item level).
         sort={sort === 'tier' ? 'itemLevel' : sort}
