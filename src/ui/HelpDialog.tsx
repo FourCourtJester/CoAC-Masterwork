@@ -48,6 +48,11 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
             <strong>Add-on</strong> in the top bar downloads Masterwork, a game add-on. Type <code>/mw copy</code> in the game, press Ctrl+C and
             open the link here: your race, spec, talents and gear, rolls and enchants included, ready to save.
           </li>
+          <li>
+            The add-on also logs fights for Hourglass: <code>/mw start</code> and <code>/mw stop</code> turn the game&rsquo;s combat log on
+            and off, or <code>/mw log</code> opens a stopwatch with a Start/Stop button. The log is <code>Logs\WoWCombatLog.txt</code> in
+            your game folder.
+          </li>
         </ul>
       </section>
       <section>

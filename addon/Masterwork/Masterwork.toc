@@ -1,6 +1,7 @@
 ## Interface: 30300
 ## Title: Masterwork
-## Notes: Copies your character as a Masterwork gear planner link. /mw copy
+## Notes: Copies your character as a Masterwork gear planner link (/mw copy), and turns the combat log on and off (/mw start, /mw stop).
 ## Author: FourCourtJester
 ## Version: @VERSION@
+## SavedVariables: MasterworkDB
 Masterwork.lua

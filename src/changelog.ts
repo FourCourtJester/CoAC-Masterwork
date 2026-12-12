@@ -12,6 +12,13 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-12',
+    headline: 'Combat logs from the add-on',
+    changes: [
+      'Masterwork 0.3.0, the game add-on, turns the combat log on and off for Hourglass: /mw start and /mw stop, which work in macros, or /mw log for a stopwatch with a Start/Stop button. Stopping tells you where the game wrote the log.',
+    ],
+  },
+  {
+    date: '2026-12-12',
     headline: 'Pet spells for Hourglass',
     changes: [
       'The spell data Hourglass sims from now has what pets get at level 60: their abilities’ ranks (Claw, Bite, Smack and the rest), their scaling and passive spells, and the aura Wildwalker’s Bestial Wrath puts on your pet.',
