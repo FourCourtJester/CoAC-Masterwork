@@ -22,6 +22,7 @@ export type BonusKey =
   | 'block'
   | 'expertise'
   | 'defense'
+  | 'armorPenetration'
 
 /** One part of a total: where some of it comes from ("Gear", "Agility"), or what a stat gives. */
 export interface Part {
@@ -132,7 +133,7 @@ export const SCHOOL_BITS: [number, Resistance][] = [
 ]
 
 export const PRIMARY = ['strength', 'agility', 'stamina', 'intellect', 'spirit'] as const
-const BONUS_KEYS = new Set<string>(['hitMelee', 'hitSpell', 'critMelee', 'critRanged', 'critSpell', 'hasteMelee', 'hasteSpell', 'dodge', 'parry', 'block', 'expertise', 'defense'])
+const BONUS_KEYS = new Set<string>(['hitMelee', 'hitSpell', 'critMelee', 'critRanged', 'critSpell', 'hasteMelee', 'hasteSpell', 'dodge', 'parry', 'block', 'expertise', 'defense', 'armorPenetration'])
 /**
  * Haste bonuses: the server applies each one to the swing and cast speed by itself
  * (Unit::ApplyAttackTimePercentMod, ApplyCastTimePercentMod), so they multiply: 10% and 10% make
@@ -277,13 +278,16 @@ function partList(parts: (Part | false | undefined)[]): Part[] {
 /** "a", "a and b", "a, b and c". */
 export const joinList = (xs: string[]) => (xs.length < 2 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`)
 
-/** A bonus that needs a weapon in `slot`: one in `weapons` (bits 1 << weapon subclass). */
+/**
+ * A bonus that needs a weapon in `slot`, or in any hand or the ranged slot (`held`): one in `weapons`
+ * (bits 1 << weapon subclass).
+ */
 export interface UnheldBonus {
   label: string
   target: BonusKey
   value: number
   weapons: number
-  slot: 'mainHand' | 'ranged'
+  slot: 'mainHand' | 'ranged' | 'held'
 }
 
 /** Ranged weapons' subclasses: bow, gun, thrown, crossbow, wand. */
@@ -382,13 +386,20 @@ export function statTotals(
   const consumableFlat: Partial<Record<string, number>> = {}
   for (const { e, source } of effects) {
     let targets: string[] = e.target === 'allStats' ? [...PRIMARY] : [e.target]
+    // Only while a fitting weapon is held anywhere: then in full.
+    if (e.held !== undefined && ![wielded.mainHand, wielded.offHand, wielded.ranged].some((w) => fitsWeapons(e.held!, w))) {
+      if (BONUS_KEYS.has(e.target) && !e.from && !e.percent) {
+        unheld.push({ label: source, target: e.target as BonusKey, value: e.value, weapons: e.held, slot: 'held' })
+      }
+      continue
+    }
     if (e.weapons !== undefined && !e.from && !e.percent) {
       // Crit for melee and ranged attacks alike, unless it needs a weapon: then for the attacks
       // made with one that fits. Expertise and hit go by the main hand.
       const ranged = e.target === 'critMelee' ? e.weapons & RANGED_WEAPONS : 0
       const melee = e.weapons & ~RANGED_WEAPONS
       targets = []
-      const check = (weapons: number, slot: UnheldBonus['slot'], target: string) => {
+      const check = (weapons: number, slot: 'mainHand' | 'ranged', target: string) => {
         if (fitsWeapons(weapons, wielded[slot])) targets.push(target)
         else if (BONUS_KEYS.has(target)) unheld.push({ label: source, target: target as BonusKey, value: e.value, weapons, slot })
       }

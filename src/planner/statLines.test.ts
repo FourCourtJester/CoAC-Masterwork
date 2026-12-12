@@ -191,6 +191,21 @@ describe('rating details', () => {
     ])
   })
 
+  it("adds talents' armor penetration to the rating's, and names a bonus waiting for its weapon", () => {
+    const t = {
+      ...totals({}),
+      bonus: { armorPenetration: 16 },
+      bonusParts: { armorPenetration: [{ label: 'Talents', value: 16 }] },
+      unheld: [{ label: 'Sword Training', target: 'hasteMelee', value: 2, weapons: 1 << 7, slot: 'held' }],
+    } as unknown as StatTotals
+    const armorPen = line('armorPenetration').detail!(t, { ratings, caster: false })
+    expect(armorPen?.text).toBe('+16%')
+    expect(armorPen?.tip?.rows).toContainEqual({ label: 'Talents', value: '16.00%' })
+    expect(line('haste').detail!(t, { ratings, caster: false })?.tip?.rows).toContainEqual(
+      expect.objectContaining({ label: 'Sword Training', note: 'not counted: needs a sword', zero: true }),
+    )
+  })
+
   it('turns haste into a percentage with the class scalar', () => {
     expect(line('haste').detail!(totals({ hasteRating: 28 }), { ratings, caster: false })?.text).toBe('+3.64%')
     expect(line('haste').detail!(totals({ hasteRating: 28 }), { ratings, caster: true })?.text).toBe('+2.8%')

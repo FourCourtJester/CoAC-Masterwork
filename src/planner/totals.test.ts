@@ -177,6 +177,29 @@ describe('statTotals as the server works them out', () => {
     expect(statTotals(warrior, race, [], [], 60, { mainHand: gun }).bonus.critRanged).toBeUndefined()
   })
 
+  it('counts a weapon training bonus in full while the weapon is held in either hand', () => {
+    const talents: TalentEffect[] = [
+      { target: 'hasteMelee', value: 2, held: 1 << 7 },
+      { target: 'armorPenetration', value: 16, held: 1 << 4 },
+    ]
+    const sword = item(1, { class: 2, subclass: 7, inventoryType: 13 })
+    const mace = item(2, { class: 2, subclass: 4, inventoryType: 13 })
+
+    const bare = statTotals(warrior, human, [], talents)
+    expect(bare.bonus.hasteMelee).toBeUndefined()
+    expect(bare.bonus.armorPenetration).toBeUndefined()
+    expect(bare.unheld.map((u) => [u.target, u.slot])).toEqual([
+      ['hasteMelee', 'held'],
+      ['armorPenetration', 'held'],
+    ])
+
+    // A sword in the off hand is enough for the haste; the mace gives the armor penetration.
+    const armed = statTotals(warrior, human, [mace, sword], talents, 60, { mainHand: mace, offHand: sword })
+    expect(armed.bonus.hasteMelee).toBeCloseTo(2)
+    expect(armed.bonus.armorPenetration).toBe(16)
+    expect(armed.unheld).toEqual([])
+  })
+
   it('gives melee and ranged crit alike from a bonus needing no weapon', () => {
     const t = statTotals(primalist, human, [], [{ target: 'critMelee', value: 2 }])
     expect(t.critRanged).toBeCloseTo(t.critMelee!)

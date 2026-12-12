@@ -197,7 +197,10 @@ function plainPercent(kind: RatingKind, keys: StatKey[], head: string, what?: (v
     const tip: RichTip = {
       head,
       total: { label: 'Total', value: p2(v) },
-      rows: [...(bonus ? bonusRows(t.bonusParts[bonus], p2) : []), ...ratingRows(t, keys, rating ?? 0, p2)],
+      rows: [
+        ...(bonus ? [...bonusRows(t.bonusParts[bonus], p2), ...unheldRows(t, [bonus], p2)] : []),
+        ...ratingRows(t, keys, rating ?? 0, p2),
+      ],
       ...(what && { text: [what(p2(v))] }),
     }
     return withTip(tip, { text: plus(v), ...(v === 0 && { zero: true }) })
@@ -235,6 +238,7 @@ function physicalOrSpell(
     const split = Math.abs(shown.value - other.value) > 0.005
     const rowsOf = (f: typeof shown) => [
       ...bonusRows(t.bonusParts[f.form.bonus], p2, multiply ? multiplied : sum),
+      ...unheldRows(t, [f.form.bonus], p2),
       ...ratingRows(t, f.form.keys, f.rating, p2),
     ]
     const sources = (f: typeof shown) => (t.bonusParts[f.form.bonus]?.length ?? 0) + (f.rating ? 1 : 0)
@@ -539,7 +543,13 @@ export const STAT_GROUPS: StatGroupDef[] = [
         'armorPenetration',
         'Armor Penetration',
         ['armorPenetrationRating'],
-        plainPercent('armorPenetration', ['armorPenetrationRating'], 'Armor Penetration', (v) => `Ignores ${v} of the target's armor.`),
+        plainPercent(
+          'armorPenetration',
+          ['armorPenetrationRating'],
+          'Armor Penetration',
+          (v) => `Ignores ${v} of the target's armor.`,
+          'armorPenetration',
+        ),
       ),
     ],
   },
