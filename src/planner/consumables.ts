@@ -1,6 +1,6 @@
 /**
  * Consumables in the planner: a flask or a battle and a guardian elixir, one food, and an oil or
- * stone on each weapon, as the server stacks them. They count in the Stats view under Consumables;
+ * stone on each weapon, the ranged one too, as the server stacks them. They count in the Stats view under Consumables;
  * item scores leave them out.
  */
 import { STAT_LABELS, type Consumable, type ConsumableKind, type Item, type Resistance, type StatKey } from '../data/schema.ts'
@@ -8,7 +8,7 @@ import { maskAllows } from './build.ts'
 import { itemScore, type Weights } from './statLines.ts'
 import { CONSUMABLES, type SourcedEffect } from './talents.ts'
 
-export type ConsumableSlot = 'flask' | 'battle' | 'guardian' | 'food' | 'mainHand' | 'offHand'
+export type ConsumableSlot = 'flask' | 'battle' | 'guardian' | 'food' | 'mainHand' | 'offHand' | 'ranged'
 
 /** The consumable (its item ID) in each slot. */
 export type ConsumableChoices = Partial<Record<ConsumableSlot, number>>
@@ -21,6 +21,7 @@ export const CONSUMABLE_SLOTS: { key: ConsumableSlot; label: string; kind: Consu
   { key: 'food', label: 'Food', kind: 'food' },
   { key: 'mainHand', label: 'Main hand', kind: 'weapon' },
   { key: 'offHand', label: 'Off hand', kind: 'weapon' },
+  { key: 'ranged', label: 'Ranged', kind: 'weapon' },
 ]
 
 const SLOT_KEYS = new Set<string>(CONSUMABLE_SLOTS.map((s) => s.key))
@@ -54,7 +55,9 @@ export function consumableFits(c: Consumable, slot: ConsumableSlot, classId: num
   const def = CONSUMABLE_SLOTS.find((s) => s.key === slot)
   if (!def || c.kind !== def.kind) return false
   if (c.classMask !== undefined && classId !== undefined && !maskAllows(c.classMask, classId)) return false
-  if (c.kind === 'weapon') return fitsWeapon(c, equipped.get(slot))
+  // The server procs a coating on the ranged weapon with ranged attacks. An oil that names no
+  // weapons is left off it: only one naming bows, guns or crossbows is meant for one.
+  if (c.kind === 'weapon') return (slot !== 'ranged' || c.weapons !== undefined) && fitsWeapon(c, equipped.get(slot))
   return true
 }
 

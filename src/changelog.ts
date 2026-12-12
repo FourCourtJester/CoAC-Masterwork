@@ -16,6 +16,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     changes: [
       'Runemasters can switch on Runic Tattoos: Air in Conditionals, as a choice beside the other tattoos. It adds no stats itself, but Hourglass can now sim Wind Walker, which needs it.',
       'Rangers have their five Weapon Crafts as weapon coatings in Consumables: Burning Toxin, Nerve Venom, Freezing Toxin, Jagged Edge and Oil Dip. They add no stats, but their poison chance on hit goes to Hourglass, for talents such as Polearm Craft. Their recipes and poisons are in the spell data too.',
+      'Consumables have a Ranged slot for a coating on a bow, gun or crossbow, so Archery and Farstrider Rangers get theirs too. Every Weapon Craft but Jagged Edge goes on one. Weapon oils that name no weapons stay on the main and off hand.',
     ],
   },
   {

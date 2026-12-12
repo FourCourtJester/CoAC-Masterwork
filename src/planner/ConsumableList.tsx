@@ -22,7 +22,7 @@ const NOT_COUNTED: Partial<Record<NonNullable<TalentEffect['notCounted']>, strin
   unmodelled: "a bonus the planner doesn't work out",
 }
 
-const HAND_NAMES: Partial<Record<ConsumableSlot, string>> = { mainHand: 'main hand', offHand: 'off hand' }
+const HAND_NAMES: Partial<Record<ConsumableSlot, string>> = { mainHand: 'main hand', offHand: 'off hand', ranged: 'ranged slot' }
 
 interface Props {
   consumables: Consumable[]
