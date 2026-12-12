@@ -43,6 +43,7 @@ The add-on writes the planner's share link, `<site>/#/?<query>`, with one additi
 | `a` | Masterwork 0.2.0: the character's own buffs, spell IDs dot-separated (empty when none) | `UnitBuff("player", i)` where the caster is `"player"`: stances, its own buffs, a flask or elixirs, Well Fed |
 | `f` | Masterwork 0.2.0: the shapeshift form, when in one | `GetShapeshiftFormID()` |
 | `wm`, `wo` | Masterwork 0.2.0: the main-hand and off-hand oil or stone, by name | `GetWeaponEnchantInfo()` says one is on; a hidden tooltip's green line ("Brilliant Wizard Oil (29 min)") names it, without the time |
+| `wr` | Masterwork 0.3.0: the ranged weapon's coating, by name | `GetWeaponEnchantInfo()` covers only the hands, so the add-on reads slot 18's tooltip every time, as above. A labelled green line ("Use: … (2 Min Cooldown)") doesn't count |
 | `v` | data version | left out. The add-on doesn't know it |
 | `src` | `addon`, new | tells the planner where the link came from, so it can say "from the game" in the dialog |
 
@@ -212,7 +213,7 @@ ships (the import), not on each add-on release.
 6. **The import wizard** (done 2026-12-07). An add-on link opens a wizard of three steps
    (`ImportWizard.tsx`, on the Character Creator's `steps`): the character (name, description,
    race, class, spec), then Conditionals, then Consumables. Saving it opens the planner.
-   - `parseGameState` in `src/planner/fromGame.ts` reads `a`, `f`, `wm` and `wo`.
+   - `parseGameState` in `src/planner/fromGame.ts` reads `a`, `f`, `wm`, `wo` and `wr`.
      `gameConditionals` switches on the class buffs whose spell, other rank or Greater copy
      (`ClassBuff.auras`) is up, and the learned talents' conditionals whose `TalentEffect.aura`
      is up or whose `forms` (bits `1 << (form - 1)`) hold the form. `gameConsumables` picks the

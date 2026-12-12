@@ -145,7 +145,8 @@ end
 local scanTip
 
 -- The temporary enchant (an oil or stone) on an inventory slot, as its tooltip's green line names
--- it without the time left: "Brilliant Wizard Oil (29 min)" gives "Brilliant Wizard Oil".
+-- it without the time left: "Brilliant Wizard Oil (29 min)" gives "Brilliant Wizard Oil". A
+-- labelled green line ("Use: ... (2 Min Cooldown)") isn't one.
 local function tempEnchantName(slot)
   if not scanTip then
     scanTip = CreateFrame("GameTooltip", "MasterworkScanTooltip", nil, "GameTooltipTemplate")
@@ -160,7 +161,7 @@ local function tempEnchantName(slot)
     if text then
       local r, g, b = line:GetTextColor()
       local named = text:match("^(.+) %(%d+ [^%)]*%)$")
-      if named and r < 0.1 and g > 0.9 and b < 0.1 then
+      if named and not named:find(": ", 1, true) and r < 0.1 and g > 0.9 and b < 0.1 then
         found = named
         break
       end
@@ -224,6 +225,9 @@ local function buildLink()
   if mainOil then parts[#parts + 1] = "wm=" .. encode(mainOil) end
   local offOil = hasOff and tempEnchantName(17)
   if offOil then parts[#parts + 1] = "wo=" .. encode(offOil) end
+  -- GetWeaponEnchantInfo leaves out the ranged slot: its tooltip alone says (a Ranger's coating).
+  local rangedOil = tempEnchantName(18)
+  if rangedOil then parts[#parts + 1] = "wr=" .. encode(rangedOil) end
 
   parts[#parts + 1] = "src=addon"
 
@@ -323,6 +327,11 @@ local function probeLines()
   for _, slot in ipairs({ 1, 5, 16 }) do
     local link = GetInventoryItemLink("player", slot)
     add(string.format("Slot %d link: %s", slot, link and link:gsub("|", "||") or "empty"))
+  end
+
+  add("GetWeaponEnchantInfo(): " .. describeResults(pcall(GetWeaponEnchantInfo)))
+  for _, slot in ipairs({ 16, 17, 18 }) do
+    add(string.format("Slot %d temporary enchant: %s", slot, tostring(tempEnchantName(slot))))
   end
 
   add("Link: " .. (buildLink()))

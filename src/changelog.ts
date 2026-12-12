@@ -24,6 +24,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     headline: 'Combat logs from the add-on',
     changes: [
       'Masterwork 0.3.0, the game add-on, turns the combat log on and off for Hourglass: /mw start and /mw stop, which work in macros, or /mw log for a stopwatch with a Start/Stop button. Stopping tells you where the game wrote the log.',
+      'Its /mw copy also reads the coating on your ranged weapon, for the new Ranged consumable slot.',
     ],
   },
   {

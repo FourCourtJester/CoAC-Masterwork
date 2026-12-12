@@ -11,6 +11,8 @@ Newest first. Each release's notes come from its section here: `## <version>`, m
 - `/mw log` opens a small stopwatch with a Start/Stop button. It shows how long the log has been
   on, including when it was turned on with `/combatlog` or a macro, and keeps counting through a
   `/reload`.
+- `/mw copy` also brings the coating on your ranged weapon, such as a Ranger's Burning Toxin on a
+  bow, for the planner's new Ranged consumable slot.
 
 ## 0.2.0
 

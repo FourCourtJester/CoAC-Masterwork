@@ -1,8 +1,8 @@
 /**
  * What the game's add-on (0.2.0 and later) says is up on the character as it exports, read into
  * the planner's conditionals and consumables: the buffs the character cast on itself (`a`, spell
- * IDs), its form (`f`, GetShapeshiftFormID) and its weapons' temporary enchants (`wm` and `wo`, by
- * the name their tooltips show). The add-on carries no game data: the planner's data says which
+ * IDs), its form (`f`, GetShapeshiftFormID) and its weapons' temporary enchants (`wm`, `wo` and, from
+ * Masterwork 0.3.0, `wr` for the ranged weapon, by the name their tooltips show). The add-on carries no game data: the planner's data says which
  * spell or name is which.
  */
 import type { ClassInfo, Consumable, ConsumableKind, Item } from '../data/schema.ts'
@@ -16,7 +16,7 @@ export interface GameState {
   /** Its shapeshift form, when it was in one. */
   form?: number
   /** The temporary enchant on each weapon, as its tooltip names it. */
-  weaponEnchants: Partial<Record<'mainHand' | 'offHand', string>>
+  weaponEnchants: Partial<Record<'mainHand' | 'offHand' | 'ranged', string>>
 }
 
 /** A link's game state, or none for a link without it (one from Masterwork 0.1.0, or not from the add-on). */
@@ -33,10 +33,11 @@ export function parseGameState(params: URLSearchParams): GameState | undefined {
   const name = (key: string) => params.get(key)?.trim() || undefined
   const mainHand = name('wm')
   const offHand = name('wo')
+  const ranged = name('wr')
   return {
     auras,
     ...(Number.isInteger(f) && f > 0 && { form: f }),
-    weaponEnchants: { ...(mainHand && { mainHand }), ...(offHand && { offHand }) },
+    weaponEnchants: { ...(mainHand && { mainHand }), ...(offHand && { offHand }), ...(ranged && { ranged }) },
   }
 }
 
@@ -91,7 +92,7 @@ export function gameConsumables(
     // Both can't be up in the game: should a link say so, the flask stays.
     if (c && !(choices.flask && kind !== 'food')) choices = chooseConsumable(choices, slot, c.id)
   }
-  for (const slot of ['mainHand', 'offHand'] as const) {
+  for (const slot of ['mainHand', 'offHand', 'ranged'] as const) {
     const named = state.weaponEnchants[slot]?.toLowerCase()
     if (!named) continue
     const fits = all.filter((c) => c.kind === 'weapon' && consumableFits(c, slot, classId, equipped))
