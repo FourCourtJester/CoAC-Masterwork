@@ -256,6 +256,14 @@ describe('stats from stats the server works out after the primary stats', () => 
     expect(t.rangedAttackPower).toBe(60 + 80 - 10)
   })
 
+  it('gives Strength from block rating (Hellfire Resolve)', () => {
+    const gear = [item(1, { stats: { blockRating: 41 } })]
+    const t = statTotals(warrior, human, gear, [{ target: 'strength', value: 50, from: 'blockRating' }], 60)
+    const plain = statTotals(warrior, human, gear, [], 60)
+    expect(t.primary.strength - plain.primary.strength).toBe(20)
+    expect(t.parts.strength).toContainEqual({ label: 'From other stats', value: 20 })
+  })
+
   it('gives crit rating from dodge and parry rating, and attack power from spell crit rating (Dreadful, Yogg-Saron)', () => {
     const gear = [item(1, { stats: { dodgeRating: 10, parryRating: 15, critRating: 4 } })]
     const effects: SourcedEffect[] = [

@@ -157,6 +157,7 @@ const STAT_NAMES: Record<StatSource, string> = {
   attackPower: 'Attack Power',
   dodgeParryRating: 'Dodge and Parry Rating',
   critSpellRating: 'Spell Crit Rating',
+  blockRating: 'Block Rating',
 }
 /** Stat sources worked out from the totals, not a primary stat: their shares come later. */
 const isPrimarySource = (s: StatSource | undefined) => s === undefined || s === 'intellectMana' || (PRIMARY as readonly string[]).includes(s)
@@ -474,7 +475,12 @@ export function statTotals(
   const source = (s: StatSource) =>
     s === 'intellectMana' ? intellectMana(primary.intellect) : (PRIMARY as readonly string[]).includes(s) ? primary[s as keyof PrimaryStats] : (derived[s] ?? 0)
   const share = (e: TalentEffect) => (source(e.from!) * e.value) / 100
-  const statShares = fromStat.filter((e) => (PRIMARY as readonly string[]).includes(e.target) && isPrimarySource(e.from))
+  // Hellfire Resolve's Strength from block rating (AscensionXoroth.cpp) reads the rating from gear
+  // and talents' points, which no stat adds to.
+  derived.blockRating = other.blockRating ?? 0
+  const statShares = fromStat.filter(
+    (e) => (PRIMARY as readonly string[]).includes(e.target) && (isPrimarySource(e.from) || e.from === 'blockRating'),
+  )
   for (const k of PRIMARY) {
     const mine = statShares.filter((e) => e.target === k && e.from !== k)
     if (!mine.length) continue

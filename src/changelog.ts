@@ -21,6 +21,8 @@ export const CHANGELOG: ChangelogEntry[] = [
       'Weapon training talents count only while you hold that weapon, in either hand: Sword Training’s haste, Axe Training’s crit and the like. Without it, the stat’s details name the talent as not counted. Talents that give armor penetration, such as Mace Training, now count it too.',
       'Talent amounts that grow with level are taken at level 60, so Incinerator’s and Unphased’s spell penetration are right. Struck by the Sun gives more Holy and Fire damage, not spell power.',
       'More talents follow what the server’s scripts really do: Cobalt-Plated Armor is for your minions only, Xorothian Strength adds Intellect too, Magic Shell gives its attributes in Beetle Form and hit rating from all five, Fortified Body is 6%, Huntress Training 8%, Foul Invocation raises your whole Stamina, Bone Ward adds Stamina, Inventor’s Tool Belt means you can’t miss, Dark Penance gives Agility, Monster Hunting’s haste counts once and Combusting Blade works from your base stats.',
+      'Talents that put up a second aura on the server now count it: King of the Mountain gives attack power from Stamina, and Golem Form’s haste and Stormcloak’s armor come with them. Hellfire Resolve gives Strength from half your block rating, and Vengeful Inspiration’s attack speed counts as melee haste.',
+      'The Hourglass button opens your spec’s own sim page there, for every spec Hourglass sims, with your character loaded.',
     ],
   },
   {
