@@ -11,6 +11,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-12',
+    headline: 'Talents checked against the server, and spell power by school',
+    changes: [
+      'Talents are checked against what the server really gives your character, after sims from Hourglass found some that didn’t match. Buffs that only go to your summons, such as the Cultist’s Eye of N’Zoth crit for the tentacles, and effects the server only reads from a script it doesn’t run, such as Entropic Retaliation’s block rating, no longer count toward your stats. This touches some talents of the Cultist, Necromancer, Tinker, Witch Hunter, Primalist, Knight of Xoroth, Guardian, Venomancer and Runemaster.',
+      'Talents that give a stat from another stat the planner didn’t follow now count: attack power from armor (Malignant Armor, Knightly Demeanor, Soul Warden), spell power from attack power (the Bloodmage’s Rage, Crystal Shield, Poisonous, Primordial Strength), Dreadful’s crit rating from your dodge and parry rating, and Power of Yogg-Saron’s attack power from your spell crit rating.',
+      'Spell power and spell crit for one school of magic get a line of their own under Spell: Holy Spell Power, Fire Spell Crit and so on, shown only when something adds to them. The Templar’s Calm Combatant and Lorescribe give Holy spell power, and Aggramar’s Rage gives Holy spell crit, rather than crit to everything.',
+      'Malice gives spell power from Agility, as on the server, and Cinderblade’s spell hit counts. A few talents that were counted twice are counted once.',
+    ],
+  },
+  {
     date: '2026-12-11',
     headline: 'Crafted rolls with only their own stats',
     changes: [

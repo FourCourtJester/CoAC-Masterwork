@@ -108,7 +108,28 @@ export interface StatTotals {
   parts: Partial<Record<PartKey, Part[]>>
   /** What each primary stat gives: attack power, crit, health... */
   gives: Partial<Record<keyof PrimaryStats, Part[]>>
+  /**
+   * Spell power and spell crit for some schools of magic only (Lorescribe's Holy spell power), on
+   * top of `spellPower` and spell crit: by school, where they come from.
+   */
+  schools: Partial<Record<Resistance, SchoolBonus>>
 }
+
+/** What a school of magic's spells get on top of every spell's. */
+export interface SchoolBonus {
+  spellPower?: Part[]
+  critSpell?: Part[]
+}
+
+/** The schools of magic by their bit in a SpellSchoolMask (1 is physical). */
+export const SCHOOL_BITS: [number, Resistance][] = [
+  [2, 'holy'],
+  [4, 'fire'],
+  [8, 'nature'],
+  [16, 'frost'],
+  [32, 'shadow'],
+  [64, 'arcane'],
+]
 
 export const PRIMARY = ['strength', 'agility', 'stamina', 'intellect', 'spirit'] as const
 const BONUS_KEYS = new Set<string>(['hitMelee', 'hitSpell', 'critMelee', 'critRanged', 'critSpell', 'hasteMelee', 'hasteSpell', 'dodge', 'parry', 'block', 'expertise', 'defense'])
@@ -131,7 +152,13 @@ const STAT_NAMES: Record<StatSource, string> = {
   intellect: 'Intellect',
   spirit: 'Spirit',
   intellectMana: 'Intellect',
+  armor: 'Armor',
+  attackPower: 'Attack Power',
+  dodgeParryRating: 'Dodge and Parry Rating',
+  critSpellRating: 'Spell Crit Rating',
 }
+/** Stat sources worked out from the totals, not a primary stat: their shares come later. */
+const isPrimarySource = (s: StatSource | undefined) => s === undefined || s === 'intellectMana' || (PRIMARY as readonly string[]).includes(s)
 
 const WARRIOR = 1
 const PALADIN = 2
@@ -311,9 +338,10 @@ export function statTotals(
   wielded: Wielded = {},
 ): StatTotals {
   const racials = raceTraits(cls, race).flatMap((t) => t.effects.map((e) => ({ e, source: `${t.name} (racial)` })))
-  const effects = [...talents.map((e) => ({ e, source: e.source ?? 'Talents' })), ...racials].filter(
-    ({ e }) => !e.notCounted && e.target !== 'other',
-  )
+  const all = [...talents.map((e) => ({ e, source: e.source ?? 'Talents' })), ...racials]
+  const effects = all.filter(({ e }) => !e.notCounted && !e.schools && e.target !== 'other')
+  // Bonuses for some schools of magic: counted on their own lines, switched on or not.
+  const schoolEffects = all.filter(({ e }) => e.schools && (!e.notCounted || e.notCounted === 'school'))
 
   // Gear.
   const gearPrimary: PrimaryStats = { strength: 0, agility: 0, stamina: 0, intellect: 0, spirit: 0 }
@@ -430,9 +458,12 @@ export function statTotals(
     Math.trunc(((create(k) + gearPrimary[k]) * bm(k) + fl(k) + additional) * tm(k))
   const primary = Object.fromEntries(PRIMARY.map((k) => [k, statValue(k, 0)])) as PrimaryStats
   const fromOthers: PrimaryStats = { strength: 0, agility: 0, stamina: 0, intellect: 0, spirit: 0 }
-  const source = (s: StatSource) => (s === 'intellectMana' ? intellectMana(primary.intellect) : primary[s])
+  /** Sources worked out from the totals (armor, attack power...), set as each is reached. */
+  const derived: Partial<Record<StatSource, number>> = {}
+  const source = (s: StatSource) =>
+    s === 'intellectMana' ? intellectMana(primary.intellect) : (PRIMARY as readonly string[]).includes(s) ? primary[s as keyof PrimaryStats] : (derived[s] ?? 0)
   const share = (e: TalentEffect) => (source(e.from!) * e.value) / 100
-  const statShares = fromStat.filter((e) => (PRIMARY as readonly string[]).includes(e.target))
+  const statShares = fromStat.filter((e) => (PRIMARY as readonly string[]).includes(e.target) && isPrimarySource(e.from))
   for (const k of PRIMARY) {
     const mine = statShares.filter((e) => e.target === k && e.from !== k)
     if (!mine.length) continue
@@ -445,12 +476,19 @@ export function statTotals(
     fromStat.filter((e) => e.target === target).map((e) => ({ label: `From ${STAT_NAMES[e.from!]}`, value: round(share(e)), e }))
   const sumShares = (target: string, round?: (n: number) => number) => sharesOf(target, round).reduce((n, s) => n + s.value, 0)
 
-  // Ratings from stats.
-  for (const e of fromStat) {
-    if ((PRIMARY as readonly string[]).includes(e.target) || !e.target.endsWith('Rating')) continue
-    const k = e.target as StatKey
-    other[k] = (other[k] ?? 0) + Math.trunc(share(e))
+  // Ratings from stats, then from other ratings: Dreadful's crit rating from dodge and parry rating
+  // (AscensionCultist.cpp), which is in the spell crit rating Power of Yogg-Saron reads.
+  const ratingShares = (from: (s: StatSource | undefined) => boolean) => {
+    for (const e of fromStat) {
+      if ((PRIMARY as readonly string[]).includes(e.target) || !e.target.endsWith('Rating') || !from(e.from)) continue
+      const k = e.target as StatKey
+      other[k] = (other[k] ?? 0) + Math.trunc(share(e))
+    }
   }
+  ratingShares(isPrimarySource)
+  derived.dodgeParryRating = (other.dodgeRating ?? 0) + (other.parryRating ?? 0)
+  ratingShares((s) => s === 'dodgeParryRating')
+  derived.critSpellRating = (other.critRating ?? 0) + (other.critSpellRating ?? 0)
 
   const { strength: str, agility: agi, stamina: sta, intellect: int, spirit: spi } = primary
   const parts: StatTotals['parts'] = {}
@@ -502,10 +540,14 @@ export function statTotals(
     ...sharesOf('armor'),
     ...ownParts('armor', armor - (gearArmor + agi * 2 + armorShares)),
   ])
+  derived.armor = armor
 
   // Attack power. Body Builder only counts while Strength is below unbuffed Agility.
   const unbuffedAgility = create('agility') + gearPrimary.agility
-  const apShares = sharesOf('attackPower').filter(({ e }) => e.special !== 'bodyBuilder' || str < unbuffedAgility)
+  // Attack power from armor or spell crit rating comes in whole points (StatSystem.cpp, AscensionCultist.cpp).
+  const apShares = sharesOf('attackPower')
+    .filter(({ e }) => e.special !== 'bodyBuilder' || str < unbuffedAgility)
+    .map((s) => (isPrimarySource(s.e.from) ? s : { ...s, value: Math.trunc(s.value) }))
   const melee = cls ? meleeFormula(cls) : undefined
   const meleeBase = melee ? level * melee.level + str * melee.str + agi * melee.agi + melee.flat : 0
   const apTalents = fl('attackPower')
@@ -513,7 +555,10 @@ export function statTotals(
   const apBefore = meleeBase + apMods
   // The server sends the base and the bonus in whole points and the multiplier apart; the client
   // multiplies them and rounds to the nearest point (checked in game with Boon of the Bear).
-  const attackPower = cls ? Math.max(0, Math.round((Math.trunc(meleeBase) + Math.trunc(apMods)) * tm('attackPower'))) : 0
+  const attackPowerExact = cls ? Math.max(0, (Math.trunc(meleeBase) + Math.trunc(apMods)) * tm('attackPower')) : 0
+  const attackPower = Math.round(attackPowerExact)
+  // Spell power from attack power reads the server's figure, before the client rounds it.
+  derived.attackPower = attackPowerExact
   if (melee) {
     parts.attackPower = partList([
       { label: 'Base', value: level * melee.level + melee.flat },
@@ -546,6 +591,18 @@ export function statTotals(
   const spShares = sharesOf('spellPower', Math.trunc)
   const spellPower = spGear + fl('spellPower') + spShares.reduce((n, s) => n + s.value, 0)
   parts.spellPower = partList([{ label: 'Gear', value: spGear }, ...spShares, ...ownParts('spellPower', fl('spellPower'))])
+
+  // Spell power and crit for some schools only, a share of a stat in whole points as above.
+  const schools: StatTotals['schools'] = {}
+  for (const { e, source: from } of schoolEffects) {
+    if ((e.target !== 'spellPower' && e.target !== 'critSpell') || e.percent) continue
+    const part = e.from ? { label: `From ${STAT_NAMES[e.from]}`, value: Math.trunc(share(e)) } : { label: from, value: e.value }
+    for (const [bit, school] of SCHOOL_BITS) {
+      if (!(e.schools! & bit)) continue
+      const bonus = (schools[school] ??= {})
+      bonus[e.target] = partList([...(bonus[e.target] ?? []), part])
+    }
+  }
 
   // Bonus healing: spell power heals too, and some gear adds healing alone ("+8 healing").
   const healGear = gearOther.spellHealing ?? 0
@@ -747,6 +804,7 @@ export function statTotals(
     ...(cannot.parry || cannot.block ? { cannot } : {}),
     parts,
     gives,
+    schools,
   }
 }
 

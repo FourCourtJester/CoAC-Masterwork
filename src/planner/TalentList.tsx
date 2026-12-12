@@ -15,6 +15,7 @@ import {
   debuffKey,
   hasDebuff,
   isConditionalEffect,
+  uncounted,
   setClassBuff,
   setConditional,
   talentRanks,
@@ -973,8 +974,8 @@ function SpecTrack({
 /** What a free pick's tooltip says: no points, one of its tier. */
 function TrackTipBody({ talent: t, tier, choices }: { talent: TalentInfo; tier: TrackTier; choices: TalentChoices }) {
   const shown = t.ranks[t.ranks.length - 1]!
-  const reasons = [...new Set(shown.effects.flatMap((e) => (e.notCounted ? [NOT_COUNTED[e.notCounted]] : [])))]
-  const counted = shown.effects.some((e) => !e.notCounted)
+  const reasons = [...new Set(shown.effects.flatMap((e) => (uncounted(e) ? [NOT_COUNTED[uncounted(e)!]] : [])))]
+  const counted = shown.effects.some((e) => !uncounted(e))
   const others = tier.options.filter((o) => o.id !== t.id)
   const picked = !!choices[t.id]
   return (
@@ -1078,8 +1079,8 @@ function TalentTipBody({
   const rank = tree.rank(t)
   const shown = t.ranks[Math.max(rank, 1) - 1]!
   const next = rank > 0 && rank < t.ranks.length ? t.ranks[rank] : undefined
-  const reasons = [...new Set(shown.effects.flatMap((e) => (e.notCounted ? [NOT_COUNTED[e.notCounted]] : [])))]
-  const counted = shown.effects.some((e) => !e.notCounted)
+  const reasons = [...new Set(shown.effects.flatMap((e) => (uncounted(e) ? [NOT_COUNTED[uncounted(e)!]] : [])))]
+  const counted = shown.effects.some((e) => !uncounted(e))
   const bought = isBought(t)
   const other = tree.partner(t)
   const addBlock = bought ? (other ? tree.chooseBlock(t) : tree.addBlock(t)) : undefined
@@ -1160,8 +1161,8 @@ function Racials({ title, racials }: { title: string; racials: RaceTrait[] }) {
       <h3>{title}</h3>
       <ul>
         {racials.map((r) => {
-          const reasons = [...new Set(r.effects.flatMap((e) => (e.notCounted ? [NOT_COUNTED[e.notCounted]] : [])))]
-          const counted = r.effects.some((e) => !e.notCounted)
+          const reasons = [...new Set(r.effects.flatMap((e) => (uncounted(e) ? [NOT_COUNTED[uncounted(e)!]] : [])))]
+          const counted = r.effects.some((e) => !uncounted(e))
           return (
             <li key={r.spell} className="talent on talent-static">
               <span className="talent-icon">
@@ -1213,7 +1214,7 @@ function ClassBuffs({
   const counted = new Set(activeClassBuffs(cls, choices).map((b) => b.id))
   // A buff's text and notes, the same in a list row or as one option of a choice.
   const body = (b: ClassBuff, id: string, tag: boolean) => {
-    const reasons = [...new Set(b.effects.flatMap((e) => (e.notCounted && !isConditionalEffect(e) ? [NOT_COUNTED[e.notCounted]] : [])))]
+    const reasons = [...new Set(b.effects.flatMap((e) => (uncounted(e) && !isConditionalEffect(e) ? [NOT_COUNTED[uncounted(e)!]] : [])))]
     const boosts = buffBoostsHad(b, ranks)
     return (
       <div className="talent-body">
@@ -1333,7 +1334,7 @@ function ConditionalBuffs({
           const up = !!choices[buffKey(t.id)]
           const shown = t.ranks[rank - 1]!
           const reasons = [
-            ...new Set(shown.effects.flatMap((e) => (e.notCounted && !isConditionalEffect(e) ? [NOT_COUNTED[e.notCounted]] : []))),
+            ...new Set(shown.effects.flatMap((e) => (uncounted(e) && !isConditionalEffect(e) ? [NOT_COUNTED[uncounted(e)!]] : []))),
           ]
           const tag = conditionTag(shown.effects)
           const id = `talent-${t.id}-buff`

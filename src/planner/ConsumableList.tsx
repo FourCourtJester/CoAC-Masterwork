@@ -13,6 +13,7 @@ import {
   consumableStats,
 } from './consumables.ts'
 import type { Weights } from './statLines.ts'
+import { uncounted } from './talents.ts'
 
 const NOT_COUNTED: Partial<Record<NonNullable<TalentEffect['notCounted']>, string>> = {
   school: 'only for one school of magic',
@@ -59,7 +60,7 @@ export function ConsumableList({ consumables, choices, onChoose, classId, equipp
             const hand = HAND_NAMES[key]
             const noWeapon = hand !== undefined && equipped.get(key)?.class !== 2
             const reasons = chosen
-              ? [...new Set(chosen.effects.flatMap((e) => (e.notCounted && NOT_COUNTED[e.notCounted] ? [NOT_COUNTED[e.notCounted]!] : [])))]
+              ? [...new Set(chosen.effects.flatMap((e) => (uncounted(e) && NOT_COUNTED[uncounted(e)!] ? [NOT_COUNTED[uncounted(e)!]!] : [])))]
               : []
             const selectId = `consumable-${key}`
             return (

@@ -7,7 +7,7 @@ import { type CritCurve, type Item, RESISTANCES, type RatingKind, type Resistanc
 import { dps } from '../browser/query.ts'
 import { WEAPON_SUBCLASSES } from '../data/labels.ts'
 import { CONDITIONAL, CONSUMABLES } from './talents.ts'
-import { type BonusKey, joinList, multiplyPercents, type Part, type PartKey, RANGED_TYPES, type StatTotals } from './totals.ts'
+import { type BonusKey, joinList, multiplyPercents, type Part, type PartKey, RANGED_TYPES, SCHOOL_BITS, type StatTotals } from './totals.ts'
 import { type RichTip, richTipText } from '../ui/richTip.ts'
 
 export interface StatLine {
@@ -33,6 +33,8 @@ export interface StatLine {
   derived?: true
   /** Only weighed: the stats view leaves it out (Weapon DPS, which the hands' own lines show). */
   weightOnly?: true
+  /** Shown only when it has a detail (Holy Spell Power, with a talent for Holy spells). */
+  hideWhenEmpty?: true
 }
 
 /** What converting ratings needs: the class's rating conversions, and whether the spec casts. */
@@ -382,6 +384,14 @@ function powerDetail(name: string, points: number, effect: string): StatDetail {
  * Spell crit chance, as the server works it out (Player::UpdateSpellCritChance): the class's base,
  * plus its chance per point of intellect, plus crit rating and talents.
  */
+function spellCrit(t: StatTotals, ctx: RatingContext) {
+  const curve = ctx.crit?.spell
+  const rating = ratingPercent(t, ctx, 'critSpell', ['critRating', 'critSpellRating'])
+  const fromIntellect = curve ? t.primary.intellect * curve.perPoint : 0
+  const total = (curve?.base ?? 0) + fromIntellect + (rating ?? 0) + (t.bonus.critSpell ?? 0)
+  return { curve, rating, fromIntellect, total, known: !!curve || rating !== undefined }
+}
+
 const SPELL_CRIT_LINE: StatLine = {
   id: 'spellCrit',
   label: 'Spell Crit',
@@ -389,12 +399,8 @@ const SPELL_CRIT_LINE: StatLine = {
   total: () => 0,
   item: () => 0,
   detail: (t, ctx) => {
-    const curve = ctx.crit?.spell
-    const rating = ratingPercent(t, ctx, 'critSpell', ['critRating', 'critSpellRating'])
-    const talents = t.bonus.critSpell ?? 0
-    if (!curve && rating === undefined) return undefined
-    const fromIntellect = curve ? t.primary.intellect * curve.perPoint : 0
-    const total = (curve?.base ?? 0) + fromIntellect + (rating ?? 0) + talents
+    const { curve, rating, fromIntellect, total, known } = spellCrit(t, ctx)
+    if (!known) return undefined
     const tip: RichTip = {
       head: 'Spell Crit',
       total: { label: 'Total', value: p2(total) },
@@ -407,6 +413,41 @@ const SPELL_CRIT_LINE: StatLine = {
     }
     return withTip(tip, { text: pct(total) })
   },
+}
+
+const SCHOOL_NAMES = Object.fromEntries(SCHOOL_BITS.map(([, s]) => [s, s[0]!.toUpperCase() + s.slice(1)]))
+
+/**
+ * A school of magic's spell power or crit, when something adds to it for that school alone
+ * (Lorescribe's Holy spell power): every spell's figure plus the school's own. Hidden otherwise.
+ */
+function schoolLines(kind: 'spellPower' | 'critSpell'): StatLine[] {
+  return SCHOOL_BITS.map(([, school]) => {
+    const name = SCHOOL_NAMES[school]!
+    const label = `${name} ${kind === 'spellPower' ? 'Spell Power' : 'Spell Crit'}`
+    const format = kind === 'spellPower' ? fmtNumber : p2
+    return {
+      id: `${school}${kind === 'spellPower' ? 'SpellPower' : 'SpellCrit'}`,
+      label,
+      derived: true,
+      hideWhenEmpty: true,
+      total: () => 0,
+      item: () => 0,
+      detail: (t, ctx) => {
+        const own = t.schools[school]?.[kind]
+        if (!own?.length) return undefined
+        const all = kind === 'spellPower' ? t.spellPower : spellCrit(t, ctx).total
+        const total = all + sum(own)
+        const tip: RichTip = {
+          head: label,
+          total: { label: 'Total', value: format(total) },
+          rows: [tipRow(kind === 'spellPower' ? 'Spell Power' : 'Spell Crit', all, format), ...bonusRows(own, format)],
+          text: [`For ${name} spells: ${format(sum(own))} more than other spells.`],
+        }
+        return withTip(tip, { text: kind === 'spellPower' ? fmtNumber(total) : pct(total) })
+      },
+    }
+  })
 }
 
 /**
@@ -506,9 +547,11 @@ export const STAT_GROUPS: StatGroupDef[] = [
     title: 'Spell',
     lines: [
       computed('spellPower', 'Spell Power', ['spellPower', 'spellDamage'], 'spellPower', (t) => t.spellPower),
+      ...schoolLines('spellPower'),
       computed('spellHealing', 'Bonus Healing', ['spellHealing'], 'spellHealing', (t) => t.spellHealing),
       SPELL_HIT_LINE,
       SPELL_CRIT_LINE,
+      ...schoolLines('critSpell'),
       fromKeys('spellPenetration', 'Spell Penetration', ['spellPenetration']),
     ],
   },

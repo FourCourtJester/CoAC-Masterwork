@@ -134,6 +134,20 @@ describe('rating details', () => {
     expect(line('spellHit').detail!(totals({}), { ratings, caster: true })!.tip!.rows).toEqual([])
   })
 
+  it("shows a school's spell power on its own line only when something adds to it for that school", () => {
+    const t = { ...totals({}), spellPower: 100, schools: { holy: { spellPower: [{ label: 'From Attack Power', value: 40 }] } } } as unknown as StatTotals
+    const holy = line('holySpellPower')
+    expect(holy.hideWhenEmpty).toBe(true)
+    const detail = holy.detail!(t, { ratings, caster: true })!
+    expect(detail.text).toBe('140')
+    expect(detail.tip!.rows).toEqual([
+      { label: 'Spell Power', value: '100' },
+      { label: 'From Attack Power', value: '40' },
+    ])
+    expect(detail.tip!.text).toEqual(['For Holy spells: 40 more than other spells.'])
+    expect(line('fireSpellPower').detail!(t, { ratings, caster: true })).toBeUndefined()
+  })
+
   it("gives the game sheet's dodge, before diminishing returns, when it differs", () => {
     const t = { ...totals({}), dodge: 13.3434, parts: { dodge: [{ label: 'Base', value: 13.3434 }] }, sheet: { dodge: 13.3244 } } as unknown as StatTotals
     const tip = line('dodge').detail!(t, { ratings, caster: false })!.tip!
