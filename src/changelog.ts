@@ -11,6 +11,21 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-12',
+    headline: 'Talents checked against the server, and spell power by school',
+    changes: [
+      'Talents are checked against what the server really gives your character, after sims from Hourglass found some that didn’t match. Buffs that only go to your summons, such as the Cultist’s Eye of N’Zoth crit for the tentacles, and effects the server only reads from a script it doesn’t run, such as Entropic Retaliation’s block rating, no longer count toward your stats. This touches some talents of the Cultist, Necromancer, Tinker, Witch Hunter, Primalist, Knight of Xoroth, Guardian, Venomancer and Runemaster.',
+      'Talents that give a stat from another stat the planner didn’t follow now count: attack power from armor (Malignant Armor, Knightly Demeanor, Soul Warden), spell power from attack power (the Bloodmage’s Rage, Crystal Shield, Poisonous, Primordial Strength), Dreadful’s crit rating from your dodge and parry rating, and Power of Yogg-Saron’s attack power from your spell crit rating.',
+      'Spell power and spell crit for one school of magic get a line of their own under Spell: Holy Spell Power, Fire Spell Crit and so on, shown only when something adds to them. The Templar’s Calm Combatant and Lorescribe give Holy spell power, and Aggramar’s Rage gives Holy spell crit, rather than crit to everything.',
+      'Malice gives spell power from Agility, as on the server, and Cinderblade’s spell hit counts. A few talents that were counted twice are counted once.',
+      'Weapon training talents count only while you hold that weapon, in either hand: Sword Training’s haste, Axe Training’s crit and the like. Without it, the stat’s details name the talent as not counted. Talents that give armor penetration, such as Mace Training, now count it too.',
+      'Amounts that grow with level are taken at level 60 and counted from the spell’s base level, as the server does, so Incinerator is 45 spell penetration and Unphased’s is right too. The Pilgrim’s Bounty foods give 28 of their stats, as their tooltips say, rather than 37. Struck by the Sun gives more Holy and Fire damage, not spell power.',
+      'More talents follow what the server’s scripts really do: Cobalt-Plated Armor is for your minions only, Xorothian Strength adds Intellect too, Magic Shell gives its attributes in Beetle Form and hit rating from all five, Fortified Body is 6%, Huntress Training 8%, Foul Invocation raises your whole Stamina, Bone Ward adds Stamina, Inventor’s Tool Belt means you can’t miss, Dark Penance gives Agility, Monster Hunting’s haste counts once and Combusting Blade works from your base stats.',
+      'Talents that put up a second aura on the server now count it: King of the Mountain gives attack power from Stamina, and Golem Form’s haste and Stormcloak’s armor come with them. Hellfire Resolve gives Strength from half your block rating, and Vengeful Inspiration’s attack speed counts as melee haste.',
+      'Every spec can be simmed in Hourglass now: the Sim this build button opens your spec’s own page there, with your character loaded.',
+    ],
+  },
+  {
     date: '2026-12-11',
     headline: 'Crafted rolls with only their own stats',
     changes: [

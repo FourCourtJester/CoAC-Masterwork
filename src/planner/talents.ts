@@ -41,6 +41,11 @@ const CONDITIONAL_KINDS = new Set<TalentEffect['notCounted']>(['active', 'proc',
 
 /** Whether an effect is a conditional: counted while the player switches its talent on. */
 export const isConditionalEffect = (e: TalentEffect): boolean => CONDITIONAL_KINDS.has(e.notCounted)
+/**
+ * Why an effect isn't in the stats, if it isn't. A bonus for some schools of magic is: on their own
+ * lines (Holy Spell Power).
+ */
+export const uncounted = (e: TalentEffect): TalentEffect['notCounted'] => (e.notCounted === 'school' && e.schools ? undefined : e.notCounted)
 
 /**
  * Whether a talent does something only some of the time, which the player can switch on: a buff

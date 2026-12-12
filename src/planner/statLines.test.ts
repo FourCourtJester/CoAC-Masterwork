@@ -134,6 +134,20 @@ describe('rating details', () => {
     expect(line('spellHit').detail!(totals({}), { ratings, caster: true })!.tip!.rows).toEqual([])
   })
 
+  it("shows a school's spell power on its own line only when something adds to it for that school", () => {
+    const t = { ...totals({}), spellPower: 100, schools: { holy: { spellPower: [{ label: 'From Attack Power', value: 40 }] } } } as unknown as StatTotals
+    const holy = line('holySpellPower')
+    expect(holy.hideWhenEmpty).toBe(true)
+    const detail = holy.detail!(t, { ratings, caster: true })!
+    expect(detail.text).toBe('140')
+    expect(detail.tip!.rows).toEqual([
+      { label: 'Spell Power', value: '100' },
+      { label: 'From Attack Power', value: '40' },
+    ])
+    expect(detail.tip!.text).toEqual(['For Holy spells: 40 more than other spells.'])
+    expect(line('fireSpellPower').detail!(t, { ratings, caster: true })).toBeUndefined()
+  })
+
   it("gives the game sheet's dodge, before diminishing returns, when it differs", () => {
     const t = { ...totals({}), dodge: 13.3434, parts: { dodge: [{ label: 'Base', value: 13.3434 }] }, sheet: { dodge: 13.3244 } } as unknown as StatTotals
     const tip = line('dodge').detail!(t, { ratings, caster: false })!.tip!
@@ -175,6 +189,21 @@ describe('rating details', () => {
       { label: 'Racials', value: '3', note: 'Mace Specialization' },
       { label: 'Sword Specialization', value: '3', note: 'not counted: needs a sword', zero: true },
     ])
+  })
+
+  it("adds talents' armor penetration to the rating's, and names a bonus waiting for its weapon", () => {
+    const t = {
+      ...totals({}),
+      bonus: { armorPenetration: 16 },
+      bonusParts: { armorPenetration: [{ label: 'Talents', value: 16 }] },
+      unheld: [{ label: 'Sword Training', target: 'hasteMelee', value: 2, weapons: 1 << 7, slot: 'held' }],
+    } as unknown as StatTotals
+    const armorPen = line('armorPenetration').detail!(t, { ratings, caster: false })
+    expect(armorPen?.text).toBe('+16%')
+    expect(armorPen?.tip?.rows).toContainEqual({ label: 'Talents', value: '16.00%' })
+    expect(line('haste').detail!(t, { ratings, caster: false })?.tip?.rows).toContainEqual(
+      expect.objectContaining({ label: 'Sword Training', note: 'not counted: needs a sword', zero: true }),
+    )
   })
 
   it('turns haste into a percentage with the class scalar', () => {

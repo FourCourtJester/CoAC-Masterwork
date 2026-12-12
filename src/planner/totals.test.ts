@@ -177,6 +177,29 @@ describe('statTotals as the server works them out', () => {
     expect(statTotals(warrior, race, [], [], 60, { mainHand: gun }).bonus.critRanged).toBeUndefined()
   })
 
+  it('counts a weapon training bonus in full while the weapon is held in either hand', () => {
+    const talents: TalentEffect[] = [
+      { target: 'hasteMelee', value: 2, held: 1 << 7 },
+      { target: 'armorPenetration', value: 16, held: 1 << 4 },
+    ]
+    const sword = item(1, { class: 2, subclass: 7, inventoryType: 13 })
+    const mace = item(2, { class: 2, subclass: 4, inventoryType: 13 })
+
+    const bare = statTotals(warrior, human, [], talents)
+    expect(bare.bonus.hasteMelee).toBeUndefined()
+    expect(bare.bonus.armorPenetration).toBeUndefined()
+    expect(bare.unheld.map((u) => [u.target, u.slot])).toEqual([
+      ['hasteMelee', 'held'],
+      ['armorPenetration', 'held'],
+    ])
+
+    // A sword in the off hand is enough for the haste; the mace gives the armor penetration.
+    const armed = statTotals(warrior, human, [mace, sword], talents, 60, { mainHand: mace, offHand: sword })
+    expect(armed.bonus.hasteMelee).toBeCloseTo(2)
+    expect(armed.bonus.armorPenetration).toBe(16)
+    expect(armed.unheld).toEqual([])
+  })
+
   it('gives melee and ranged crit alike from a bonus needing no weapon', () => {
     const t = statTotals(primalist, human, [], [{ target: 'critMelee', value: 2 }])
     expect(t.critRanged).toBeCloseTo(t.critMelee!)
@@ -220,5 +243,59 @@ describe('haste', () => {
   it('takes a slow as a longer cast time, not as haste taken away', () => {
     expect(statTotals(primalist, human, [], [haste(-10)]).bonus.hasteSpell).toBeCloseTo(-100 / 11)
     expect(statTotals(primalist, human, [], [haste(10), haste(-10)]).bonus.hasteSpell).toBeCloseTo(0)
+  })
+})
+
+describe('stats from stats the server works out after the primary stats', () => {
+  it('gives melee attack power from armor in whole points (Malignant Armor)', () => {
+    // 1 attack power for every 3 armor: the server adds int(armor / 3) before the multiplier.
+    const t = statTotals(warrior, human, [], [{ target: 'attackPower', value: 100 / 3, from: 'armor' }], 60)
+    expect(t.armor).toBe(160)
+    expect(t.attackPower).toBe(400 + 53)
+    expect(t.parts.attackPower).toContainEqual(expect.objectContaining({ label: 'From Armor', value: 53 }))
+    expect(t.rangedAttackPower).toBe(60 + 80 - 10)
+  })
+
+  it('gives Strength from block rating (Hellfire Resolve)', () => {
+    const gear = [item(1, { stats: { blockRating: 41 } })]
+    const t = statTotals(warrior, human, gear, [{ target: 'strength', value: 50, from: 'blockRating' }], 60)
+    const plain = statTotals(warrior, human, gear, [], 60)
+    expect(t.primary.strength - plain.primary.strength).toBe(20)
+    expect(t.parts.strength).toContainEqual({ label: 'From other stats', value: 20 })
+  })
+
+  it('gives crit rating from dodge and parry rating, and attack power from spell crit rating (Dreadful, Yogg-Saron)', () => {
+    const gear = [item(1, { stats: { dodgeRating: 10, parryRating: 15, critRating: 4 } })]
+    const effects: SourcedEffect[] = [
+      { target: 'critRating', value: 100, from: 'dodgeParryRating' },
+      { target: 'attackPower', value: 250, from: 'critSpellRating' },
+    ]
+    const t = statTotals(warrior, human, gear, effects, 60)
+    expect(t.other.critRating).toBe(4 + 25)
+    // 2.5 × 29 spell crit rating, Dreadful's included, in whole points.
+    expect(t.attackPower).toBe(400 + 72)
+  })
+
+  it('gives spell power from attack power, for every school or for some on their own', () => {
+    const all = statTotals(warrior, human, [], [{ target: 'spellPower', value: 10, from: 'attackPower' }], 60)
+    expect(all.spellPower).toBe(40)
+    expect(all.schools).toEqual({})
+
+    const holy: SourcedEffect = { target: 'spellPower', value: 10, from: 'attackPower', schools: 2, notCounted: 'school' }
+    const t = statTotals(warrior, human, [], [holy], 60)
+    expect(t.spellPower).toBe(0)
+    expect(t.schools).toEqual({ holy: { spellPower: [{ label: 'From Attack Power', value: 40 }] } })
+  })
+
+  it("counts some schools' crit on their own lines, and a school buff only while it's switched on", () => {
+    const fireFrost: SourcedEffect = { target: 'critSpell', value: 5, schools: 4 | 16, notCounted: 'school', source: 'Talents' }
+    const off: SourcedEffect = { target: 'spellPower', value: 30, schools: 32, notCounted: 'active' }
+    const t = statTotals(warrior, human, [], [fireFrost, off], 60)
+    expect(t.schools.fire?.critSpell).toEqual([{ label: 'Talents', value: 5 }])
+    expect(t.schools.frost?.critSpell).toEqual([{ label: 'Talents', value: 5 }])
+    expect(t.schools.shadow).toBeUndefined()
+    const on = statTotals(warrior, human, [], [{ ...off, notCounted: undefined }], 60)
+    expect(on.spellPower).toBe(0)
+    expect(on.schools.shadow?.spellPower).toEqual([{ label: 'Talents', value: 30 }])
   })
 })

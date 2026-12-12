@@ -181,6 +181,8 @@ export function StatSummary({
           const lines = g.lines
             // Stats worked out from others have no weight of their own; some are only weighed.
             .filter((l) => (weighting ? !l.derived : !l.weightOnly))
+            // Lines for one school of magic only show when something adds to it.
+            .filter((l) => !l.hideWhenEmpty || !!l.detail?.(totals, ratingContext))
             .map((l): StatLine | string =>
             l === MANA_LINE && totals.mana <= 0 ? (power !== undefined ? (POWER_NAMES[power] ?? '') : '') : l,
           )
