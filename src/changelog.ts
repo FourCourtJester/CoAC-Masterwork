@@ -102,6 +102,14 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-05',
+    headline: 'Mythic dungeons',
+    changes: [
+      'The planner moves to phase 2: Mythic dungeon drops (item level 64 epics), Edrim Skysong’s Mythic dungeon items and the rest of the gear the server opens with Mythic dungeons are in the item lists and the slot picker.',
+      'Worldforged upgrades are listed where the Guardian of Time stands, in Stormwind and Orgrimmar, instead of in the raid whose boss opens them. The item level 64 ranks still wait for Zul’Gurub (Hakkar).',
+    ],
+  },
+  {
+    date: '2026-12-05',
     headline: 'Talent trees, conditionals and consumables',
     changes: [
       'The Talents view shows the full talent trees: your class tree beside your spec’s, laid out as in the game. Click a talent to learn a rank, right-click (or shift-click) to give one back. Every talent is there now, not just the ones that change stats, so builds like the Cultist’s are complete.',
