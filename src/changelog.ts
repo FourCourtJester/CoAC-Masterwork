@@ -12,6 +12,13 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-12',
+    headline: 'Pet spells for Hourglass',
+    changes: [
+      'The spell data Hourglass sims from now has what pets get at level 60: their abilities’ ranks (Claw, Bite, Smack and the rest), their scaling and passive spells, and the aura Wildwalker’s Bestial Wrath puts on your pet.',
+    ],
+  },
+  {
+    date: '2026-12-12',
     headline: 'Talents checked against the server, and spell power by school',
     changes: [
       'Talents are checked against what the server really gives your character, after sims from Hourglass found some that didn’t match. Buffs that only go to your summons, such as the Cultist’s Eye of N’Zoth crit for the tentacles, and effects the server only reads from a script it doesn’t run, such as Entropic Retaliation’s block rating, no longer count toward your stats. This touches some talents of the Cultist, Necromancer, Tinker, Witch Hunter, Primalist, Knight of Xoroth, Guardian, Venomancer and Runemaster.',
