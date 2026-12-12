@@ -54,16 +54,15 @@ export const HOURGLASS_URL = 'https://fourcourtjester.github.io/CoAC-Hourglass/'
 export const HOURGLASS_LIVE = true
 
 /**
- * Hourglass's page for each spec it sims, by CoAC spec ID, under HOURGLASS_URL. Wind (13) and
- * Lightning (15) wait on Hourglass #56, Mountain King (60) and Geomancy (95) on #57: until then they
- * open Hourglass's front page.
+ * Hourglass's page for each spec it sims, by CoAC spec ID, under HOURGLASS_URL: every spec. A spec
+ * missing here opens Hourglass's front page.
  */
 export const HOURGLASS_SPEC_PAGES: Readonly<Record<number, string>> = {
   1: 'headhunting/', 2: 'brutality/', 3: 'ancestry/',
   4: 'shadowhunting/', 5: 'voodoo/', 6: 'brewing/',
   7: 'infernal/', 8: 'slayer/', 9: 'tyrant/',
   10: 'boltslinger/', 11: 'houndmaster/', 12: 'inquisition/',
-  14: 'maelstrom/',
+  13: 'wind/', 14: 'maelstrom/', 15: 'lightning/',
   16: 'hellfire/', 17: 'defiance/', 18: 'war/',
   19: 'gladiator/', 20: 'inspiration/', 21: 'vanguard/',
   22: 'oathkeeper/', 23: 'zealot/', 24: 'crusader/',
@@ -78,9 +77,9 @@ export const HOURGLASS_SPEC_PAGES: Readonly<Record<number, string>> = {
   49: 'demolition/', 50: 'mechanics/', 51: 'invention/',
   52: 'fortitude/', 53: 'stalking/', 54: 'rot/',
   55: 'soul/', 56: 'harvest/', 57: 'domination/',
-  58: 'grovekeeper/', 59: 'wildwalker/',
+  58: 'grovekeeper/', 59: 'wildwalker/', 60: 'mountain-king/',
   61: 'engravement/', 62: 'glyphic/', 63: 'riftblade/',
-  96: 'dreadnought/', 97: 'black-knight/',
+  95: 'geomancy/', 96: 'dreadnought/', 97: 'black-knight/',
   98: 'blessings/', 99: 'eternal/', 100: 'moon-guard/', 101: 'vizier/',
 }
 
