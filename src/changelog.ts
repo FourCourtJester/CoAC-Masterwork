@@ -11,7 +11,7 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
-    date: '2026-12-12',
+    date: '2026-12-14',
     headline: 'Runic Tattoos: Air and the Ranger’s Weapon Crafts',
     changes: [
       'Runemasters can switch on Runic Tattoos: Air in Conditionals, as a choice beside the other tattoos. It adds no stats itself, but Hourglass can now sim Wind Walker, which needs it.',
@@ -20,7 +20,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     ],
   },
   {
-    date: '2026-12-12',
+    date: '2026-12-14',
     headline: 'Combat logs from the add-on',
     changes: [
       'Masterwork 0.3.0, the game add-on, turns the combat log on and off for Hourglass: /mw start and /mw stop, which work in macros, or /mw log for a stopwatch with a Start/Stop button. Stopping tells you where the game wrote the log.',
