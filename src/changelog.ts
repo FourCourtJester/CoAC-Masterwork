@@ -12,6 +12,15 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-14',
+    headline: 'Missing stances: Presences, Pressures, Aspects, Vows and more',
+    changes: [
+      "Cultists can choose a Presence in Conditionals: Y'Shaarj, N'Zoth, Yogg-Saron or C'Thun, one at a time. They add no stats themselves, but Hourglass can sim their effects, and characters brought in from the game keep the one that's up.",
+      'The Cultist’s Whispers are one choice too, as in the game, and Whispers of Yogg-Saron joins them.',
+      'Other stances that add no stats are in too: the Stormbringer’s Pressures, the Necromancer’s Undead commands (Assault, Pacify, Protect), the Starcaller’s Aspects, the Sun Cleric’s Vows and the Venomancer’s Forms.',
+    ],
+  },
+  {
+    date: '2026-12-14',
     headline: 'Three Worldforged epics',
     changes: [
       'Three Worldforged pickups that hold epics above the usual item level cap are in the planner: Staff of the Twisted Spirit (Western Plaguelands), Blight Bomber (Eastern Plaguelands) and Crimson Dragonscale (Wetlands). Characters wearing one now bring it in from the game.',
