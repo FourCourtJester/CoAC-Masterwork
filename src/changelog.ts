@@ -12,10 +12,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-14',
-    headline: 'Cultist Presences',
+    headline: 'Missing stances: Presences, Pressures, Aspects, Vows and more',
     changes: [
       "Cultists can choose a Presence in Conditionals: Y'Shaarj, N'Zoth, Yogg-Saron or C'Thun, one at a time. They add no stats themselves, but Hourglass can sim their effects, and characters brought in from the game keep the one that's up.",
-      'The Cultist’s Whispers are one choice too, as in the game.',
+      'The Cultist’s Whispers are one choice too, as in the game, and Whispers of Yogg-Saron joins them.',
+      'Other stances that add no stats are in too: the Stormbringer’s Pressures, the Necromancer’s Undead commands (Assault, Pacify, Protect), the Starcaller’s Aspects, the Sun Cleric’s Vows and the Venomancer’s Forms.',
     ],
   },
   {
