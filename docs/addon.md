@@ -43,6 +43,7 @@ The add-on writes the planner's share link, `<site>/#/?<query>`, with one additi
 | `a` | Masterwork 0.2.0: the character's own buffs, spell IDs dot-separated (empty when none) | `UnitBuff("player", i)` where the caster is `"player"`: stances, its own buffs, a flask or elixirs, Well Fed |
 | `f` | Masterwork 0.2.0: the shapeshift form, when in one | `GetShapeshiftFormID()` |
 | `wm`, `wo` | Masterwork 0.2.0: the main-hand and off-hand oil or stone, by name | `GetWeaponEnchantInfo()` says one is on; a hidden tooltip's green line ("Brilliant Wizard Oil (29 min)") names it, without the time |
+| `wr` | Masterwork 0.3.0: the ranged weapon's coating, by name | `GetWeaponEnchantInfo()` covers only the hands, so the add-on reads slot 18's tooltip every time, as above. A labelled green line ("Use: … (2 Min Cooldown)") doesn't count |
 | `v` | data version | left out. The add-on doesn't know it |
 | `src` | `addon`, new | tells the planner where the link came from, so it can say "from the game" in the dialog |
 
@@ -116,7 +117,7 @@ Masterwork.lua   the slash command, reading the character, building the link
 Beside it, `addon/CHANGELOG.md` (the release notes, a `## <version>` section per release) and
 `addon/INSTALL.md` (install steps, added to every release's notes).
 
-- **Language and API.** Lua 5.1 and the 3.3.5 API. No libraries: one file, one frame.
+- **Language and API.** Lua 5.1 and the 3.3.5 API. No libraries, one file.
 - **Copying.** 3.3.5 has no clipboard API. The window holds an EditBox with the link, focused and
   highlighted (`SetFocus` and `HighlightText`), and the label "Press Ctrl+C to copy". Escape
   closes it.
@@ -136,6 +137,15 @@ Beside it, `addon/CHANGELOG.md` (the release notes, a `## <version>` section per
   its percentage, the form, every buff and debuff with its spell ID, and the link. Opening the link
   beside it says where the planner's totals and the game's part: a base stat (the class's data), an
   aura the planner doesn't count (a buff, a form, a passive), or a conversion.
+- **Combat log (0.3.0).** `/mw start` and `/mw stop` call `LoggingCombat(true)` and
+  `LoggingCombat(false)`, which is what `/combatlog` toggles; they work in macros. `/mw stop`
+  prints how long the log ran and where it is: `Logs\WoWCombatLog.txt` in the game folder (the
+  API can't give the folder's path), finished only once logging is off, with each log appended to
+  the same file. `/mw log` opens a stopwatch with a Start/Stop button that re-reads
+  `LoggingCombat()` four times a second, so `/combatlog` and macros show in it too. The start time
+  is `time()` in the saved variable `MasterworkDB.logStart`, so a `/reload` keeps the count; it's
+  cleared whenever logging is found off. A log turned on outside the add-on counts from when the
+  add-on first sees it. Hourglass's `docs/dummy-fight.md` says what fight to log.
 - **Confirmed by the probe (2026-12-06, a level 60 Human Primalist):** `GetActiveChrSpec()`
   returns a number, the ChrSpecs ID the planner uses (58, Grovekeeper). `UnitClass` gives CoAC's
   token (`WILDWALKER` for the Primalist). The ID loop's 49 entries are `GetKnownTalentEntries()`
@@ -203,7 +213,7 @@ ships (the import), not on each add-on release.
 6. **The import wizard** (done 2026-12-07). An add-on link opens a wizard of three steps
    (`ImportWizard.tsx`, on the Character Creator's `steps`): the character (name, description,
    race, class, spec), then Conditionals, then Consumables. Saving it opens the planner.
-   - `parseGameState` in `src/planner/fromGame.ts` reads `a`, `f`, `wm` and `wo`.
+   - `parseGameState` in `src/planner/fromGame.ts` reads `a`, `f`, `wm`, `wo` and `wr`.
      `gameConditionals` switches on the class buffs whose spell, other rank or Greater copy
      (`ClassBuff.auras`) is up, and the learned talents' conditionals whose `TalentEffect.aura`
      is up or whose `forms` (bits `1 << (form - 1)`) hold the form. `gameConsumables` picks the

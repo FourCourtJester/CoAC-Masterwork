@@ -11,6 +11,23 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-14',
+    headline: 'Runic Tattoos: Air and the Ranger’s Weapon Crafts',
+    changes: [
+      'Runemasters can switch on Runic Tattoos: Air in Conditionals, as a choice beside the other tattoos. It adds no stats itself, but Hourglass can now sim Wind Walker, which needs it.',
+      'Rangers have their five Weapon Crafts as weapon coatings in Consumables: Burning Toxin, Nerve Venom, Freezing Toxin, Jagged Edge and Oil Dip. They add no stats, but their poison chance on hit goes to Hourglass, for talents such as Polearm Craft. Their recipes and poisons are in the spell data too.',
+      'Consumables have a Ranged slot for a coating on a bow, gun or crossbow, so Archery and Farstrider Rangers get theirs too. Every Weapon Craft but Jagged Edge goes on one. Weapon oils that name no weapons stay on the main and off hand.',
+    ],
+  },
+  {
+    date: '2026-12-14',
+    headline: 'Combat logs from the add-on',
+    changes: [
+      'Masterwork 0.3.0, the game add-on, turns the combat log on and off for Hourglass: /mw start and /mw stop, which work in macros, or /mw log for a stopwatch with a Start/Stop button. Stopping tells you where the game wrote the log.',
+      'Its /mw copy also reads the coating on your ranged weapon, for the new Ranged consumable slot.',
+    ],
+  },
+  {
     date: '2026-12-12',
     headline: 'Pet spells for Hourglass',
     changes: [

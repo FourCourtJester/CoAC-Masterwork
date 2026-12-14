@@ -67,6 +67,20 @@ describe('consumables', () => {
     expect(consumableFits(food, 'food', 1, hands)).toBe(true)
   })
 
+  it('puts on the ranged weapon only a coating that names its kind', () => {
+    // Bows, guns and crossbows (subclasses 2, 3 and 18), as the Ranger's Burning Toxin.
+    const toxin = consumable(9, 'weapon', { weapons: (1 << 2) | (1 << 3) | (1 << 7) | (1 << 18) })
+    const bow = new Map([['ranged', weapon(2)]])
+    expect(consumableFits(toxin, 'ranged', 1, bow)).toBe(true)
+    expect(consumableFits(toxin, 'ranged', 1, new Map([['ranged', weapon(19)]]))).toBe(false)
+    expect(consumableFits(toxin, 'ranged', 1, new Map())).toBe(false)
+    // A sword-only stone, and an oil that names no weapons, stay off it.
+    expect(consumableFits(stone, 'ranged', 1, bow)).toBe(false)
+    expect(consumableFits(oil, 'ranged', 1, bow)).toBe(false)
+    expect(consumableFits(oil, 'mainHand', 1, new Map([['mainHand', weapon(2)]]))).toBe(true)
+    expect([...activeConsumables({ ranged: 9 }, new Map([[9, toxin]]), 1, bow).keys()]).toEqual(['ranged'])
+  })
+
   it('counts what fits, the flask over any elixirs beside it, under Consumables', () => {
     const equipped = new Map([['mainHand', mace]])
     const active = activeConsumables(
@@ -97,6 +111,8 @@ describe('consumables', () => {
     expect(serializeConsumables(choices)).toBe('.9206..13931.20750')
     expect(parseConsumables('.9206..13931.20750')).toEqual(choices)
     expect(serializeConsumables({ flask: 13512 })).toBe('13512')
+    expect(serializeConsumables({ mainHand: 1041702, ranged: 1041700 })).toBe('....1041702..1041700')
+    expect(parseConsumables('....1041702..1041700')).toEqual({ mainHand: 1041702, ranged: 1041700 })
     expect(parseConsumables('x.-3.1.5')).toEqual({ guardian: 1, food: 5 })
     expect(parseConsumables('')).toBeUndefined()
     expect(parseConsumables(null)).toBeUndefined()

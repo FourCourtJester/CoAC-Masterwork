@@ -1,4 +1,5 @@
--- Masterwork: copies the logged-in character as a Masterwork gear planner link.
+-- Masterwork: copies the logged-in character as a Masterwork gear planner link, and turns the
+-- combat log on and off.
 --
 -- /masterwork and /mw are the same command:
 --   /mw copy             the link: race, current spec and its learned talents, gear with rolls
@@ -8,6 +9,9 @@
 --   /mw probe            what the client's API returns, for working on this add-on.
 --   /mw stats            the game's character sheet, buffs and form, beside the link: for
 --                        checking the planner's numbers.
+--   /mw start            turns the combat log on (what /combatlog does), for Hourglass.
+--   /mw stop             turns it off and says where the game wrote it.
+--   /mw log              a stopwatch window with a Start/Stop button for the combat log.
 --   /mw                  lists these.
 --
 -- The link format is the planner's share link; docs/addon.md in the Masterwork repository has
@@ -141,7 +145,8 @@ end
 local scanTip
 
 -- The temporary enchant (an oil or stone) on an inventory slot, as its tooltip's green line names
--- it without the time left: "Brilliant Wizard Oil (29 min)" gives "Brilliant Wizard Oil".
+-- it without the time left: "Brilliant Wizard Oil (29 min)" gives "Brilliant Wizard Oil". A
+-- labelled green line ("Use: ... (2 Min Cooldown)") isn't one.
 local function tempEnchantName(slot)
   if not scanTip then
     scanTip = CreateFrame("GameTooltip", "MasterworkScanTooltip", nil, "GameTooltipTemplate")
@@ -156,7 +161,7 @@ local function tempEnchantName(slot)
     if text then
       local r, g, b = line:GetTextColor()
       local named = text:match("^(.+) %(%d+ [^%)]*%)$")
-      if named and r < 0.1 and g > 0.9 and b < 0.1 then
+      if named and not named:find(": ", 1, true) and r < 0.1 and g > 0.9 and b < 0.1 then
         found = named
         break
       end
@@ -220,6 +225,9 @@ local function buildLink()
   if mainOil then parts[#parts + 1] = "wm=" .. encode(mainOil) end
   local offOil = hasOff and tempEnchantName(17)
   if offOil then parts[#parts + 1] = "wo=" .. encode(offOil) end
+  -- GetWeaponEnchantInfo leaves out the ranged slot: its tooltip alone says (a Ranger's coating).
+  local rangedOil = tempEnchantName(18)
+  if rangedOil then parts[#parts + 1] = "wr=" .. encode(rangedOil) end
 
   parts[#parts + 1] = "src=addon"
 
@@ -319,6 +327,11 @@ local function probeLines()
   for _, slot in ipairs({ 1, 5, 16 }) do
     local link = GetInventoryItemLink("player", slot)
     add(string.format("Slot %d link: %s", slot, link and link:gsub("|", "||") or "empty"))
+  end
+
+  add("GetWeaponEnchantInfo(): " .. describeResults(pcall(GetWeaponEnchantInfo)))
+  for _, slot in ipairs({ 16, 17, 18 }) do
+    add(string.format("Slot %d temporary enchant: %s", slot, tostring(tempEnchantName(slot))))
   end
 
   add("Link: " .. (buildLink()))
@@ -488,6 +501,153 @@ local function show(hint, text, warnings)
 end
 
 -- ---------------------------------------------------------------------------------------------
+-- The combat log
+
+-- Where the game writes the log, relative to the game folder.
+local LOG_FILE = "Logs\\WoWCombatLog.txt"
+
+-- When the log was turned on, as time(): saved so a /reload keeps the stopwatch going. Cleared
+-- whenever the log is found off.
+MasterworkDB = MasterworkDB or {}
+
+local function logging()
+  return LoggingCombat() and true or false
+end
+
+-- Seconds as m:ss, or h:mm:ss from an hour.
+local function clock(seconds)
+  seconds = math.max(0, math.floor(seconds or 0))
+  local h, m, s = math.floor(seconds / 3600), math.floor(seconds % 3600 / 60), seconds % 60
+  if h > 0 then return string.format("%d:%02d:%02d", h, m, s) end
+  return string.format("%d:%02d", m, s)
+end
+
+-- Seconds since the log went on, or nil when it's off. A log turned on some other way (/combatlog)
+-- counts from when the add-on first saw it.
+local function logElapsed()
+  if not logging() then
+    MasterworkDB.logStart = nil
+    return nil
+  end
+  if not MasterworkDB.logStart then MasterworkDB.logStart = time() end
+  return time() - MasterworkDB.logStart
+end
+
+local function startLog()
+  if logging() then
+    chat("The combat log is already on (" .. clock(logElapsed()) .. "). /mw stop turns it off.")
+    return
+  end
+  LoggingCombat(true)
+  if not logging() then
+    chat("The game didn't turn the combat log on. Try /combatlog.")
+    return
+  end
+  MasterworkDB.logStart = time()
+  chat("Combat log on: the game writes your fights to " .. LOG_FILE .. " in your game folder. "
+    .. "/mw stop turns it off.")
+end
+
+local function stopLog()
+  if not logging() then
+    MasterworkDB.logStart = nil
+    chat("The combat log isn't on. /mw start turns it on.")
+    return
+  end
+  local elapsed = logElapsed()
+  LoggingCombat(false)
+  MasterworkDB.logStart = nil
+  chat("Combat log off after " .. clock(elapsed) .. ".")
+  chat("Your log is " .. LOG_FILE .. " in your game folder: the folder with the game's .exe, "
+    .. "next to Interface and WTF. The game only finishes writing it once the log is off.")
+  chat("Each log is added to the end of the same file, so move or rename it before your next "
+    .. "one to keep them apart. Send it with your character's link (/mw copy).")
+end
+
+local logWindow
+
+local function refreshLogWindow()
+  local elapsed = logElapsed()
+  if elapsed then
+    logWindow.time:SetText(clock(elapsed))
+    logWindow.time:SetTextColor(0.1, 1, 0.1)
+    logWindow.status:SetText("Logging to " .. LOG_FILE)
+    logWindow.button:SetText("Stop")
+  else
+    logWindow.time:SetText(clock(0))
+    logWindow.time:SetTextColor(0.6, 0.6, 0.6)
+    logWindow.status:SetText("The combat log is off.")
+    logWindow.button:SetText("Start")
+  end
+end
+
+local function createLogWindow()
+  local frame = CreateFrame("Frame", "MasterworkLogFrame", UIParent)
+  frame:SetWidth(260)
+  frame:SetHeight(150)
+  frame:SetPoint("CENTER", 0, 200)
+  frame:SetFrameStrata("DIALOG")
+  frame:SetBackdrop({
+    bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
+    edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
+    tile = true, tileSize = 32, edgeSize = 32,
+    insets = { left = 11, right = 12, top = 12, bottom = 11 },
+  })
+  frame:EnableMouse(true)
+  frame:SetMovable(true)
+  frame:RegisterForDrag("LeftButton")
+  frame:SetScript("OnDragStart", frame.StartMoving)
+  frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
+  frame:Hide()
+
+  local title = frame:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+  title:SetPoint("TOP", 0, -18)
+  title:SetText("Masterwork combat log")
+
+  local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
+  close:SetPoint("TOPRIGHT", -6, -6)
+
+  local timeText = frame:CreateFontString(nil, "ARTWORK", "GameFontNormalHuge")
+  timeText:SetPoint("TOP", 0, -42)
+  frame.time = timeText
+
+  local status = frame:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+  status:SetPoint("TOP", 0, -78)
+  frame.status = status
+
+  local button = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+  button:SetWidth(100)
+  button:SetHeight(24)
+  button:SetPoint("BOTTOM", 0, 20)
+  button:SetScript("OnClick", function()
+    if logging() then stopLog() else startLog() end
+    refreshLogWindow()
+  end)
+  frame.button = button
+
+  -- The log can be turned on or off by /combatlog or a macro too, so keep checking.
+  local wait = 0
+  frame:SetScript("OnUpdate", function(_, delta)
+    wait = wait - delta
+    if wait > 0 then return end
+    wait = 0.25
+    refreshLogWindow()
+  end)
+
+  return frame
+end
+
+local function toggleLogWindow()
+  logWindow = logWindow or createLogWindow()
+  if logWindow:IsShown() then
+    logWindow:Hide()
+  else
+    refreshLogWindow()
+    logWindow:Show()
+  end
+end
+
+-- ---------------------------------------------------------------------------------------------
 -- Slash command
 
 SLASH_MASTERWORK1 = "/masterwork"
@@ -501,8 +661,15 @@ SlashCmdList["MASTERWORK"] = function(message)
   elseif command == "copy" or command == "generate" then
     local link, warnings = buildLink()
     show("Press Ctrl+C to copy, then open the link in your browser.", link, warnings)
+  elseif command == "start" then
+    startLog()
+  elseif command == "stop" then
+    stopLog()
+  elseif command == "log" then
+    toggleLogWindow()
   else
     chat("/mw copy (or /masterwork copy) copies your character as a planner link.")
+    chat("/mw start and /mw stop turn the combat log on and off; /mw log opens a stopwatch for it.")
     chat("/mw stats copies your character sheet; /mw probe lists what the client's API returns.")
   end
 end

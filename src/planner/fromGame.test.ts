@@ -14,6 +14,7 @@ describe("a link's game state", () => {
     expect(parseGameState(new URLSearchParams('c=1&src=addon'))).toBeUndefined()
     // Exported with no buffs up: a state, empty.
     expect(parseGameState(new URLSearchParams('a='))).toEqual({ auras: new Set(), weaponEnchants: {} })
+    expect(parseGameState(new URLSearchParams('a=&wr=Burning%20Toxin'))?.weaponEnchants).toEqual({ ranged: 'Burning Toxin' })
   })
 })
 
@@ -68,6 +69,7 @@ describe('consumables up in the game', () => {
     consumable(5, 'food', { buff: 400 }),
     consumable(6, 'weapon', { name: 'Brilliant Wizard Oil', enchantmentName: 'Brilliant Wizard Oil' }),
     consumable(7, 'weapon', { name: 'Sharpening Stone', weapons: 1 << 7 }),
+    consumable(8, 'weapon', { name: 'Burning Toxin', enchantmentName: 'Burning Toxin', weapons: (1 << 2) | (1 << 7) }),
   ]
   const staff = { id: 900, class: 2, subclass: 10 } as unknown as Item
   const sword = { id: 901, class: 2, subclass: 7 } as unknown as Item
@@ -86,5 +88,14 @@ describe('consumables up in the game', () => {
     expect(gameConsumables(all, 1, equipped, state([100, 200]))).toEqual({ flask: 1 })
     const stoneOnStaff = state([], { weaponEnchants: { mainHand: 'Sharpening Stone' } })
     expect(gameConsumables(all, 1, equipped, stoneOnStaff)).toEqual({})
+  })
+
+  it('reads a coating on the ranged weapon', () => {
+    const bow = { id: 902, class: 2, subclass: 2 } as unknown as Item
+    const coated = state([], { weaponEnchants: { ranged: 'Burning Toxin' } })
+    expect(gameConsumables(all, 1, new Map([['ranged', bow]]), coated)).toEqual({ ranged: 8 })
+    // An oil that names no weapons stays off it, as in the planner.
+    const oiled = state([], { weaponEnchants: { ranged: 'Brilliant Wizard Oil' } })
+    expect(gameConsumables(all, 1, new Map([['ranged', bow]]), oiled)).toEqual({})
   })
 })
