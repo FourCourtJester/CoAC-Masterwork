@@ -12,6 +12,13 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-14',
+    headline: 'Three Worldforged epics',
+    changes: [
+      'Three Worldforged pickups that hold epics above the usual item level cap are in the planner: Staff of the Twisted Spirit (Western Plaguelands), Blight Bomber (Eastern Plaguelands) and Crimson Dragonscale (Wetlands). Characters wearing one now bring it in from the game.',
+    ],
+  },
+  {
+    date: '2026-12-14',
     headline: 'Runic Tattoos: Air and the Ranger’s Weapon Crafts',
     changes: [
       'Runemasters can switch on Runic Tattoos: Air in Conditionals, as a choice beside the other tattoos. It adds no stats itself, but Hourglass can now sim Wind Walker, which needs it.',
