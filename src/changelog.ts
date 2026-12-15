@@ -11,6 +11,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-15',
+    headline: 'Data from the December 15 server update',
+    changes: [
+      'Molten Fang’s effect is now an equip effect, so Hourglass sims it as one.',
+      'Hawkrunner Bracers show a bracer icon instead of a gloves icon.',
+      'Spell and talent text and numbers follow the server update: Widow’s Kiss, I’m The Creator Now and Wonders of Time among them.',
+    ],
+  },
+  {
     date: '2026-12-14',
     headline: 'Missing stances: Presences, Pressures, Aspects, Vows and more',
     changes: [
