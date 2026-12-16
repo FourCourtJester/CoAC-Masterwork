@@ -11,6 +11,11 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-16',
+    headline: 'Thrown weapons for Primalists, Reapers and Runemasters',
+    changes: ['Primalists, Reapers and Runemasters can equip thrown weapons in the planner, as they can in game.'],
+  },
+  {
     date: '2026-12-15',
     headline: 'Data from the December 15 server update',
     changes: [
