@@ -16,6 +16,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     changes: [
       'The planner moves to phase 2 with the server: Mythic dungeon drops (item level 64 epics), Edrim Skysong’s Mythic dungeon items and the rest of the gear that opens with Mythic dungeons, about 1,200 items, are in the item lists and the slot picker.',
       'Epics from world drops and quests can now be up to item level 64, the server’s own cap for this phase, so world epics such as Teebu’s Blazing Longsword come in too.',
+      'Primalists, Reapers and Runemasters can equip thrown weapons in the planner, as they can in game.',
     ],
   },
   {
