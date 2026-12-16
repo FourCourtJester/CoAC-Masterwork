@@ -267,9 +267,8 @@ Preset stat weights per spec are out of scope: weights are the player's own.
      to players. Done: merged 2026-12-07 (FourCourtJester/CoAC-Masterwork#21, "Ready for
      Hourglass").
   3. Keep the Mythic work (`claude/mythic-phase-2`) as its own PR
-     (FourCourtJester/CoAC-Masterwork#20). Left alone until the server releases Mythic. Its
-     extraction changes reached `main` with the dev branch; the phase switch itself went out from
-     the dev branch for Mythic's release on 2026-12-17, which supersedes it.
+     (FourCourtJester/CoAC-Masterwork#20). Left alone until the server releases Mythic; then
+     update it from `main` and merge.
   4. Then consider splitting the data out.
 
   The apps keep their own UI, scoring, stat math and sim. Still to settle before the split:
