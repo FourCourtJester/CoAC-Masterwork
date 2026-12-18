@@ -12,6 +12,15 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-18',
+    headline: 'Support tracks for the Vanguard raid planner',
+    changes: [
+      'The raid planner data now lists each support spec’s track, with its tiers, both options, every spell they give and the buff family each belongs to.',
+      'The support track’s enemy debuffs (To The Bone, Dissonance, Doused, Flurry) raise the damage the enemy takes by 2%, as the server sets them.',
+      'The data marks the talent trees’ either-or picks, so a raid planner can tell which talents can’t both be learned.',
+    ],
+  },
+  {
+    date: '2026-12-18',
     headline: 'Azuregos and Setis',
     changes: [
       'Azuregos and Setis are out with Mythic dungeons, as on the server, so their loot is in the item lists and the slot picker.',
