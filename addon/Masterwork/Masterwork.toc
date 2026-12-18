@@ -3,5 +3,6 @@
 ## Notes: Copies your character as a Masterwork gear planner link (/mw copy), and turns the combat log on and off (/mw start, /mw stop).
 ## Author: FourCourtJester
 ## Version: @VERSION@
+## X-License: MIT
 ## SavedVariables: MasterworkDB
 Masterwork.lua

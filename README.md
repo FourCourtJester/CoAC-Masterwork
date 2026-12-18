@@ -93,3 +93,21 @@ listed in `reports/unplaced-sources.json` after each extraction.
 - Fishing isn't modelled as a source, so crafts needing fish (mostly cooking) count as blocked.
 - Some raid loot comes from caches filled by C++ when opened (Cache of the Fire Lord, Manastorm
   caches), so the data can't see it.
+
+## License
+
+The planner's code and the Masterwork add-on are under the MIT license ([LICENSE](LICENSE)), the same
+as [Hourglass](https://github.com/FourCourtJester/coac-hourglass).
+
+That license covers only the code written for this project. It doesn't cover the game material the
+planner shows, which belongs to its owners and isn't ours to license:
+
+- Item, spell, talent and class data under `public/data/` is extracted from the
+  [Conquest of AzerothCore server repository](https://github.com/Conquest-of-AzerothCore/azerothcore-wotlk-coa)
+  (GPL-2.0) and the game client. CoAC's custom content (its classes, items and systems) is the CoAC
+  team's.
+- Icons, artwork and other client assets under `public/` are Blizzard Entertainment's.
+
+World of Warcraft and Blizzard Entertainment are trademarks or registered trademarks of Blizzard
+Entertainment, Inc. This is a free, unofficial fan project, not affiliated with or endorsed by
+Blizzard Entertainment or the Conquest of AzerothCore team.
