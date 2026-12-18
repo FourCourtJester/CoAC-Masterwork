@@ -16,6 +16,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     changes: [
       'Azuregos and Setis are out with Mythic dungeons, as on the server, so their loot is in the item lists and the slot picker.',
       'The world boss items from the Treasures of Azeroth chests follow the server: Azuregos and Setis items now, the other world bosses’ items from Molten Core on.',
+      'The top bar numbers phases as players and coac-logs do: Mythic dungeons are Phase 1, with normal and Heroic dungeons as Phase 0.',
     ],
   },
   {
