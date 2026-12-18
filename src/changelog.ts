@@ -12,6 +12,14 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-18',
+    headline: 'Tooltip numbers at level 60',
+    changes: [
+      'Spell and talent tooltips now show values that grow with level as the server gives them at 60, so their numbers match the stats the planner counts: Protector’s Hand’s aura is 1140 Armor, not 390.',
+      'Values the game’s tooltips show with a stray minus sign now read as positive numbers: “reduces the cooldown by 2 min”, not “-2 min”.',
+    ],
+  },
+  {
+    date: '2026-12-18',
     headline: 'Spec roles for the Vanguard raid planner',
     changes: [
       'Each spec in the data now has its role from the game files: tank, healer, damage or support.',

@@ -414,7 +414,9 @@ number as that number, so the planner shows what the name says. 11 enchantments 
 Enchant Bracer - Superior Spirit, Strength and Stamina (1884-1886), Enchant 2H Weapon - Major Spirit
 and Major Intellect (1903, 1904), Enchant Cloak - Superior Defense (1889), Enchant Chest - Major
 Mana (1893) and Greater Health (850), the Heavy and Thick armor kits (17, 18), and the Yeti
-Gambeson's +10 Haste Rating (931).
+Gambeson's +10 Haste Rating (931). Spell texts are filled in with the same values, and the raid
+track debuffs Gutpiercer, To The Bone, Doused, Dissonance and Flurry are affected too: 1.14583
+resistance a level for 48 levels is 54.9998, so they show -75 resistance where the formula gives -74.
 
 To settle it: check one in game (Enchant Bracer - Superior Spirit on a level 60 character: 8 or 9?).
 If it's 8, drop the snapping (`FLOAT_SLACK`) so the planner matches; if 9, the server rounds and
