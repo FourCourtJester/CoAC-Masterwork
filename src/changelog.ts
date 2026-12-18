@@ -18,6 +18,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       'The world boss items from the Treasures of Azeroth chests follow the server: Azuregos and Setis items now, the other world bosses’ items from Molten Core on.',
       'The top bar numbers phases as players and coac-logs do: Mythic dungeons are Phase 1, with normal and Heroic dungeons as Phase 0.',
       'The planner and the Masterwork add-on are open source under the MIT license, like Hourglass.',
+      'The data now includes every class buff and debuff with its targets, providers and the server’s stacking rules, for the Vanguard raid planner.',
     ],
   },
   {
