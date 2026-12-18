@@ -12,6 +12,14 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-18',
+    headline: 'Spec roles for the Vanguard raid planner',
+    changes: [
+      'Each spec in the data now has its role from the game files: tank, healer, damage or support.',
+      'The site now has an icon for each role, from the game’s group finder.',
+    ],
+  },
+  {
+    date: '2026-12-18',
     headline: 'Raid planner: who gives each buff',
     changes: [
       'In the raid planner data, a buff a class script casts for a talent (Frenzy and 36 others) is credited to that talent and its spec only, not to the whole class.',
