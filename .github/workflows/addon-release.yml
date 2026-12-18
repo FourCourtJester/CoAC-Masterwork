@@ -27,6 +27,7 @@ jobs:
           echo "VERSION=$version" >> "$GITHUB_ENV"
           mkdir -p build
           cp -r addon/Masterwork build/
+          cp LICENSE build/Masterwork/
           sed -i "s/@VERSION@/$version/" build/Masterwork/Masterwork.toc
           (cd build && zip -r "../Masterwork-$version.zip" Masterwork)
 

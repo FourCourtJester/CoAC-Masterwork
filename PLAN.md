@@ -112,7 +112,8 @@ Parsing `item_template` took under a minute in a quick test, so the pipeline is 
 1. Is the item browser meant to cover all of `item_template` or only CoAC-relevant items?
 2. Which phases or content tiers should the first release include?
 3. Do we keep the CoAC-only scope, or support other realms later? BisBeard supports six realms.
-4. Licensing: the repo is GPL-2.0. Confirm that publishing extracted data is acceptable, and whether to credit the source repo.
+4. ~~Licensing~~ (settled 2026-12-18): the code and add-on are MIT, like Hourglass; the README credits
+   the server repo (GPL-2.0) and leaves CoAC's and Blizzard's material to them.
 5. Should the tool be affiliated with or named after BisBeard? Recommend a distinct name.
 
 ## Road to 1.0
