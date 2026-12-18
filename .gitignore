@@ -22,3 +22,6 @@ data/server/
 
 # Client DBC files: game client data, never committed
 data/dbc/
+
+# Role textures dumped for review (client art)
+reports/role-textures/
