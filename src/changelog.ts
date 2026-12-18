@@ -12,6 +12,15 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-18',
+    headline: 'Raid planner: who gives each buff',
+    changes: [
+      'In the raid planner data, a buff a class script casts for a talent (Frenzy and 36 others) is credited to that talent and its spec only, not to the whole class.',
+      'Devotion of Khaz’goroth, Weaver Form and Vizier Form are credited to their talents and specs, and Holy Water Tonic’s buff to the tonic.',
+      'Devotion Aura and Moonkin’s Presence no longer list a Necromancer or a Ranger as a provider: the numbers in those scripts were a visual and an NPC.',
+    ],
+  },
+  {
+    date: '2026-12-18',
     headline: 'Support tracks for the Vanguard raid planner',
     changes: [
       'The raid planner data now lists each support spec’s track, with its tiers, both options, every spell they give and the buff family each belongs to.',
