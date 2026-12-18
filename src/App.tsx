@@ -5,6 +5,7 @@ import { ItemDataProvider, RequireItemData, useItemData, useItemDataState } from
 import { HoverTooltipProvider } from './items/HoverTooltip.tsx'
 import { ItemDetail } from './items/ItemDetail.tsx'
 import { Planner } from './planner/Planner.tsx'
+import { phaseLabel } from './data/phase.ts'
 import { ADDON_URL, COAC_CREST, COAC_DOMAIN, COAC_SITE, HOURGLASS_LIVE, HOURGLASS_URL, REPO_URL } from './data/links.ts'
 import { useState } from 'react'
 import { HelpDialog } from './ui/HelpDialog.tsx'
@@ -71,9 +72,10 @@ function Layout() {
                   ? `Data ${info.release}\nServer ${info.source.serverTag} (${info.source.serverCommit?.slice(0, 7)})`
                   : `Server ${info.source.serverCommit?.slice(0, 7) ?? info.source.sourceRevision.slice(0, 7)}`,
                 `Data version ${info.dataVersion}`,
+                `Server release stage ${info.phase}`,
               ].join('\n')}
             >
-              Phase {info.phase}
+              Phase {phaseLabel(info.phase)}
             </span>
           )}
           <button type="button" className="app-help" aria-label="How to use the planner" data-tip="How to use the planner" onClick={() => setHelp(true)}>
