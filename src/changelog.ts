@@ -12,6 +12,14 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-20',
+    headline: 'Game data from the 19 December server',
+    changes: [
+      'Heroic and Mythic Ragglesnout now drop one Razorfen Downs epic, as the server does: item level 61 on Heroic and 64 on Mythic. X’caliboar is gone.',
+      'Raid planner data: Sun Cleric Devotions, and Sun Cleric Vows, now count as one at a time, pets’ own spells are no longer listed as raid buffs, and Ballad of the Dragonslayer is listed once.',
+    ],
+  },
+  {
+    date: '2026-12-20',
     headline: 'Companion sites in the top bar',
     changes: [
       'The top bar now links Hourglass, the raid sim, and Vanguard, the raid planner, by their logos: point at one to see what it does.',
