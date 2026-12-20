@@ -17,3 +17,11 @@ A static gear planner for Conquest of AzerothCore, published to GitHub Pages fro
 ## Naming
 
 - The game add-on is called "Masterwork" (folder `addon/Masterwork`), not "Masterwork Export".
+
+## Other sites
+
+- Vanguard and Hourglass read this site's data. Each has its own Claude session (CoA-Vanguard,
+  CoA-Hourglass). When one of them needs to hear from this one, message its session directly
+  (`send_message`) if you can.
+- If you can't reach it yourself, put the message in a copyable code block in your reply for the
+  user to pass on. Don't write a separate file or panel for it.
