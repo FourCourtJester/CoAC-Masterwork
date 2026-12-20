@@ -12,6 +12,13 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-20',
+    headline: 'Spell and talent tooltips from the current game client',
+    changes: [
+      'Talent and spell tooltips now match the current client: Stormbringer’s Conductive, Primalist’s Terrasmash and Hand of a God, Ranger’s Barbed Quills, and interrupts such as Halt, Ghastly Screech and Interdict.',
+    ],
+  },
+  {
+    date: '2026-12-20',
     headline: 'Game data from the 19 December server',
     changes: [
       'Heroic and Mythic Ragglesnout now drop one Razorfen Downs epic, as the server does: item level 61 on Heroic and 64 on Mythic. X’caliboar is gone.',
