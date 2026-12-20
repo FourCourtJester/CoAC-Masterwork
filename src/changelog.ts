@@ -11,6 +11,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-20',
+    headline: 'Companion sites in the top bar',
+    changes: [
+      'The top bar now links Hourglass, the raid sim, and Vanguard, the raid planner, by their logos: point at one to see what it does.',
+      'The help button now opens with what Masterwork is, the fan-project notice and where to report a problem, the same on all three sites.',
+      'The Sponsor and Ko-fi buttons are now filled in their own colours.',
+    ],
+  },
+  {
     date: '2026-12-18',
     headline: 'Tooltip numbers at level 60',
     changes: [
