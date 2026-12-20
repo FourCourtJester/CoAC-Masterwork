@@ -47,10 +47,29 @@ export const ISSUES_URL = `${REPO_URL}/issues`
 /** Hourglass, the raid simulator that reads the planner's share links and sends weights back. */
 export const HOURGLASS_URL = 'https://fourcourtjester.github.io/CoAC-Hourglass/'
 
+/** Vanguard, the raid planner that reads the data's classes, specs and auras. */
+export const VANGUARD_URL = 'https://fourcourtjester.github.io/CoAC-Vanguard/'
+
 /**
- * Whether Hourglass is open to players. When false, the top bar shows it marked Soon and the
- * planner's "Sim this build" button is dimmed; true links both to it.
+ * The companion sites in the top bar, after the site's own pages, in the order all three sites
+ * use (docs/site-chrome.md). Their logos are copies of each site's favicon in public/sites/.
  */
+export const SIBLING_SITES = [
+  {
+    name: 'Hourglass Raid Sim',
+    url: HOURGLASS_URL,
+    logo: 'hourglass',
+    tip: 'Sim a build’s damage from its Masterwork share link.',
+  },
+  {
+    name: 'Vanguard Raid Planner',
+    url: VANGUARD_URL,
+    logo: 'vanguard',
+    tip: 'Plan a raid’s groups and see which buffs and debuffs it brings, misses or doubles up.',
+  },
+] as const
+
+/** Whether Hourglass is open to players. When false, the planner's "Sim this build" button is dimmed. */
 export const HOURGLASS_LIVE = true
 
 /**

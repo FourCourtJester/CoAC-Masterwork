@@ -6,7 +6,7 @@ import { HoverTooltipProvider } from './items/HoverTooltip.tsx'
 import { ItemDetail } from './items/ItemDetail.tsx'
 import { Planner } from './planner/Planner.tsx'
 import { phaseLabel } from './data/phase.ts'
-import { ADDON_URL, COAC_CREST, COAC_DOMAIN, COAC_SITE, HOURGLASS_LIVE, HOURGLASS_URL, REPO_URL } from './data/links.ts'
+import { ADDON_URL, COAC_CREST, COAC_DOMAIN, COAC_SITE, REPO_URL, SIBLING_SITES } from './data/links.ts'
 import { useState } from 'react'
 import { HelpDialog } from './ui/HelpDialog.tsx'
 import { Icon } from './ui/icons.tsx'
@@ -31,28 +31,6 @@ function Layout() {
           </NavLink>
           <NavLink to="/items">Items</NavLink>
           <NavLink to="/enchants">Enchants</NavLink>
-          {HOURGLASS_LIVE ? (
-            <a
-              className="app-nav-external"
-              href={HOURGLASS_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              data-tip={'CoA Hourglass Raid Sim\nA raid simulator for Conquest of AzerothCore, in a new tab. Paste a share link from here to sim your build.'}
-            >
-              Hourglass <Icon name="external" size={12} />
-            </a>
-          ) : (
-            // Not a link yet: the raid sim is nearly ready. Focusable so its tip shows by keyboard too.
-            <span
-              className="app-nav-soon"
-              role="link"
-              aria-disabled="true"
-              tabIndex={0}
-              data-tip={'CoA Hourglass Raid Sim\nComing soon: a raid simulator for Conquest of AzerothCore, which will sim your builds from here.'}
-            >
-              Hourglass <span className="app-nav-badge">Soon</span>
-            </span>
-          )}
           <a
             className="app-nav-external"
             href={ADDON_URL}
@@ -78,7 +56,22 @@ function Layout() {
               Phase {phaseLabel(info.phase)}
             </span>
           )}
-          <button type="button" className="app-help" aria-label="How to use the planner" data-tip="How to use the planner" onClick={() => setHelp(true)}>
+          <span className="app-divider" aria-hidden="true" />
+          {SIBLING_SITES.map((site) => (
+            <a
+              key={site.logo}
+              className="app-sibling"
+              href={site.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`${site.name}, in a new tab`}
+              data-tip={`${site.name}\n${site.tip} Opens in a new tab.`}
+            >
+              <img src={`${import.meta.env.BASE_URL}sites/${site.logo}.svg`} alt="" width={26} height={26} />
+            </a>
+          ))}
+          <span className="app-divider app-divider-end" aria-hidden="true" />
+          <button type="button" className="app-help" aria-label="Help and about" data-tip="Help and about" onClick={() => setHelp(true)}>
             <Icon name="question" size={20} />
           </button>
           <a

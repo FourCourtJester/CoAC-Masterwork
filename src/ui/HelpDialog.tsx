@@ -1,34 +1,53 @@
-import { COAC_DOMAIN, COAC_SITE, ISSUES_URL } from '../data/links.ts'
+import { COAC_DOMAIN, COAC_SITE, HOURGLASS_URL, ISSUES_URL, REPO_URL, VANGUARD_URL } from '../data/links.ts'
 import { Dialog } from './Dialog.tsx'
 
 /** How to use the site, from the top bar's help button. */
 export function HelpDialog({ onClose }: { onClose: () => void }) {
   return (
-    <Dialog title="How to use the planner" className="help" onClose={onClose}>
+    <Dialog title="How to use Masterwork" className="help" onClose={onClose}>
       <section>
-        <h3>Masterwork and Conquest of AzerothCore</h3>
+        <h3>About Masterwork</h3>
         <ul>
           <li>
             Masterwork is a gear planner for{' '}
             <a href={COAC_SITE} target="_blank" rel="noopener noreferrer">
               Conquest of AzerothCore
             </a>{' '}
-            (CoAC), the World of Warcraft server with its own classes, talents and progression. It plans characters for that
-            server only.
+            (CoAC), the World of Warcraft server with its own classes, talents and progression. Its items, enchants, talents and
+            racials come from CoAC&rsquo;s server data and game client, with each item&rsquo;s drop, vendor or recipe, and only
+            what the server&rsquo;s live phase offers.
           </li>
           <li>
-            Its items, enchants, talents and racials come from CoAC&rsquo;s server data and game client, with each item&rsquo;s
-            drop, vendor or recipe, and only what the server&rsquo;s live phase offers.
-          </li>
-          <li>
-            It&rsquo;s a fan project, not made by the CoAC team or Blizzard. For the game itself (accounts,
-            downloads, news) go to{' '}
+            Masterwork is a fan project, not made or endorsed by the Conquest of AzerothCore team or Blizzard. For the game itself
+            (accounts, downloads, news) go to{' '}
             <a href={COAC_SITE} target="_blank" rel="noopener noreferrer">
               {COAC_DOMAIN}
             </a>
-            ; for a problem with the planner,{' '}
+            .
+          </li>
+          <li>
+            It&rsquo;s one of three companion sites:{' '}
+            <a href={HOURGLASS_URL} target="_blank" rel="noopener noreferrer">
+              Hourglass
+            </a>
+            , the raid sim, and{' '}
+            <a href={VANGUARD_URL} target="_blank" rel="noopener noreferrer">
+              Vanguard
+            </a>
+            , the raid planner.
+          </li>
+          <li>
+            Its{' '}
+            <a href={REPO_URL} target="_blank" rel="noopener noreferrer">
+              source is on GitHub
+            </a>{' '}
+            under the MIT licence. That covers only the code: the game&rsquo;s data, names and art belong to the CoAC team and
+            Blizzard.
+          </li>
+          <li>
+            Something wrong or missing?{' '}
             <a href={ISSUES_URL} target="_blank" rel="noopener noreferrer">
-              report it here
+              Report a problem
             </a>
             .
           </li>
@@ -118,13 +137,6 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
           <li>
             Items come from the CoAC server&rsquo;s own data, limited to the live phase (shown in the top bar): Mythic dungeons
             now, with raids added as they open.
-          </li>
-          <li>
-            Something wrong or missing?{' '}
-            <a href={ISSUES_URL} target="_blank" rel="noopener noreferrer">
-              Report a problem
-            </a>
-            .
           </li>
         </ul>
       </section>

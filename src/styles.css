@@ -201,35 +201,34 @@ button {
   background: var(--surface-2);
 }
 
-/* Hourglass, the raid sim: another site, so it opens in a new tab and says so. */
+/* The add-on: on GitHub, so it opens in a new tab and says so. */
 .app-nav a.app-nav-external {
   display: flex;
   align-items: center;
   gap: 4px;
 }
 
-/* Hourglass before it opens: not a link, dimmed, with a Soon badge (HOURGLASS_LIVE in links.ts). */
-.app-nav-soon {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 10px;
-  border-radius: 6px;
-  color: var(--muted);
-  font-weight: 600;
-  opacity: 0.6;
-  cursor: help;
+/* The companion sites' logos, between dividers before help, the crest and GitHub (docs/site-chrome.md). */
+.app-divider {
+  flex: none;
+  width: 1px;
+  height: 24px;
+  background: var(--border);
 }
 
-.app-nav-badge {
-  padding: 1px 6px;
-  border: 1px solid var(--accent);
-  border-radius: 999px;
-  color: var(--accent);
-  font-size: 0.7em;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+.app-sibling {
+  display: flex;
+  opacity: 0.85;
+}
+
+.app-sibling:hover,
+.app-sibling:focus-visible {
+  opacity: 1;
+}
+
+.app-sibling img {
+  width: 26px;
+  height: 26px;
 }
 
 .app-header-end {
@@ -272,17 +271,19 @@ button {
     padding: 6px 6px;
   }
 
-  /* No room for the sim's entry beside the pages. */
-  .app-nav a.app-nav-external,
-  .app-nav-soon {
+  /* No room for the add-on's entry beside the pages. */
+  .app-nav a.app-nav-external {
     display: none;
   }
 }
 
-/* Small phones: the crest and GitHub links give way to the name (the help links both sites). */
+/* Small phones: the companion logos, crest and GitHub give way to the name and pages (the help
+   dialog links all of them). */
 @media (max-width: 400px) {
   .app-site,
-  .app-github {
+  .app-github,
+  .app-sibling,
+  .app-divider {
     display: none;
   }
 }
@@ -602,32 +603,41 @@ button {
   gap: 8px;
 }
 
+/* Filled in each service's own colour, deep enough for white text (docs/site-chrome.md). */
 .support-button {
   flex: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 5px 8px;
+  padding: 5px 12px;
+  border: 0;
   border-radius: 6px;
+  color: #fff;
   font-size: 0.88em;
   font-weight: 600;
   text-decoration: none;
-  color: var(--text);
-  border: 1px solid var(--border);
-  background: var(--surface-2);
 }
 
-.support-button.sponsors .ui-icon {
-  color: #db61a2;
+.support-button.sponsors {
+  background: #bf3989;
 }
 
-.support-button.kofi .ui-icon {
-  color: #29abe0;
+.support-button.kofi {
+  background: #1a7db0;
 }
 
 .support-button:hover {
-  border-color: var(--accent);
+  filter: brightness(1.12);
+}
+
+.support-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.support-button .ui-icon {
+  color: inherit;
 }
 
 .modal.changelog {

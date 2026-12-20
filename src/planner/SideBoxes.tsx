@@ -40,8 +40,8 @@ export function SideBoxes() {
           </a>
         </div>
       </section>
-      <section className="side-box" aria-label="Support the planner">
-        <h3>Support the planner</h3>
+      <section className="side-box" aria-label="Support Masterwork">
+        <h3>Support Masterwork</h3>
         <div className="side-box-buttons">
           <a className="support-button sponsors" href={SUPPORT_LINKS.sponsors} target="_blank" rel="noopener noreferrer">
             <Icon name="heart" /> Sponsor
