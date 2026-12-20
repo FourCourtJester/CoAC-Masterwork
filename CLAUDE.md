@@ -14,6 +14,14 @@ A static gear planner for Conquest of AzerothCore, published to GitHub Pages fro
 - Before merging, the data is refreshed on the branch when the extraction or `config/content.json`
   changed (`npm run update -- --no-client`).
 
+## Commits
+
+- Commits are authored by the owner, with Claude as co-author. Before the first commit in a session,
+  set the repo's git identity:
+  `git config user.name "FourCourtJester"` and
+  `git config user.email "1457856+FourCourtJester@users.noreply.github.com"` (the GitHub no-reply
+  address; never use the owner's real email). Keep the `Co-Authored-By: Claude …` trailer.
+
 ## Naming
 
 - The game add-on is called "Masterwork" (folder `addon/Masterwork`), not "Masterwork Export".

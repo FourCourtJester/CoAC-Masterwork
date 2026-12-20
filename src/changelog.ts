@@ -12,6 +12,14 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-20',
+    headline: 'Game data from the 20 December server',
+    changes: [
+      'Spell data from the 20 December server: new damage scaling for Unleashed Frost Glyph, Earthquake, Seismic Tremor, Pecking and Falcon Rush, and Ale of the God-King now procs from melee abilities as well as auto attacks.',
+      'Raid planner data now marks the buffs and debuffs the server counts only the largest of, such as healing taken, movement speed and mechanic duration, so two of the same kind don’t add up.',
+    ],
+  },
+  {
+    date: '2026-12-20',
     headline: 'Spell and talent tooltips from the current game client',
     changes: [
       'Talent and spell tooltips now match the current client: Stormbringer’s Conductive, Primalist’s Terrasmash and Hand of a God, Ranger’s Barbed Quills, and interrupts such as Halt, Ghastly Screech and Interdict.',
