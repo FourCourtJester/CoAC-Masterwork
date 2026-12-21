@@ -12,6 +12,14 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-21',
+    headline: 'Weapons and armor that talents teach',
+    changes: [
+      'Talents that teach a weapon or armor now open it up in the gear picker: Shieldlord’s Strength lets Vanguards use two-handed maces, Polearm Training gives Gladiators polearms, and Thane’s Guard and Pavise Crossbowman give Barbarians and Witch Hunters shields.',
+      'Idols, librams, totems and sigils are no longer offered to any class. On this server, no Conquest class can equip a relic.',
+    ],
+  },
+  {
+    date: '2026-12-21',
     headline: 'High Risk weapon enchants',
     changes: [
       'The six High Risk weapon enchants are now in the enchant picker: Brutal Crusader, Ninja’s Focus, Unstoppable Assault, Spellbinder’s Rage, Grovewarden’s Blessing and Arcane Artillery. They were missing because their Profane Shard is made from Echoes of Blood, which comes from disenchanting rare or epic Bloodforged gear.',
