@@ -359,15 +359,16 @@ export function maskAllows(mask: number, id: number): boolean {
   return ((mask >>> 0) & (1 << (id - 1))) !== 0
 }
 
-/** Armor subclasses that need a proficiency (cloth, leather, mail, plate, shields). */
-const ARMOR_WITH_PROFICIENCY = new Set([1, 2, 3, 4, 6])
+/** Armor subclasses that need a proficiency (cloth, leather, mail, plate, shields, and relics: librams, idols, totems, sigils). */
+const ARMOR_WITH_PROFICIENCY = new Set([1, 2, 3, 4, 6, 7, 8, 9, 10])
 /** Weapon subclasses that need a weapon skill (not miscellaneous or fishing poles). */
 const WEAPONS_WITH_SKILL = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 13, 15, 16, 18, 19])
 
 /**
  * Whether a character may equip the item in `slot`: the item's own class and race restrictions,
- * and, when known, the class's armor and weapon proficiencies (a weapon in the off hand also
- * needs Dual Wield, from the class or its talents, and a two-handed one titan grip).
+ * and, when known, the class's armor and weapon proficiencies, with those its talents teach (a
+ * weapon in the off hand also needs Dual Wield, from the class or its talents, and a two-handed one
+ * titan grip).
  */
 export function canUse(
   item: Item,
@@ -381,11 +382,10 @@ export function canUse(
   if (classId !== undefined && !maskAllows(item.allowableClass, classId)) return false
   if (raceId !== undefined && !maskAllows(item.allowableRace, raceId)) return false
   if (!proficiency) return true
-  if (item.class === 4 && ARMOR_WITH_PROFICIENCY.has(item.subclass) && !proficiency.armor.includes(item.subclass)) {
-    return false
-  }
+  const knows = (own: number[], taught: number[] | undefined) => own.includes(item.subclass) || !!taught?.includes(item.subclass)
+  if (item.class === 4 && ARMOR_WITH_PROFICIENCY.has(item.subclass) && !knows(proficiency.armor, wield?.armor)) return false
   if (item.class === 2) {
-    if (WEAPONS_WITH_SKILL.has(item.subclass) && !proficiency.weapons.includes(item.subclass)) return false
+    if (WEAPONS_WITH_SKILL.has(item.subclass) && !knows(proficiency.weapons, wield?.weapons)) return false
     if (slot === 'offHand' && !proficiency.dualWield && !wield?.dualWield) return false
   }
   return true

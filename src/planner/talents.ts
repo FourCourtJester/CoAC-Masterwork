@@ -306,6 +306,9 @@ export function talentWield(cls: ClassInfo | undefined, specId: number | undefin
     if (wield.polearms) out.polearms = true
     if (wield.dualWield) out.dualWield = true
     if (wield.shield) out.shield = (out.shield ?? 0) | wield.shield
+    for (const key of ['weapons', 'armor'] as const) {
+      if (wield[key]) out[key] = [...new Set([...(out[key] ?? []), ...wield[key]!])].sort((a, b) => a - b)
+    }
   }
   return out
 }

@@ -78,6 +78,14 @@ describe('talent effects', () => {
     expect(talentWield(gripping, 7)).toEqual({})
     expect(talentWield(gripping, 7, { 20: 1 })).toEqual({ titanGrip: true })
     expect(talentWield(gripping, 8)).toEqual({ titanGrip: true, polearms: true, dualWield: true })
+    const shieldlord = {
+      ...cls,
+      talents: [
+        { id: 30, name: "Shieldlord's Strength", wield: { shield: 32, weapons: [5] }, ranks: [{ spell: 30, text: '', effects: [] }] },
+        { id: 31, name: 'Polearm Training', wield: { shield: 64, weapons: [6] }, ranks: [{ spell: 31, text: '', effects: [] }] },
+      ],
+    } as unknown as ClassInfo
+    expect(talentWield(shieldlord, 7, { 30: 1, 31: 1 })).toEqual({ shield: 96, weapons: [5, 6] })
   })
 
   it('round-trips choices through a share link', () => {

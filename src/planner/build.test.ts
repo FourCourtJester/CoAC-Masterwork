@@ -223,6 +223,18 @@ describe('proficiency', () => {
     expect(canUse(shield, 12, 1, barbarian)).toBe(false)
   })
 
+  it('takes the weapons and armor talents teach, and keeps relics to classes with their proficiency', () => {
+    const mace2h = item(10, 17, { class: 2, subclass: 5 })
+    expect(canUse(mace2h, 18, 1, barbarian, 'mainHand')).toBe(false)
+    expect(canUse(mace2h, 18, 1, barbarian, 'mainHand', { weapons: [5] })).toBe(true)
+    expect(canUse(shield, 12, 1, barbarian, 'offHand', { armor: [6] })).toBe(true)
+    for (const subclass of [7, 8, 9, 10]) {
+      const relic = item(11, 28, { class: 4, subclass })
+      expect(canUse(relic, 31, 1, barbarian, 'ranged')).toBe(false)
+      expect(canUse(relic, 31, 1, { ...barbarian, armor: [1, 2, subclass] }, 'ranged')).toBe(true)
+    }
+  })
+
   it('needs Dual Wield for a weapon in the off hand, not for held items', () => {
     expect(canUse(dagger, 12, 1, barbarian, 'offHand')).toBe(true)
     expect(canUse(dagger, 16, 1, sorcerer, 'mainHand')).toBe(true)
