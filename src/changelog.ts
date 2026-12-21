@@ -11,6 +11,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-21',
+    headline: 'High Risk weapon enchants',
+    changes: [
+      'The six High Risk weapon enchants are now in the enchant picker: Brutal Crusader, Ninja’s Focus, Unstoppable Assault, Spellbinder’s Rage, Grovewarden’s Blessing and Arcane Artillery. They were missing because their Profane Shard is made from Echoes of Blood, which comes from disenchanting rare or epic Bloodforged gear.',
+    ],
+  },
+  {
     date: '2026-12-20',
     headline: 'Game data from the 20 December server',
     changes: [
