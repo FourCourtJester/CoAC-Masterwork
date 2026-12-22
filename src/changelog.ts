@@ -12,6 +12,13 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-22',
+    headline: 'Browser translation',
+    changes: [
+      'The planner no longer crashes when your browser is translating the page (Google Translate in Chrome), and changing an item, talent or setting updates the translated text. Before, a slot could keep showing the old item’s level, stats and source.',
+    ],
+  },
+  {
+    date: '2026-12-22',
     headline: 'Four missing enchants',
     changes: [
       'Four crafted enchants are now in the enchant picker: Enchant 2H Weapon - Leyline Conduit (a chance on spells for 110 spell power), Enchant Weapon - Everdark (a chance on hit for extra Shadow damage), Enchant Shield - Power Crystal Resonance (7 spell power and 6 mana every 5 sec) and Blue Dragonscale Armor Kit (5 Frost Resistance). They were missing because the items that teach them aren’t named as recipes.',
