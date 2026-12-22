@@ -12,9 +12,6 @@ A static gear planner for Conquest of AzerothCore, published to GitHub Pages fro
 - `npm run sync` (run before `dev` and `build`) copies the pinned data into `public/data/`, which is
   gitignored. Icons, talent backgrounds, sibling logos and `css/tokens.css` load from Spellbook's
   Pages (`SPELLBOOK_PAGES` in `src/data/links.ts`).
-- The sync also copies `icons/`, `talent-backgrounds/` and `sites/` into `public/`, so the siblings'
-  old links to Masterwork's Pages keep working. Remove that copy when Spellbook says Hourglass and
-  Vanguard have both switched.
 - To take a new data release:
   `git -C coac-spellbook fetch --tags && git -C coac-spellbook checkout data-<version>`, then commit
   the pin.
