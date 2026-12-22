@@ -860,21 +860,14 @@ export function serializeWeights(weights: Weights): string {
     .join('_')
 }
 
-/** Reads weights from a share link, in this format or the older `hit:1.5,crit:0.8`. */
+/** Reads weights from a share link. */
 export function parseWeights(text: string | null): Weights | undefined {
   if (!text) return undefined
   const raw: Record<string, number> = {}
-  if (text.includes(':')) {
-    for (const part of text.split(',')) {
-      const [k, v] = part.split(':')
-      if (k && v !== undefined) raw[k] = Number(v)
-    }
-  } else {
-    for (const part of text.split('_')) {
-      const m = /^([a-z]+)(-?[\d.]+)$/.exec(part)
-      const id = m && WEIGHT_BY_CODE.get(m[1]!)
-      if (id) raw[id] = Number(m[2])
-    }
+  for (const part of text.split('_')) {
+    const m = /^([a-z]+)(-?[\d.]+)$/.exec(part)
+    const id = m && WEIGHT_BY_CODE.get(m[1]!)
+    if (id) raw[id] = Number(m[2])
   }
   return cleanWeights(raw)
 }

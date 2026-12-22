@@ -75,11 +75,8 @@ describe('builds in the URL', () => {
     expect(linked('k=..')).toEqual({ gear: {} })
   })
 
-  it('names a roll the data has no ID for', () => {
-    const build = { gear: { head: 5 }, rolls: { head: 'of the Owl' } }
-    const text = serializeBuild(build, rollIds)
-    expect(text).toBe('g=5&x=head~of%20the%20Owl')
-    expect(linked(text)).toEqual(build)
+  it('leaves out a roll the data has no ID for', () => {
+    expect(serializeBuild({ gear: { head: 5 }, rolls: { head: 'of the Owl' } }, rollIds)).toBe('g=5')
   })
 
   it('ignores junk', () => {
@@ -133,9 +130,9 @@ describe('builds in the URL', () => {
     expect(read('c=12&r=2&g=100+22844')).toEqual({ classId: 12, raceId: 2, gear: { head: 100 }, enchants: { head: 22844 } })
   })
 
-  it('still opens links from before the shorter format', () => {
-    const p = new URLSearchParams('c=12&r=1&head=100&finger2=7&bogus=3&neck=abc&x=head~of the Owl')
-    expect(parseBuild(p)).toEqual({ classId: 12, raceId: 1, gear: { head: 100, finger2: 7 }, rolls: { head: 'of the Owl' } })
+  it('no longer reads the gear, rolls and enchants of links from before the shorter format', () => {
+    const p = new URLSearchParams('c=12&r=1&head=100&finger2=7&x=head~of the Owl&e=head~22844')
+    expect(parseBuild(p)).toEqual({ classId: 12, raceId: 1, gear: {} })
   })
 })
 
@@ -184,11 +181,6 @@ describe('equip', () => {
     expect(b.enchants).toEqual({ mainHand: 20034 })
     b = equip(b, 'mainHand', undefined, byId)
     expect(b.enchants).toBeUndefined()
-  })
-
-  it('reads enchants from older links', () => {
-    const p = new URLSearchParams('head=100&e=head~22844;bogus~1;wrist~x')
-    expect(parseBuild(p).enchants).toEqual({ head: 22844 })
   })
 })
 

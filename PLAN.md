@@ -42,8 +42,7 @@ docs/            addon.md: the add-on and the link format; class-feedback.md: a 
 
 - **Share links are a contract.** Hourglass reads them and players post them. Gear goes in
   `GEAR_SLOTS` order and weights by `WEIGHT_CODES`: never reorder the slots or reuse a code. The
-  format is in `docs/addon.md`. Links from before 2026-12-04, in the older and longer format, keep
-  opening too (decided 2026-12-22): don't remove the code that reads them.
+  format is in `docs/addon.md`.
 - **Talent trees follow the server's checks** (`src/planner/talentTree.ts`). A saved build that
   breaks a rule still counts, and the view lists what it breaks.
 - **Stats use the server's numbers** where the client and server disagree (see hit caps, below).
