@@ -12,6 +12,14 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-22',
+    headline: 'Banners, Aeons and Pestilences',
+    changes: [
+      'More stances are in Conditionals: the Guardian’s Banner of Conquest (5% melee and spell crit) and Banner of Swiftness (5% melee and spell haste), the Time Chronomancer’s three Aeons and the Knight of Xoroth’s Pestilences. The Banners, Pestilence of Apocalypse and Pestilence of Death show once their talent is learned.',
+      'Stats counts the Banners while they’re on. Only one Aeon or Pestilence can be on at a time, and Stats doesn’t count what they do.',
+    ],
+  },
+  {
+    date: '2026-12-22',
     headline: 'Share links from before December 4',
     changes: [
       'Share links made before December 4, in the old longer format, no longer open with their gear, enchants, talents or weights. If you have one posted, open your character in the planner and copy a new link. Characters saved in your browser are unaffected.',
