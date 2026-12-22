@@ -42,7 +42,8 @@ docs/            addon.md: the add-on and the link format; class-feedback.md: a 
 
 - **Share links are a contract.** Hourglass reads them and players post them. Gear goes in
   `GEAR_SLOTS` order and weights by `WEIGHT_CODES`: never reorder the slots or reuse a code. The
-  format is in `docs/addon.md`.
+  format is in `docs/addon.md`. Links from before 2026-12-04, in the older and longer format, keep
+  opening too (decided 2026-12-22): don't remove the code that reads them.
 - **Talent trees follow the server's checks** (`src/planner/talentTree.ts`). A saved build that
   breaks a rule still counts, and the view lists what it breaks.
 - **Stats use the server's numbers** where the client and server disagree (see hit caps, below).
@@ -59,22 +60,6 @@ docs/            addon.md: the add-on and the link format; class-feedback.md: a 
 - Layout baseline: Chrome, maximized on a 1920×1080 screen, no bookmarks bar (a viewport of about
   1920×950). Everything should fit there without scrolling. Smaller windows may scroll, but the sheet
   should still line up: the stats panel seven slots tall, weapons level with the eighth slot.
-
-## To decide
-
-### Drop share links from before 2026-12-04
-
-The old format was meant to go one release after the short links arrived, and is still read. Dropping
-it breaks any old link a player still has posted. To drop it:
-
-- `parseBuild`: the branch without `g` (a parameter per slot), and `e` (`parseEnchants`, then unused).
-- `parseWeights`: the `k:v,` branch. `parseTalents`: the `:` and `,` separators.
-- `x` (rolls by name): new links write it only for a roll without an ID. Check that every
-  `RandomEnchantOption` in the data has one, then drop `x` from both sides, and
-  `serializeRolls`/`parseRolls` if nothing else uses them. Making `id` required in the schema is a
-  request to Spellbook.
-- The tests that read old links (`build`, `statLines`, `talents` and `enchants`).
-- Say in the changelog that links shared before 2026-12-04 no longer open.
 
 ## To verify in game
 
