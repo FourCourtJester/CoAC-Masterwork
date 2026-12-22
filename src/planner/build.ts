@@ -18,8 +18,8 @@ export interface GearSlot {
   column: 'left' | 'right' | 'weapons'
   /** The game's picture for the empty slot (Interface\PaperDoll). */
   emptyIcon: string
-  /** An icon to show, greyed, when the client has no `emptyIcon`. */
-  emptyFallback?: string
+  /** `emptyIcon` is an item icon, drawn greyed, standing in for a picture the client lacks. */
+  emptySilhouette?: boolean
 }
 
 /** The character sheet's slots, in the game's order. Shirt and tabard are left out. */
@@ -27,9 +27,8 @@ export const GEAR_SLOTS: GearSlot[] = [
   { key: 'head', label: 'Head', inventoryTypes: [1], column: 'left', emptyIcon: 'UI-PaperDoll-Slot-Head' },
   { key: 'neck', label: 'Neck', inventoryTypes: [2], column: 'left', emptyIcon: 'UI-PaperDoll-Slot-Neck' },
   { key: 'shoulder', label: 'Shoulder', inventoryTypes: [3], column: 'left', emptyIcon: 'UI-PaperDoll-Slot-Shoulder' },
-  // The stock client draws the chest picture for the back slot; use a back picture if CoAC's client
-  // has one, else a greyed cloak.
-  { key: 'back', label: 'Back', inventoryTypes: [16], column: 'left', emptyIcon: 'UI-PaperDoll-Slot-Back', emptyFallback: 'INV_Misc_Cape_02' },
+  // The client has no back picture (its character sheet reuses the chest's), so a greyed cloak.
+  { key: 'back', label: 'Back', inventoryTypes: [16], column: 'left', emptyIcon: 'INV_Misc_Cape_02', emptySilhouette: true },
   { key: 'chest', label: 'Chest', inventoryTypes: [5, 20], column: 'left', emptyIcon: 'UI-PaperDoll-Slot-Chest' },
   { key: 'wrist', label: 'Wrist', inventoryTypes: [9], column: 'left', emptyIcon: 'UI-PaperDoll-Slot-Wrists' },
   { key: 'hands', label: 'Hands', inventoryTypes: [10], column: 'right', emptyIcon: 'UI-PaperDoll-Slot-Hands' },

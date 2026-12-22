@@ -643,16 +643,10 @@ function GearSlotButton({
             <img
               src={iconUrl(slot.emptyIcon)}
               alt=""
+              className={slot.emptySilhouette ? 'slot-silhouette' : undefined}
               draggable={false}
               onError={(e) => {
-                const img = e.currentTarget
-                if (slot.emptyFallback && !img.dataset.fallback) {
-                  img.dataset.fallback = 'true'
-                  img.classList.add('slot-silhouette')
-                  img.src = iconUrl(slot.emptyFallback)
-                } else {
-                  img.style.display = 'none'
-                }
+                e.currentTarget.style.display = 'none'
               }}
             />
           </span>
