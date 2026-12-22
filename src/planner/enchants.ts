@@ -143,18 +143,6 @@ export function appliedEnchants(
   return out
 }
 
-/** Enchants in links from before 2026-12-04: `wrist~20010;back~13882`, by slot and spell ID. */
-export function parseEnchants(text: string | null, slots: Set<string>): Record<string, number> | undefined {
-  if (!text) return undefined
-  const out: Record<string, number> = {}
-  for (const part of text.split(';')) {
-    const [slot, raw] = part.split('~')
-    const id = Number(raw)
-    if (slot && slots.has(slot) && Number.isInteger(id) && id > 0) out[slot] = id
-  }
-  return Object.keys(out).length ? out : undefined
-}
-
 /** Keeps known slots with a spell ID, for saved characters. */
 export function cleanEnchants(raw: unknown, slots: Set<string>): Record<string, number> | undefined {
   if (typeof raw !== 'object' || raw === null) return undefined

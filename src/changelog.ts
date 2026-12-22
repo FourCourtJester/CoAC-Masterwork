@@ -12,6 +12,13 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-22',
+    headline: 'Share links from before December 4',
+    changes: [
+      'Share links made before December 4, in the old longer format, no longer open with their gear, enchants, talents or weights. If you have one posted, open your character in the planner and copy a new link. Characters saved in your browser are unaffected.',
+    ],
+  },
+  {
+    date: '2026-12-22',
     headline: 'Shared icons from Spellbook',
     changes: [
       'Hourglass and Vanguard now load the shared icons, talent artwork and site logos from Spellbook, so Masterwork no longer keeps copies of them. Nothing changes in the planner.',

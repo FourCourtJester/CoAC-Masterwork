@@ -5,8 +5,8 @@
 import type { ClassInfo, Enchant, Item, Proficiency, Wield } from '../../coac-spellbook/schema/schema.ts'
 import { parseWeights, serializeWeights, type Weights } from './statLines.ts'
 import { parseTalents, serializeTalents, type TalentChoices } from './talents.ts'
-import { parseRolls, type RollIds, serializeRolls } from './rolls.ts'
-import { enchantFits, parseEnchants } from './enchants.ts'
+import { type RollIds } from './rolls.ts'
+import { enchantFits } from './enchants.ts'
 import { parseConsumables, serializeConsumables, type ConsumableChoices } from './consumables.ts'
 
 export interface GearSlot {
@@ -173,15 +173,12 @@ export function linkIds(
 
 /**
  * Reads a build from a share link's parameters: i (character ID), n (name), d (description), c (class), r (race), s (spec), g (gear), w
- * (weights), t (talents), k (consumables), and x for rolls the data has no ID for. v is the data
+ * (weights), t (talents) and k (consumables). v is the data
  * version the link was made with (`ItemDataFile.dataVersion`), for other tools reading the link;
  * the planner itself doesn't need it. `g` lists the slots in
  * `GEAR_SLOTS` order, split by dots, each as `item-roll+enchant` with the roll and enchant left out
  * when there are none: `g=19372.19377..19436-1095+2621`. Rolls go by the game's ID, which `rollIds`
  * turns back into a suffix; without it they're dropped.
- *
- * Links from before 2026-12-04 have no `g`: a parameter per slot, rolls by name in x, and enchants
- * in e. Those still open.
  *
  * Links from the Masterwork add-on (`src=addon`, docs/addon.md) differ in two ways, which
  * `linkIds` translates: c and r are the game's tokens (`c=BARBARIAN&r=NightElf`), and an enchant is
@@ -194,38 +191,24 @@ export function parseBuild(params: URLSearchParams, rollIds?: RollIds, linkIds?:
     return v !== null && v !== undefined && v !== '' && Number.isInteger(n) && n > 0 ? n : undefined
   }
   const gear: Record<string, number> = {}
-  let rolls = parseRolls(params.get('x'), SLOT_KEYS)
+  let rolls: Record<string, string> | undefined
   let enchants: Record<string, number> | undefined
-  const g = params.get('g')
-  if (g !== null) {
-    // A link's `+` reads back as a space.
-    const parts = g.replace(/ /g, '+').split('.')
-    GEAR_SLOTS.forEach((slot, i) => {
-      const m = /^(\d*)(?:-(\d+))?(?:([+*])(\d+))?$/.exec(parts[i] ?? '')
-      if (!m) return
-      const item = id(m[1])
-      if (item !== undefined) {
-        gear[slot.key] = item
-        const roll = id(m[2])
-        const suffix = roll !== undefined ? rollIds?.suffixOf(item, roll) : undefined
-        if (suffix) rolls = { ...rolls, [slot.key]: suffix }
-      }
-      const given = id(m[4])
-      const enchant = given !== undefined && m[3] === '*' ? linkIds?.enchantOf(given, item) : given
-      if (enchant !== undefined) enchants = { ...enchants, [slot.key]: enchant }
-    })
-  } else {
-    for (const slot of GEAR_SLOTS) {
-      const item = id(params.get(slot.key))
-      if (item !== undefined) gear[slot.key] = item
+  // A link's `+` reads back as a space.
+  const parts = (params.get('g') ?? '').replace(/ /g, '+').split('.')
+  GEAR_SLOTS.forEach((slot, i) => {
+    const m = /^(\d*)(?:-(\d+))?(?:([+*])(\d+))?$/.exec(parts[i] ?? '')
+    if (!m) return
+    const item = id(m[1])
+    if (item !== undefined) {
+      gear[slot.key] = item
+      const roll = id(m[2])
+      const suffix = roll !== undefined ? rollIds?.suffixOf(item, roll) : undefined
+      if (suffix) rolls = { ...rolls, [slot.key]: suffix }
     }
-    enchants = parseEnchants(params.get('e'), SLOT_KEYS)
-  }
-  // A roll needs its item.
-  if (rolls) {
-    rolls = Object.fromEntries(Object.entries(rolls).filter(([slot]) => gear[slot] !== undefined))
-    if (!Object.keys(rolls).length) rolls = undefined
-  }
+    const given = id(m[4])
+    const enchant = given !== undefined && m[3] === '*' ? linkIds?.enchantOf(given, item) : given
+    if (enchant !== undefined) enchants = { ...enchants, [slot.key]: enchant }
+  })
   const characterId = params.get('i')?.trim()
   const name = params.get('n')?.trim()
   const desc = description(params.get('d'))
@@ -256,7 +239,7 @@ export function parseBuild(params: URLSearchParams, rollIds?: RollIds, linkIds?:
 /**
  * A build as a share link's query string (see `parseBuild`). Written by hand: URLSearchParams would
  * escape the `+` between an item and its enchant. A roll with no ID in `rollIds` (or none given)
- * goes in x by name.
+ * is left out.
  */
 export function serializeBuild(build: Build, rollIds?: RollIds, dataVersion?: string): string {
   const parts: string[] = []
@@ -268,7 +251,6 @@ export function serializeBuild(build: Build, rollIds?: RollIds, dataVersion?: st
   if (build.classId !== undefined) parts.push(`c=${build.classId}`)
   if (build.raceId !== undefined) parts.push(`r=${build.raceId}`)
   if (build.specId !== undefined) parts.push(`s=${build.specId}`)
-  const named: Record<string, string> = {}
   const slots = GEAR_SLOTS.map((slot) => {
     const item = build.gear[slot.key]
     const suffix = build.rolls?.[slot.key]
@@ -277,7 +259,6 @@ export function serializeBuild(build: Build, rollIds?: RollIds, dataVersion?: st
     if (item !== undefined && suffix) {
       const roll = rollIds?.idOf(item, suffix)
       if (roll !== undefined) text += `-${roll}`
-      else named[slot.key] = suffix
     }
     if (enchant !== undefined) text += `+${enchant}`
     return text
@@ -287,7 +268,6 @@ export function serializeBuild(build: Build, rollIds?: RollIds, dataVersion?: st
   if (build.weights && Object.keys(build.weights).length) parts.push(`w=${serializeWeights(build.weights)}`)
   if (build.talents && Object.keys(build.talents).length) parts.push(`t=${serializeTalents(build.talents)}`)
   if (build.consumables && Object.keys(build.consumables).length) parts.push(`k=${serializeConsumables(build.consumables)}`)
-  if (Object.keys(named).length) parts.push(`x=${encodeURIComponent(serializeRolls(named))}`)
   if (dataVersion) parts.push(`v=${encodeURIComponent(dataVersion)}`)
   return parts.join('&')
 }

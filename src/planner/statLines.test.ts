@@ -76,10 +76,6 @@ describe('weights in storage and links', () => {
     expect(cleanWeights({ mainHandDps: 2.93, rangedDps: 0 })).toEqual({ mainHandDps: 2.93 })
   })
 
-  it('reads weights from links made before the short codes', () => {
-    expect(parseWeights('strength:2,hit:1.5,fireResistance:-0.25')).toEqual({ strength: 2, hit: 1.5, fireResistance: -0.25 })
-  })
-
   it('gives every stat its own short code, made of letters', () => {
     const codes = [...STAT_LINE_IDS].map((id) => WEIGHT_CODES[id])
     expect(codes.every((c) => c && /^[a-z]+$/.test(c))).toBe(true)

@@ -360,12 +360,12 @@ export function serializeTalents(choices: TalentChoices): string {
     .join('_')
 }
 
-/** Reads talents from a share link, in this format or the older `1001:2,1002:1`. */
+/** Reads talents from a share link. */
 export function parseTalents(text: string | null): TalentChoices | undefined {
   if (!text) return undefined
   const raw: Record<string, number> = {}
-  for (const part of text.split(/[_,]/)) {
-    const [k, v] = part.split(/[-:]/)
+  for (const part of text.split('_')) {
+    const [k, v] = part.split('-')
     if (k && v !== undefined) raw[k] = Number(v)
   }
   return cleanTalents(raw)

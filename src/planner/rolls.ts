@@ -152,29 +152,6 @@ export function rollIds(itemsById: Map<number, Item>, file: Pick<ItemDataFile, '
   }
 }
 
-/**
- * Rolls by name, `shoulder~of the Tiger;head~of the Bear`: older links, and newer ones for a roll
- * without an ID in the data.
- */
-export function serializeRolls(rolls: Record<string, string>): string {
-  return Object.entries(rolls)
-    .map(([slot, suffix]) => `${slot}~${suffix}`)
-    .join(';')
-}
-
-export function parseRolls(text: string | null, slots: Set<string>): Record<string, string> | undefined {
-  if (!text) return undefined
-  const out: Record<string, string> = {}
-  for (const part of text.split(';')) {
-    const i = part.indexOf('~')
-    if (i <= 0) continue
-    const slot = part.slice(0, i)
-    const suffix = part.slice(i + 1).trim()
-    if (slots.has(slot) && suffix) out[slot] = suffix
-  }
-  return Object.keys(out).length ? out : undefined
-}
-
 /** Keeps known slots with a suffix. */
 export function cleanRolls(raw: unknown, slots: Set<string>): Record<string, string> | undefined {
   if (typeof raw !== 'object' || raw === null) return undefined
