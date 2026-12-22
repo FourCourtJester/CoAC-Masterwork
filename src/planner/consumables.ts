@@ -3,7 +3,7 @@
  * stone on each weapon, the ranged one too, as the server stacks them. They count in the Stats view under Consumables;
  * item scores leave them out.
  */
-import { STAT_LABELS, type Consumable, type ConsumableKind, type Item, type Resistance, type StatKey } from '../data/schema.ts'
+import { STAT_LABELS, type Consumable, type ConsumableKind, type Item, type Resistance, type StatKey } from '../../coac-spellbook/schema/schema.ts'
 import { maskAllows } from './build.ts'
 import { itemScore, type Weights } from './statLines.ts'
 import { CONSUMABLES, type SourcedEffect } from './talents.ts'

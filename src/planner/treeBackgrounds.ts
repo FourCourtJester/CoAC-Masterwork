@@ -1,8 +1,10 @@
 /**
- * The talent trees' backgrounds from the game client: public/talent-backgrounds/index.json maps
- * `class-<id>` and `spec-<id>` to an image beside it. Data without them shows plain trees.
+ * The talent trees' backgrounds from the game client, on Spellbook's Pages:
+ * talent-backgrounds/index.json maps `class-<id>` and `spec-<id>` to an image beside it. Without
+ * them the trees are plain.
  */
 import { useEffect, useState } from 'react'
+import { SPELLBOOK_PAGES } from '../data/links.ts'
 
 type Index = Record<string, string>
 
@@ -19,12 +21,12 @@ function load(base: string): Promise<Index> {
       }
       return out
     })
-    // A dev server answers a missing file with the page itself: no backgrounds.
+    // Offline, or a missing index: no backgrounds.
     .catch(() => ({})))
 }
 
 /** The URL of each tree's background, by key, once the index has loaded. */
-export function useTreeBackgrounds(base: string = import.meta.env.BASE_URL): (key: string) => string | undefined {
+export function useTreeBackgrounds(base: string = SPELLBOOK_PAGES): (key: string) => string | undefined {
   const [index, setIndex] = useState<Index>({})
   useEffect(() => {
     let live = true

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Item, ItemSetData } from '../data/schema.ts'
+import type { Item, ItemSetData } from '../../coac-spellbook/schema/schema.ts'
 import { setBonusItems, setBonusScore, setCounts } from './sets.ts'
 import { statTotals } from './totals.ts'
 

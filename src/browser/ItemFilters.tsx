@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { ARMOR_TYPES, ITEM_CLASS_ARMOR, SLOTS, WEAPON_TYPES } from '../data/labels.ts'
-import { STAT_LABELS, type Item, type MapInfo, type StatKey } from '../data/schema.ts'
+import { STAT_LABELS, type Item, type MapInfo, type StatKey } from '../../coac-spellbook/schema/schema.ts'
 import { SOURCE_CATEGORIES, SOURCE_CATEGORY_LABELS, type SourceCategory } from '../items/sourceCategory.ts'
 import { groupStatKeys } from '../planner/statLines.ts'
 import {

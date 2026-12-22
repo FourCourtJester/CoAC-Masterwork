@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { ClassInfo, Item } from '../data/schema.ts'
+import type { ClassInfo, Item } from '../../coac-spellbook/schema/schema.ts'
 import { HANDS } from '../data/labels.ts'
 import { canUse, equip, GEAR_SLOTS, linkIds, maskAllows, parseBuild, serializeBuild, statTotals } from './build.ts'
 import type { RollIds } from './rolls.ts'

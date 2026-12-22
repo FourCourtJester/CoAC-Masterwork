@@ -1,5 +1,5 @@
 import { useEffect, useId, useState, type ReactNode } from 'react'
-import type { ClassInfo, RaceInfo } from '../data/schema.ts'
+import type { ClassInfo, RaceInfo } from '../../coac-spellbook/schema/schema.ts'
 import { ItemIcon } from '../items/ItemIcon.tsx'
 import { DESCRIPTION_MAX } from './build.ts'
 

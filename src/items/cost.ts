@@ -3,7 +3,7 @@
  * (an item and how many, or plain text such as money) so the page can draw item icons; the text
  * versions join the same parts.
  */
-import { REPUTATION_RANKS, type ItemCost, type ItemDataFile, type ItemSource } from '../data/schema.ts'
+import { REPUTATION_RANKS, type ItemCost, type ItemDataFile, type ItemSource } from '../../coac-spellbook/schema/schema.ts'
 
 type Refs = ItemDataFile['itemRefs']
 

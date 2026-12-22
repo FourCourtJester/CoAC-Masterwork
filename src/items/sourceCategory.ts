@@ -3,7 +3,7 @@
  * the quest, "Vendor" and the vendor, "Dungeon" and the boss (or "General drop"), "Crafted". Used
  * by the planner's gear slots and its Source filter.
  */
-import type { Item, ItemSource, MapInfo } from '../data/schema.ts'
+import type { Item, ItemSource, MapInfo } from '../../coac-spellbook/schema/schema.ts'
 
 export type SourceCategory = 'worldforged' | 'dungeon' | 'raid' | 'quest' | 'vendor' | 'crafted' | 'world' | 'other'
 

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { ClassInfo, Consumable, Item, RaceInfo } from '../data/schema.ts'
+import type { ClassInfo, Consumable, Item, RaceInfo } from '../../coac-spellbook/schema/schema.ts'
 import type { Build } from './build.ts'
 import { raceTraits } from './build.ts'
 import { CharacterCreator, type CharacterDraft } from './CharacterCreator.tsx'

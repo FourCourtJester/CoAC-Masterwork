@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useItemData } from '../data/ItemDataContext.tsx'
-import type { ClassInfo, Enchant, Item, MapInfo } from '../data/schema.ts'
+import type { ClassInfo, Enchant, Item, MapInfo } from '../../coac-spellbook/schema/schema.ts'
 import { parseQuery, serializeQuery } from '../browser/query.ts'
 import { HoverTooltipProvider, useItemTooltip, type TooltipSide } from '../items/HoverTooltip.tsx'
 import { type WornSets, WornSetsContext } from '../items/wornSets.ts'

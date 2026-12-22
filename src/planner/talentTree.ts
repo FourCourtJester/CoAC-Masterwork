@@ -6,8 +6,11 @@
  * in the row above, and a talent a line joins to talents above it needs one of them learned. The spec's signature talent comes with the spec at rank 1, out of the class tree's points.
  * Two talents the game draws in one spot are a choice: a character learns one of them, not both.
  */
-import type { ClassInfo, TalentInfo } from '../data/schema.ts'
+import type { ClassInfo, TalentInfo } from '../../coac-spellbook/schema/schema.ts'
+import { choicePairs, isBought } from '../../coac-spellbook/schema/talentPairs.ts'
 import type { TalentChoices } from './talents.ts'
+
+export { choicePairs, isBought }
 
 /** The points at the level cap, when the data doesn't say: CoAC's at level 60. */
 export const DEFAULT_TALENT_POINTS = { class: 26, spec: 25 } as const
@@ -16,9 +19,6 @@ export const DEFAULT_TALENT_POINTS = { class: 26, spec: 25 } as const
 export function talentPoints(cls: ClassInfo | undefined): { class: number; spec: number } {
   return cls?.talentPoints ?? DEFAULT_TALENT_POINTS
 }
-
-/** Whether the player buys the talent's ranks with points (not granted, not a free choice). */
-export const isBought = (t: TalentInfo): boolean => !t.automatic && !t.choiceGroup
 
 /** Whether the talent comes with the spec (its signature): at least rank 1, never unlearned. */
 export const isSignature = (t: TalentInfo, specId: number | undefined): boolean =>
@@ -31,27 +31,6 @@ export function trees(cls: ClassInfo | undefined, specId: number | undefined): {
     classTree: all.filter((t) => t.spec === undefined && !t.choiceGroup),
     specTree: specId === undefined ? [] : all.filter((t) => t.spec === specId && !t.choiceGroup),
   }
-}
-
-/**
- * The talents a tree draws two to a spot, each paired with the other: the player learns one of a
- * pair, as the game's talent window lets them.
- */
-export function choicePairs(tree: TalentInfo[]): Map<number, TalentInfo> {
-  const spots = new Map<string, TalentInfo[]>()
-  for (const t of tree) {
-    if (!isBought(t) || t.row === undefined || t.column === undefined) continue
-    const key = `${t.row},${t.column}`
-    spots.set(key, [...(spots.get(key) ?? []), t])
-  }
-  const pairs = new Map<number, TalentInfo>()
-  for (const spot of spots.values()) {
-    if (spot.length !== 2) continue
-    const [a, b] = spot as [TalentInfo, TalentInfo]
-    pairs.set(a.id, b)
-    pairs.set(b.id, a)
-  }
-  return pairs
 }
 
 /**

@@ -3,7 +3,7 @@
  * the item list. Kept free of React so it can be tested directly.
  */
 import { ARMOR_TYPES, LEGACY_SLOTS, SLOTS, WEAPON_TYPES, itemTypeGroup } from '../data/labels.ts'
-import { RESISTANCES, SPELL_STAT_KEYS, STAT_KEYS, type Item, type MapInfo, type Resistance, type StatKey } from '../data/schema.ts'
+import { RESISTANCES, SPELL_STAT_KEYS, STAT_KEYS, type Item, type MapInfo, type Resistance, type StatKey } from '../../coac-spellbook/schema/schema.ts'
 import { SOURCE_CATEGORIES, type SourceCategory } from '../items/sourceCategory.ts'
 
 /** Location groups the Location filter offers besides single maps. */

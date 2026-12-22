@@ -7,7 +7,7 @@ import {
   SPELL_TRIGGER_LABELS,
   subclassName,
 } from '../data/labels.ts'
-import { REPUTATION_RANKS, type Enchant, type Item } from '../data/schema.ts'
+import { REPUTATION_RANKS, type Enchant, type Item } from '../../coac-spellbook/schema/schema.ts'
 import { statLines } from '../data/statOrder.ts'
 import { GameText } from './GameText.tsx'
 import { ItemIcon } from './ItemIcon.tsx'

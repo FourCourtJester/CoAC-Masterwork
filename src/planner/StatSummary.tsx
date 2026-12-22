@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { ClassInfo, Consumable, Item, RaceTrait, TalentInfo } from '../data/schema.ts'
+import type { ClassInfo, Consumable, Item, RaceTrait, TalentInfo } from '../../coac-spellbook/schema/schema.ts'
 import type { StatTotals } from './build.ts'
 import { MANA_LINE, type RatingContext, STAT_GROUPS, type StatLine, type Weights, hasWeights } from './statLines.ts'
 import { ConditionalList, TalentList, type TreeView } from './TalentList.tsx'

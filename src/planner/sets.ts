@@ -3,7 +3,7 @@
  * and a bonus is on once that count reaches its pieces. A bonus's item stats count like gear; the
  * rest of it (procs, percentages, conditions) is only its text.
  */
-import type { Item, ItemSetData, SetBonus } from '../data/schema.ts'
+import type { Item, ItemSetData, SetBonus } from '../../coac-spellbook/schema/schema.ts'
 import { itemScore, type Weights } from './statLines.ts'
 
 /** How many items of each set are worn, by set ID. */

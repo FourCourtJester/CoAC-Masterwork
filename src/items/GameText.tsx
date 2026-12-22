@@ -1,5 +1,5 @@
 import { Fragment } from 'react'
-import { parseColorCodes, SECTION_BREAK, stripSpellTags } from '../data/gameText.ts'
+import { parseColorCodes, SECTION_BREAK, stripSpellTags } from '../../coac-spellbook/schema/gameText.ts'
 
 /**
  * Renders game text, honouring |c colour codes (which can span lines) and line breaks, without the

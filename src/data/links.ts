@@ -1,5 +1,5 @@
 /** Links to other sites about an item. */
-import type { Enchant } from './schema.ts'
+import type { Enchant } from '../../coac-spellbook/schema/schema.ts'
 
 /**
  * The CoAC site's item page for an enchant: the item that applies it (an armor kit, an arcanum),
@@ -44,6 +44,12 @@ export const ADDON_URL = `${REPO_URL}/releases/latest`
 /** Where to report a problem. */
 export const ISSUES_URL = `${REPO_URL}/issues`
 
+/**
+ * Spellbook's Pages: the icons, talent backgrounds, site logos and colours the three sites share.
+ * Spellbook (FourCourtJester/CoAC-Spellbook) also holds the data, pinned here as coac-spellbook/.
+ */
+export const SPELLBOOK_PAGES = 'https://fourcourtjester.github.io/CoAC-Spellbook/'
+
 /** Hourglass, the raid simulator that reads the planner's share links and sends weights back. */
 export const HOURGLASS_URL = 'https://fourcourtjester.github.io/CoAC-Hourglass/'
 
@@ -52,7 +58,7 @@ export const VANGUARD_URL = 'https://fourcourtjester.github.io/CoAC-Vanguard/'
 
 /**
  * The companion sites in the top bar, after the site's own pages, in the order all three sites
- * use (docs/site-chrome.md). Their logos are copies of each site's favicon in public/sites/.
+ * use. Their logos are on Spellbook's Pages, under sites/.
  */
 export const SIBLING_SITES = [
   {

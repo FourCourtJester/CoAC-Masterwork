@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import type { ClassBuff, ClassInfo, RaceTrait, TalentEffect, TalentInfo } from '../data/schema.ts'
+import type { ClassBuff, ClassInfo, RaceTrait, TalentEffect, TalentInfo } from '../../coac-spellbook/schema/schema.ts'
 import { GameText } from '../items/GameText.tsx'
 import { placeBeside } from '../items/HoverTooltip.tsx'
 import { ItemIcon } from '../items/ItemIcon.tsx'

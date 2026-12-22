@@ -4,7 +4,7 @@
  * The small manifest.json is always fetched fresh. When its dataVersion matches the cached copy,
  * the cached items are used and the 5 MB items.json is not downloaded again.
  */
-import { SCHEMA_VERSION, type ItemDataFile } from './schema.ts'
+import { SCHEMA_VERSION, type ItemDataFile } from '../../coac-spellbook/schema/schema.ts'
 
 export interface Manifest {
   schemaVersion: number

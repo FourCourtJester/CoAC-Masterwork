@@ -4,8 +4,8 @@
  * roll chosen for each slot. A roll is saved by its key: its suffix, which stays the same across
  * data updates, with its stats added when the group uses that suffix for several of them.
  */
-import { rollStats } from '../data/randomEnchant.ts'
-import type { Item, ItemDataFile, Resistance, StatKey } from '../data/schema.ts'
+import { rollStats } from '../../coac-spellbook/schema/randomEnchant.ts'
+import type { Item, ItemDataFile, Resistance, StatKey } from '../../coac-spellbook/schema/schema.ts'
 
 type Stats = Partial<Record<StatKey, number>>
 type Resistances = Partial<Record<Resistance, number>>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Item } from '../data/schema.ts'
+import type { Item } from '../../coac-spellbook/schema/schema.ts'
 import { parseBuild, serializeBuild } from './build.ts'
 import type { StatTotals } from './build.ts'
 import { STAT_GROUPS, STAT_LINE_IDS, WEIGHT_CODES, cleanWeights, groupStatKeys, itemScore, parseWeights, serializeWeights } from './statLines.ts'

@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { formatChance, inventoryTypeName, itemTypeGroup, subclassName } from '../data/labels.ts'
-import type { Item } from '../data/schema.ts'
+import type { Item } from '../../coac-spellbook/schema/schema.ts'
 import { useItemTooltip } from '../items/HoverTooltip.tsx'
 import { rowCostParts } from '../items/cost.ts'
 import { CostParts } from '../items/CostParts.tsx'

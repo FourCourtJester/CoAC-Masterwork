@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Enchant, Item } from '../data/schema.ts'
+import type { Enchant, Item } from '../../coac-spellbook/schema/schema.ts'
 import {
   appliedEnchants,
   byEnchantRank,

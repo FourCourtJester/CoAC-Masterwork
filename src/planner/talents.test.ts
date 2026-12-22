@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { ClassInfo } from '../data/schema.ts'
+import type { ClassInfo } from '../../coac-spellbook/schema/schema.ts'
 import { statTotals } from './build.ts'
 import {
   boostedBuffEffects,

@@ -3,7 +3,7 @@
  * it can wield. Talents granted without points count by themselves once what they need is learned;
  * the spec's signature talent counts at rank 1 at least.
  */
-import type { ClassBuff, ClassInfo, TalentEffect, TalentInfo, Wield } from '../data/schema.ts'
+import type { ClassBuff, ClassInfo, TalentEffect, TalentInfo, Wield } from '../../coac-spellbook/schema/schema.ts'
 import { learnedRanks, trees } from './talentTree.ts'
 
 /**

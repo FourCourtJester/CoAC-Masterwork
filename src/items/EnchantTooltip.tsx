@@ -1,4 +1,4 @@
-import type { Enchant } from '../data/schema.ts'
+import type { Enchant } from '../../coac-spellbook/schema/schema.ts'
 import { useItemData } from '../data/ItemDataContext.tsx'
 import { enchantItem, enchantSlots } from '../planner/enchants.ts'
 import { GameText } from './GameText.tsx'

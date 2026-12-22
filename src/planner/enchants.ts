@@ -2,7 +2,7 @@
  * Enchants in the planner: one per gear slot, kept by the slot rather than the item, so swapping a
  * cloak keeps the cloak's enchant. An enchant counts only while the slot's item can take it.
  */
-import { INVENTORY_TYPES, type Enchant, type Item } from '../data/schema.ts'
+import { INVENTORY_TYPES, type Enchant, type Item } from '../../coac-spellbook/schema/schema.ts'
 import { itemStatsShort } from '../items/statText.ts'
 
 /** Whether `enchant` can go on `item`: its item class, and the subclasses and inventory types it names. */

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { loadItemData, type DataCache } from './loadItems.ts'
-import { SCHEMA_VERSION, type ItemDataFile } from './schema.ts'
+import { SCHEMA_VERSION, type ItemDataFile } from '../../coac-spellbook/schema/schema.ts'
 
 function file(dataVersion: string): ItemDataFile {
   return {

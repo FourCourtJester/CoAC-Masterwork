@@ -1,7 +1,23 @@
 # Masterwork Gear Planner
 
 A static gear planner for Conquest of AzerothCore, published to GitHub Pages from `main`. See
-`PLAN.md` for the project and `docs/updating-data.md` for the data pipeline.
+`PLAN.md` for the project.
+
+## Data
+
+- Masterwork extracts nothing. It reads its data from the `coac-spellbook/` submodule, pinned to a
+  `data-*` tag of Spellbook (FourCourtJester/CoAC-Spellbook), and imports the schema and shared
+  helpers from `coac-spellbook/schema/`. Don't change the extraction or the schema here: send
+  requests to the CoA-Spellbook session.
+- `npm run sync` (run before `dev` and `build`) copies the pinned data into `public/data/`, which is
+  gitignored. Icons, talent backgrounds, sibling logos and `css/tokens.css` load from Spellbook's
+  Pages (`SPELLBOOK_PAGES` in `src/data/links.ts`).
+- The sync also copies `icons/`, `talent-backgrounds/` and `sites/` into `public/`, so the siblings'
+  old links to Masterwork's Pages keep working. Remove that copy when Spellbook says Hourglass and
+  Vanguard have both switched.
+- To take a new data release:
+  `git -C coac-spellbook fetch --tags && git -C coac-spellbook checkout data-<version>`, then commit
+  the pin.
 
 ## Releases
 
@@ -11,8 +27,7 @@ A static gear planner for Conquest of AzerothCore, published to GitHub Pages fro
 - The top entry is dated the day it goes out: when you add to an unreleased entry, change its date to
   today.
 - Several changes may collect on the dev branch before a merge; the changelog entry covers them all.
-- Before merging, the data is refreshed on the branch when the extraction or `config/content.json`
-  changed (`npm run update -- --no-client`).
+- A new data pin goes out like any other change: with a changelog entry for what players notice.
 
 ## Commits
 
@@ -28,7 +43,9 @@ A static gear planner for Conquest of AzerothCore, published to GitHub Pages fro
 
 ## Other sites
 
-- Vanguard and Hourglass read this site's data. Each has its own Claude session (CoA-Vanguard,
+- Spellbook owns the data, the schema, the icons and the colours the three sites share. Its Claude
+  session (CoA-Spellbook) takes requests for new fields, data fixes and extraction changes.
+- Vanguard and Hourglass are the sibling sites. Each has its own Claude session (CoA-Vanguard,
   CoA-Hourglass). When one of them needs to hear from this one, message its session directly
   (`send_message`) if you can.
 - If you can't reach it yourself, put the message in a copyable code block in your reply for the

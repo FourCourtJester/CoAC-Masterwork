@@ -1,5 +1,5 @@
 import { DIFFICULTY_LABELS, formatChance, SOURCE_TYPE_LABELS } from '../data/labels.ts'
-import type { ItemDataFile, ItemSource, MapInfo } from '../data/schema.ts'
+import type { ItemDataFile, ItemSource, MapInfo } from '../../coac-spellbook/schema/schema.ts'
 import { costParts, reagentParts, reputationText } from './cost.ts'
 import { CostParts } from './CostParts.tsx'
 

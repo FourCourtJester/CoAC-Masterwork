@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Item } from '../data/schema.ts'
+import type { Item } from '../../coac-spellbook/schema/schema.ts'
 import { itemTypeGroup } from '../data/labels.ts'
 import { clearFilters, DEFAULT_QUERY, dps, filterItems, hasFilters, parseQuery, serializeQuery, type ItemQuery } from './query.ts'
 

@@ -1,30 +1,6 @@
+/* The shared colours (bg, surface, text, accent, focus, item qualities, tooltips) come from
+   Spellbook's css/tokens.css, linked in index.html. Only Masterwork's own tokens are here. */
 :root {
-  color-scheme: dark;
-  --bg: #0f1115;
-  --surface: #171a21;
-  --surface-2: #1f232c;
-  --border: #2c313c;
-  --text: #e6e6e6;
-  --muted: #9aa1ad;
-  --accent: #f0c75e;
-  --focus: #6aa9ff;
-
-  /* Item quality colours, as in the game client. */
-  --q0: #9d9d9d;
-  --q1: #ffffff;
-  --q2: #1eff00;
-  --q3: #0070dd;
-  --q4: #a335ee;
-  --q5: #ff8000;
-  --q6: #e6cc80;
-  --q7: #00ccff;
-
-  --tooltip-bg: #070b1a;
-  --tooltip-border: #5a6275;
-  --tooltip-green: #1eff00;
-  --tooltip-yellow: #ffd100;
-  --tooltip-red: #ff2020;
-
   --header-height: 48px;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   font-size: 15px;

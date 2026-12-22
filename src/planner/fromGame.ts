@@ -5,7 +5,7 @@
  * Masterwork 0.3.0, `wr` for the ranged weapon, by the name their tooltips show). The add-on carries no game data: the planner's data says which
  * spell or name is which.
  */
-import type { ClassInfo, Consumable, ConsumableKind, Item } from '../data/schema.ts'
+import type { ClassInfo, Consumable, ConsumableKind, Item } from '../../coac-spellbook/schema/schema.ts'
 import { chooseConsumable, consumableFits, type ConsumableChoices, type ConsumableSlot } from './consumables.ts'
 import { buffKey, conditionalBuffs, setClassBuff, setConditional, trackTalents, type TalentChoices } from './talents.ts'
 
