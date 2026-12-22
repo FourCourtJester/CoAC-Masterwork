@@ -6,9 +6,6 @@ dist/
 # Copied from the coac-spellbook/ submodule by npm run sync (before dev and build).
 # The submodule pin is what's committed.
 public/data/
-public/icons/
-public/talent-backgrounds/
-public/sites/
 
 # Old local extraction files (server clone, client DBCs, caches): the extraction is in Spellbook
 # now. Client DBC files must never be committed.
