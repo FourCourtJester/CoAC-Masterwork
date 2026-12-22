@@ -121,12 +121,34 @@ export function talentRanks(cls: ClassInfo | undefined, specId: number | undefin
 }
 
 /**
- * The class's stances and buffs switched on that count: of the buffs sharing an exclusive group,
- * only the first switched on (a saved build or link may have more).
+ * The class's stances and buffs the character has: those every class member learns, and those a
+ * talent teaches while it's learned (Aspect of the Cosmos).
  */
-export function activeClassBuffs(cls: ClassInfo | undefined, choices: TalentChoices = {}): ClassBuff[] {
+export function classBuffs(cls: ClassInfo | undefined, specId: number | undefined, choices: TalentChoices = {}): ClassBuff[] {
+  const buffs = cls?.buffs ?? []
+  if (!buffs.some((b) => b.talent !== undefined)) return buffs
+  const ranks = talentRanks(cls, specId, choices)
+  return buffs.filter((b) => b.talent === undefined || ranks.has(b.talent))
+}
+
+/** The choices without the stances and buffs of talents no longer learned: they go with the talent. */
+export function dropUntaughtBuffs(cls: ClassInfo | undefined, specId: number | undefined, choices: TalentChoices): TalentChoices {
+  const had = new Set(classBuffs(cls, specId, choices))
+  const gone = (cls?.buffs ?? []).filter((b) => !had.has(b) && choices[classBuffKey(b.id)])
+  if (!gone.length) return choices
+  const next = { ...choices }
+  for (const b of gone) delete next[classBuffKey(b.id)]
+  return next
+}
+
+/**
+ * The class's stances and buffs switched on that count: of the buffs sharing an exclusive group,
+ * only the first switched on (a saved build or link may have more), and a talent's only while it's
+ * learned.
+ */
+export function activeClassBuffs(cls: ClassInfo | undefined, specId: number | undefined, choices: TalentChoices = {}): ClassBuff[] {
   const taken = new Set<number>()
-  return (cls?.buffs ?? []).filter((b) => {
+  return classBuffs(cls, specId, choices).filter((b) => {
     if (!choices[classBuffKey(b.id)]) return false
     if (b.groups?.some((g) => taken.has(g))) return false
     for (const g of b.groups ?? []) taken.add(g)
@@ -257,7 +279,7 @@ export function boostedBuffEffects(buff: ClassBuff, ranks: Map<number, number>):
  * Conditional in the stat breakdowns. What the planner doesn't count stays not counted.
  */
 export function classBuffEffects(cls: ClassInfo | undefined, specId: number | undefined, choices: TalentChoices = {}): SourcedEffect[] {
-  const buffs = activeClassBuffs(cls, choices)
+  const buffs = activeClassBuffs(cls, specId, choices)
   if (!buffs.length) return []
   const ranks = talentRanks(cls, specId, choices)
   return buffs.flatMap((b) =>

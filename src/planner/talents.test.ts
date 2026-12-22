@@ -5,6 +5,8 @@ import {
   boostedBuffEffects,
   classBuffChoices,
   classBuffEffects,
+  classBuffs,
+  dropUntaughtBuffs,
   cleanTalents,
   conditionalBuffs,
   parseTalents,
@@ -234,6 +236,20 @@ describe("the class's stances and buffs", () => {
       { target: 'agility', value: 24, source: 'Conditional' },
       { target: 'block', value: 65, notCounted: 'unmodelled' },
     ])
+  })
+
+  it("has a talent's stance only while the talent is learned", () => {
+    const taught = { id: 400, spell: 400, name: 'Taught Stance', stance: true, groups: [-1], talent: 1, effects: [{ target: 'critMelee', value: 5 }] }
+    const withTaught = { ...cls, buffs: [...buffs, taught] } as unknown as ClassInfo
+    expect(classBuffs(withTaught, 7, {}).map((b) => b.id)).toEqual([100, 200, 300])
+    expect(classBuffs(withTaught, 7, { 1: 1 }).map((b) => b.id)).toEqual([100, 200, 300, 400])
+    // A link with the stance but not the talent counts nothing for it.
+    expect(classBuffEffects(withTaught, 7, { '400s': 1 })).toEqual([])
+    expect(classBuffEffects(withTaught, 7, { 1: 1, '400s': 1 })).toEqual([{ target: 'critMelee', value: 5, source: 'Conditional' }])
+    // Unlearning the talent switches its stance off; the others stay.
+    expect(dropUntaughtBuffs(withTaught, 7, { '300s': 1, '400s': 1 })).toEqual({ '300s': 1 })
+    const kept = { 1: 1, '400s': 1 }
+    expect(dropUntaughtBuffs(withTaught, 7, kept)).toBe(kept)
   })
 
   it('goes through a share link and storage', () => {

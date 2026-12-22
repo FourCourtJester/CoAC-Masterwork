@@ -12,6 +12,13 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-22',
+    headline: 'Stances from talents',
+    changes: [
+      'Stances and buffs a talent teaches are in Conditionals once the talent is learned: the Starcaller’s Aspect of the Cosmos and Aspect of the Goddess, the Knight of Xoroth’s Burning Blade, the Necromancer’s Fetid Ward and the Sun Cleric’s Vow of the Valkyr. Unlearning the talent switches its stance off.',
+    ],
+  },
+  {
+    date: '2026-12-22',
     headline: 'Game data from Spellbook',
     changes: [
       'The planner’s game data, icons and colours now come from Spellbook, the data that Masterwork, Hourglass and Vanguard share, so the three sites show the same items, spells and talents.',
