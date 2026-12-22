@@ -7,7 +7,7 @@
  */
 import type { ClassInfo, Consumable, ConsumableKind, Item } from '../../coac-spellbook/schema/schema.ts'
 import { chooseConsumable, consumableFits, type ConsumableChoices, type ConsumableSlot } from './consumables.ts'
-import { buffKey, conditionalBuffs, setClassBuff, setConditional, trackTalents, type TalentChoices } from './talents.ts'
+import { buffKey, classBuffs, conditionalBuffs, setClassBuff, setConditional, trackTalents, type TalentChoices } from './talents.ts'
 
 /** What was up in the game when the character was exported. */
 export interface GameState {
@@ -52,7 +52,7 @@ export function gameConditionals(
   state: GameState,
 ): TalentChoices {
   let next = choices
-  for (const buff of cls?.buffs ?? []) {
+  for (const buff of classBuffs(cls, specId, choices)) {
     const up = [buff.id, buff.spell, ...(buff.auras ?? [])].some((s) => state.auras.has(s))
     if (up) next = setClassBuff(cls, next, buff, true)
   }

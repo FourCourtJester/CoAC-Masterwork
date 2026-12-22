@@ -11,8 +11,10 @@ import {
   buffBoostsHad,
   buffKey,
   classBuffChoices,
+  classBuffs,
   classBuffKey,
   debuffKey,
+  dropUntaughtBuffs,
   hasDebuff,
   isConditionalEffect,
   uncounted,
@@ -108,6 +110,8 @@ export function TalentList({ cls, specId, track, className, specName, available,
     )
   }
   const tree = new TalentTree(cls, specId, choices)
+  // A stance or buff a talent teaches goes with the talent.
+  const commit = (next: TalentChoices) => onChoices(dropUntaughtBuffs(cls, specId, next))
   const setRank = (talent: TalentInfo, rank: number) => {
     const next = tree.withRank(talent, rank)
     // A debuff the talent puts on the target starts out kept up, and goes with the talent.
@@ -117,7 +121,7 @@ export function TalentList({ cls, specId, track, className, specName, available,
     }
     // A buff goes with its talent.
     if (rank === 0) delete next[buffKey(talent.id)]
-    onChoices(next)
+    commit(next)
   }
   // A choice: the talent in place of the other of its pair, whose buff and debuff go with it.
   const choose = (talent: TalentInfo) => {
@@ -128,7 +132,7 @@ export function TalentList({ cls, specId, track, className, specName, available,
       delete next[buffKey(other.id)]
     }
     if (hasDebuff(talent) && !tree.rank(talent)) next[debuffKey(talent.id)] = 1
-    onChoices(next)
+    commit(next)
   }
   // One option per tier: picking one clears the others; picking it again clears it.
   const pick = (tier: TrackTier, id: number) => {
@@ -143,7 +147,7 @@ export function TalentList({ cls, specId, track, className, specName, available,
       next[id] = 1
       if (tier.options.some((o) => o.id === id && hasDebuff(o))) next[debuffKey(id)] = 1
     }
-    onChoices(next)
+    commit(next)
   }
   const problems = tree.problems()
   const spec = specTrack(tree.specTree)
@@ -169,7 +173,7 @@ export function TalentList({ cls, specId, track, className, specName, available,
           specId={specId}
           onRank={setRank}
           onChoose={choose}
-          onReset={() => onChoices(tree.reset('class'))}
+          onReset={() => commit(tree.reset('class'))}
         />
       )}
       {!showSpec ? null : specName ? (
@@ -182,7 +186,7 @@ export function TalentList({ cls, specId, track, className, specName, available,
           specId={specId}
           onRank={setRank}
           onChoose={choose}
-          onReset={() => onChoices(tree.reset('spec'))}
+          onReset={() => commit(tree.reset('spec'))}
         />
       ) : (
         <p className="talent-empty">Choose a spec for the character (the pencil above) to see its talents.</p>
@@ -223,8 +227,8 @@ export function ConditionalList({ cls, specId, track, trackBuffs, conditional, r
     ...[...tree.classTree, ...tree.specTree].filter((t) => tree.rank(t) > 0 && hasDebuff(t)),
     ...picked.filter(hasDebuff),
   ]
-  const classBuffs = cls?.buffs ?? []
-  if (!classBuffs.length && !conditional.length && !debuffs.length && !racials.length) {
+  const buffs = classBuffs(cls, specId, choices)
+  if (!buffs.length && !conditional.length && !debuffs.length && !racials.length) {
     return (
       <p className="talent-empty">
         Nothing conditional yet: buffs the character casts, procs, forms and debuffs on the target show here once their talents are
@@ -234,7 +238,7 @@ export function ConditionalList({ cls, specId, track, trackBuffs, conditional, r
   }
   return (
     <div className="talent-trees">
-      {classBuffs.length > 0 && (
+      {buffs.length > 0 && (
         <ClassBuffs
           cls={cls!}
           specId={specId}
@@ -1208,10 +1212,10 @@ function ClassBuffs({
   choices: TalentChoices
   onBuff: (buff: ClassBuff, up: boolean) => void
 }) {
-  const buffs = cls.buffs ?? []
+  const buffs = classBuffs(cls, specId, choices)
   const ranks = talentRanks(cls, specId, choices)
   const talentName = new Map((cls.talents ?? []).map((t) => [t.id, t.name]))
-  const counted = new Set(activeClassBuffs(cls, choices).map((b) => b.id))
+  const counted = new Set(activeClassBuffs(cls, specId, choices).map((b) => b.id))
   // A buff's text and notes, the same in a list row or as one option of a choice.
   const body = (b: ClassBuff, id: string, tag: boolean) => {
     const reasons = [...new Set(b.effects.flatMap((e) => (uncounted(e) && !isConditionalEffect(e) ? [NOT_COUNTED[uncounted(e)!]] : [])))]
