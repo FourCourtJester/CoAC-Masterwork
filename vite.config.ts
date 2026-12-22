@@ -7,6 +7,8 @@ export default defineConfig({
   base: './',
   plugins: [react()],
   test: {
-    include: ['src/**/*.test.ts', 'scripts/**/*.test.ts'],
+    include: ['src/**/*.test.ts'],
+    // Spellbook's own tests need its extraction's packages, which Masterwork doesn't install.
+    exclude: ['coac-spellbook/**', 'node_modules/**'],
   },
 })

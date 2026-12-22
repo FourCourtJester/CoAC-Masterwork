@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Consumable, Item } from '../data/schema.ts'
+import type { Consumable, Item } from '../../coac-spellbook/schema/schema.ts'
 import {
   activeConsumables,
   chooseConsumable,

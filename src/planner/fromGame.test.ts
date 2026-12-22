@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { ClassInfo, Consumable, Item } from '../data/schema.ts'
+import type { ClassInfo, Consumable, Item } from '../../coac-spellbook/schema/schema.ts'
 import { gameConditionals, gameConsumables, parseGameState, type GameState } from './fromGame.ts'
 
 const state = (auras: number[], extra: Partial<GameState> = {}): GameState => ({ auras: new Set(auras), weaponEnchants: {}, ...extra })

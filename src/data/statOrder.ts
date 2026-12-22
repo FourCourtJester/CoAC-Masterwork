@@ -2,7 +2,7 @@
  * The order stats are shown in everywhere (tooltips, list rows, random rolls), following the
  * in-game tooltip: core stats, then resistances, then the green "Equip:" stats.
  */
-import { RESISTANCES, type Resistance, type StatKey } from './schema.ts'
+import { RESISTANCES, type Resistance, type StatKey } from '../../coac-spellbook/schema/schema.ts'
 
 /** Core stats, shown as plain white "+N Stat" lines. */
 export const CORE_STATS: StatKey[] = ['strength', 'agility', 'stamina', 'intellect', 'spirit', 'health', 'mana']

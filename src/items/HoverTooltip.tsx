@@ -1,6 +1,6 @@
 import { createContext, use, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import type { Enchant, Item } from '../data/schema.ts'
+import type { Enchant, Item } from '../../coac-spellbook/schema/schema.ts'
 import { EnchantTooltip } from './EnchantTooltip.tsx'
 import { ItemTooltip, RefTooltip, type ItemRefInfo } from './ItemTooltip.tsx'
 

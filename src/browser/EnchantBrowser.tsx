@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useSearchParams } from 'react-router'
 import { useItemData } from '../data/ItemDataContext.tsx'
-import type { Enchant } from '../data/schema.ts'
+import type { Enchant } from '../../coac-spellbook/schema/schema.ts'
 import { EnchantList, EnchantListHeader } from '../items/EnchantList.tsx'
 import { byEnchantRank, ENCHANT_SLOTS, enchantSlots } from '../planner/enchants.ts'
 

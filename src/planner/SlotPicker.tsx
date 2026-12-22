@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useItemData } from '../data/ItemDataContext.tsx'
-import type { Item, Proficiency, Wield } from '../data/schema.ts'
+import type { Item, Proficiency, Wield } from '../../coac-spellbook/schema/schema.ts'
 import { type ItemScore, ItemList, type ItemVariant } from '../browser/ItemList.tsx'
 import { filterOptions, ItemFilters } from '../browser/ItemFilters.tsx'
 import {

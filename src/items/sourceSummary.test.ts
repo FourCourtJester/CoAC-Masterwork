@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Item, ItemSource, MapInfo } from '../data/schema.ts'
+import type { Item, ItemSource, MapInfo } from '../../coac-spellbook/schema/schema.ts'
 import { sourceSummary } from './sourceSummary.ts'
 
 const maps = new Map<number, MapInfo>([

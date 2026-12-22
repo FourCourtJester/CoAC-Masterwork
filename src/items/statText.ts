@@ -1,4 +1,4 @@
-import { type Item, RESISTANCES, STAT_LABELS, type StatKey } from '../data/schema.ts'
+import { type Item, RESISTANCES, STAT_LABELS, type StatKey } from '../../coac-spellbook/schema/schema.ts'
 import { type StatLine, statLines } from '../data/statOrder.ts'
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)

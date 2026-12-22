@@ -6,7 +6,7 @@ import { HoverTooltipProvider } from './items/HoverTooltip.tsx'
 import { ItemDetail } from './items/ItemDetail.tsx'
 import { Planner } from './planner/Planner.tsx'
 import { phaseLabel } from './data/phase.ts'
-import { ADDON_URL, COAC_CREST, COAC_DOMAIN, COAC_SITE, REPO_URL, SIBLING_SITES } from './data/links.ts'
+import { ADDON_URL, COAC_CREST, COAC_DOMAIN, COAC_SITE, REPO_URL, SIBLING_SITES, SPELLBOOK_PAGES } from './data/links.ts'
 import { useState } from 'react'
 import { HelpDialog } from './ui/HelpDialog.tsx'
 import { Icon } from './ui/icons.tsx'
@@ -67,7 +67,7 @@ function Layout() {
               aria-label={`${site.name}, in a new tab`}
               data-tip={`${site.name}\n${site.tip} Opens in a new tab.`}
             >
-              <img src={`${import.meta.env.BASE_URL}sites/${site.logo}.svg`} alt="" width={26} height={26} />
+              <img src={`${SPELLBOOK_PAGES}sites/${site.logo}.svg`} alt="" width={26} height={26} />
             </a>
           ))}
           <span className="app-divider app-divider-end" aria-hidden="true" />

@@ -1,5 +1,5 @@
-import { CONSUMABLE_SLOT_ICONS } from '../data/consumableIcons.ts'
-import type { Consumable, Item, TalentEffect } from '../data/schema.ts'
+import { CONSUMABLE_SLOT_ICONS } from '../../coac-spellbook/schema/consumableIcons.ts'
+import type { Consumable, Item, TalentEffect } from '../../coac-spellbook/schema/schema.ts'
 import { GameText } from '../items/GameText.tsx'
 import { ItemIcon } from '../items/ItemIcon.tsx'
 import { itemStatsShort } from '../items/statText.ts'

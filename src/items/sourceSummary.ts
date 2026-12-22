@@ -3,7 +3,7 @@
  * name, "Random drop", "Vendor", "Quest", "Crafted"...) and a detail line (where, or which one).
  */
 import { DIFFICULTY_LABELS } from '../data/labels.ts'
-import type { Item, ItemSource, MapInfo, SourceType } from '../data/schema.ts'
+import type { Item, ItemSource, MapInfo, SourceType } from '../../coac-spellbook/schema/schema.ts'
 
 export interface SourceSummary {
   label: string

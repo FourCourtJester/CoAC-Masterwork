@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Item, ItemDataFile } from '../data/schema.ts'
+import type { Item, ItemDataFile } from '../../coac-spellbook/schema/schema.ts'
 import { equippedItems, findRoll, itemRolls, rollIds, withRoll } from './rolls.ts'
 
 describe('itemRolls', () => {

@@ -447,13 +447,15 @@ at 60, +7 mana is 6), which are lower at 60 by design.
 ```
 coa-gear-planner/
   PLAN.md          this file
-  README.md        user-facing description (write after phase 2)
-  scripts/         extraction
-  public/data/     generated JSON
+  README.md        user-facing description
+  coac-spellbook/  the shared data, schema and extraction (submodule, pinned to a data-* tag)
+  scripts/         sync-data.mjs: copies the pinned data into public/ before dev and build
   src/             app
 ```
+
+Since 2026-12-22 the extraction lives in Spellbook (FourCourtJester/CoAC-Spellbook). The pipeline
+notes above (`npm run update`, `scripts/extract`, `config/`) describe it as it was built here.
 
 Pull requests to `main` publish the site, so each one updates the changelog in `src/changelog.ts`
 (the planner's Changelog box) at the same time. The pull request template has the checklist.
 
-Do not commit the 93 MB zip or the 208 MB extracted SQL. Generate the JSON in the repo and commit only the output, or fetch the zip in CI.

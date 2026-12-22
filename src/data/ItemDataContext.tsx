@@ -1,6 +1,6 @@
 import { createContext, use, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { indexedDbCache, loadItemData } from './loadItems.ts'
-import type { Consumable, Enchant, Item, ItemDataFile, MapInfo } from './schema.ts'
+import type { Consumable, Enchant, Item, ItemDataFile, MapInfo } from '../../coac-spellbook/schema/schema.ts'
 
 export interface ItemData {
   file: ItemDataFile

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { ClassInfo, Item, RaceInfo, TalentEffect } from '../data/schema.ts'
+import type { ClassInfo, Item, RaceInfo, TalentEffect } from '../../coac-spellbook/schema/schema.ts'
 import { CONSUMABLES, type SourcedEffect } from './talents.ts'
 import { statTotals } from './totals.ts'
 

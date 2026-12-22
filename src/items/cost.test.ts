@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { ItemSource } from '../data/schema.ts'
+import type { ItemSource } from '../../coac-spellbook/schema/schema.ts'
 import { costText, formatMoney, partText, reagentsText, reputationText, rowCostParts } from './cost.ts'
 
 const refs = {

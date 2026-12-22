@@ -2,7 +2,7 @@
  * A planned character: class, race and the item in each gear slot. Builds live in the URL (so a link
  * shares one) and in the browser's storage (so the planner reopens on the last one).
  */
-import type { ClassInfo, Enchant, Item, Proficiency, Wield } from '../data/schema.ts'
+import type { ClassInfo, Enchant, Item, Proficiency, Wield } from '../../coac-spellbook/schema/schema.ts'
 import { parseWeights, serializeWeights, type Weights } from './statLines.ts'
 import { parseTalents, serializeTalents, type TalentChoices } from './talents.ts'
 import { parseRolls, type RollIds, serializeRolls } from './rolls.ts'

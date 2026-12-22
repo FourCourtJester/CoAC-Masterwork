@@ -32,64 +32,31 @@ npm run dev
 npm test
 ```
 
-## Item data
+## Game data
 
-**To refresh the data, run `npm run update` (details in [docs/updating-data.md](docs/updating-data.md)).** It covers extracting
-the client DBC files, rebuilding, changing phases, and troubleshooting.
+The planner extracts nothing itself. Its data (items, enchants, consumables, spells, talents and
+classes), the schema it codes against, and the shared icons, talent backgrounds and colours come from
+[Spellbook](https://github.com/FourCourtJester/CoAC-Spellbook), which Masterwork, Hourglass and
+Vanguard share. Spellbook is pinned as the `coac-spellbook/` submodule at a `data-*` tag.
 
-The app reads `public/data/items.json`, generated from the CoAC server repository
-([Conquest-of-AzerothCore/azerothcore-wotlk-coa](https://github.com/Conquest-of-AzerothCore/azerothcore-wotlk-coa)).
-The generated file is committed, so you only need the pipeline to refresh it.
+Clone with `git clone --recurse-submodules`, or run `git submodule update --init` in an existing
+clone. `npm run dev` and `npm run build` copy the pinned data into `public/data/` first (`npm run
+sync`). The icons, talent backgrounds and site logos load from Spellbook's Pages.
 
-The pipeline has three steps (plus the client's DBC files and icons, which `npm run update` also
-extracts):
+To take a new data release:
 
-1. `npm run data:fetch` makes a shallow, sparse clone of the server repository into `data/server`:
-   the world database package, the SQL updates and the modules' SQL. The source repository and ref
-   are set in `config/data-source.json`.
-2. `npm run data:build-db` builds the world database in MySQL 8 the way the server does: it imports
-   the package, applies every SQL update and module SQL file in the server updater's order, and
-   dumps the tables the extractor needs into `data/cache/world`. It takes about 10 minutes.
-3. `npm run data:extract` turns those tables into `public/data/items.json`.
+```bash
+git -C coac-spellbook fetch --tags
+```
 
-`npm run data` runs all three against a local MySQL. With Docker instead of a local MySQL, run
-`npm run data:docker`. It starts the `mysql` service from `docker-compose.yml` and runs the
-client commands inside that container.
+```bash
+git -C coac-spellbook checkout data-<version>
+```
 
-For a quick look without MySQL, `npm run data:extract -- --package-only` reads the package zip
-directly. That data is missing the server's later SQL updates, so don't commit it.
-
-### Content phases
-
-`config/content.json` controls which content is included:
-
-- `currentPhase`: the highest phase to include. Override it for one run with
-  `npm run data:extract -- --phase 2`.
-- `phases`: the phase list, each with an optional `levelCap` (highest required level of gear, and
-  highest quest level) and `itemLevelCap` (highest item level, or caps by quality such as
-  `{ "default": 65, "epic": 61 }`).
-- `maps`: the phase of each map. Unlisted maps use `defaultPhase`.
-- `difficultyPhases`: the earliest phase for Heroic (1), Mythic (2) and Ascended (3) drops.
-- `pvpPhase` and `pvpStats`: hold PvP gear back to a later phase. Not set: PvP gear is
-  included like any other.
-- `crafting`: which professions count and the highest skill rank.
-- `vendorLists`: vendor lists that NPC scripts open (marks and token exchanges), with a name,
-  the NPCs that open them, and a phase.
-- `sourcePhases`: pins individual sources, for example `"vendor:12785": 2`.
-- `includeItems` and `excludeItems`: per-item overrides.
-
-An item is included when one of its sources is available in a phase up to `currentPhase`. Quest
-rewards also wait for their prerequisite quests and their required and starting items, crafted
-items for their recipe, and items from containers for the container.
-
-Sources the data can't place (vendor lists not in `vendorLists`, creatures with no known map) are
-listed in `reports/unplaced-sources.json` after each extraction.
+Then commit the new pin. Requests for new fields or data fixes go to Spellbook.
 
 ### Known gaps
 
-- Random suffix rolls ("of the Bear" style) need `RandPropPoints.dbc`; durations and radii in spell
-  text need `SpellDuration.dbc` and `SpellRadius.dbc`; vendor token prices need
-  `ItemExtendedCost.dbc`; faction names need `Faction.dbc`. `npm run update` extracts them all.
 - Fishing isn't modelled as a source, so crafts needing fish (mostly cooking) count as blocked.
 - Some raid loot comes from caches filled by C++ when opened (Cache of the Fire Lord, Manastorm
   caches), so the data can't see it.
@@ -102,11 +69,11 @@ as [Hourglass](https://github.com/FourCourtJester/coac-hourglass).
 That license covers only the code written for this project. It doesn't cover the game material the
 planner shows, which belongs to its owners and isn't ours to license:
 
-- Item, spell, talent and class data under `public/data/` is extracted from the
+- Item, spell, talent and class data (from Spellbook) is extracted from the
   [Conquest of AzerothCore server repository](https://github.com/Conquest-of-AzerothCore/azerothcore-wotlk-coa)
   (GPL-2.0) and the game client. CoAC's custom content (its classes, items and systems) is the CoAC
   team's.
-- Icons, artwork and other client assets under `public/` are Blizzard Entertainment's.
+- Icons, artwork and other client assets (served from Spellbook) are Blizzard Entertainment's.
 
 World of Warcraft and Blizzard Entertainment are trademarks or registered trademarks of Blizzard
 Entertainment, Inc. This is a free, unofficial fan project, not affiliated with or endorsed by

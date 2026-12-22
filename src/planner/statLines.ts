@@ -3,7 +3,7 @@
  * character's totals and from an item. Each has a stable id: the key of its weight in saved
  * characters and share links.
  */
-import { type CritCurve, type Item, RESISTANCES, type RatingKind, type Resistance, type StatKey } from '../data/schema.ts'
+import { type CritCurve, type Item, RESISTANCES, type RatingKind, type Resistance, type StatKey } from '../../coac-spellbook/schema/schema.ts'
 import { dps } from '../browser/query.ts'
 import { WEAPON_SUBCLASSES } from '../data/labels.ts'
 import { CONDITIONAL, CONSUMABLES } from './talents.ts'

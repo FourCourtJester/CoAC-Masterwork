@@ -1,7 +1,7 @@
 /**
  * Display names for game enums used in item data. Values follow the 3.3.5 client that CoAC runs on.
  */
-import { INVENTORY_TYPES, QUALITY_NAMES, type SourceType } from './schema.ts'
+import { INVENTORY_TYPES, QUALITY_NAMES, type SourceType } from '../../coac-spellbook/schema/schema.ts'
 
 export const ITEM_CLASS_WEAPON = 2
 export const ITEM_CLASS_ARMOR = 4

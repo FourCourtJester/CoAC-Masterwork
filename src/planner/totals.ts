@@ -5,7 +5,7 @@
  * their own, and the rest borrow those of the standard class they're built on (`fallback`).
  */
 import { CONSUMABLES, type SourcedEffect } from './talents.ts'
-import type { ClassInfo, Item, PrimaryStats, RaceInfo, RaceTrait, Resistance, StatKey, StatSource, TalentEffect } from '../data/schema.ts'
+import type { ClassInfo, Item, PrimaryStats, RaceInfo, RaceTrait, Resistance, StatKey, StatSource, TalentEffect } from '../../coac-spellbook/schema/schema.ts'
 import { dps } from '../browser/query.ts'
 
 /** Talent bonuses counted in percentage points (crit, hit...), expertise points or defense skill. */

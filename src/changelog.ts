@@ -11,6 +11,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-22',
+    headline: 'Game data from Spellbook',
+    changes: [
+      'The planner’s game data, icons and colours now come from Spellbook, the data that Masterwork, Hourglass and Vanguard share, so the three sites show the same items, spells and talents.',
+      'The talent trees show their artwork behind them again.',
+    ],
+  },
+  {
     date: '2026-12-21',
     headline: 'Weapons and armor that talents teach',
     changes: [

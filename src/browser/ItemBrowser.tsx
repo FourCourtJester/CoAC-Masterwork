@@ -7,7 +7,7 @@ import { ItemList } from './ItemList.tsx'
 import { type SourceCategory, sourceCategory } from '../items/sourceCategory.ts'
 import { sourceSummary, type SourceSummary } from '../items/sourceSummary.ts'
 import { SLOTS, WEAPON_TYPES } from '../data/labels.ts'
-import type { Item } from '../data/schema.ts'
+import type { Item } from '../../coac-spellbook/schema/schema.ts'
 import { itemRolls, withRoll } from '../planner/rolls.ts'
 import {
   clearFilters,

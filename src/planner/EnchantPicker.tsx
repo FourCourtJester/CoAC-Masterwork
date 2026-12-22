@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useItemData } from '../data/ItemDataContext.tsx'
-import type { Enchant, Item } from '../data/schema.ts'
+import type { Enchant, Item } from '../../coac-spellbook/schema/schema.ts'
 import type { ItemScore } from '../browser/ItemList.tsx'
 import { EnchantList } from '../items/EnchantList.tsx'
 import { Icon } from '../ui/icons.tsx'
