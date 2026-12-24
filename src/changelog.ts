@@ -11,6 +11,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-24',
+    headline: '81 new items',
+    changes: [
+      '81 items are new, for required levels 10 to 58. Most are rewards from the leveling quests CoAC has restored, such as Choker of Thel’dralor, Fel Infused Rifle and Staff of Dun Algaz. The rest drop from Lifarion, Ilvission, Enocia, Rethysria, Afyllian, Nesrixia and the Fel Cannon Prototype, are sold by Morghast, or come from the Kobold Treasure and Troll Treasure chests.',
+      'Blue Dragonscale Armor Kit has its icon instead of a question mark.',
+      'The game data is from the 24 December server.',
+    ],
+  },
+  {
     date: '2026-12-22',
     headline: 'Browser translation',
     changes: [
