@@ -12,10 +12,10 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-25',
-    headline: 'Pickups the server switched off',
+    headline: 'Two epics that can’t be looted yet',
     changes: [
-      'The planner no longer lists world pickups the server has switched off. The level 64 epic Apothecary’s Lantern is gone, since its pickup was the only way to get it. The normal Lantern and its Guardian of Time upgrade are still here. If a saved character wears the epic one, that slot says the item isn’t in this phase: pick another.',
-      'Eight items now show only their quest as a source: Bonechopper, Apprentice’s Cane, Dustworn Saber, Junglewood Recurve, Icehide Cloak, Goldshire Traveler’s Boots, Defias Turncoat’s Jerkin and Scholar’s Ring of Enlightenment.',
+      'The level 64 epic Apothecary’s Lantern and Vial of Dread Water are gone for now. The server has switched off the Lantern’s pickup, and the Vial’s pickup gives the level 60 version. The level 60 versions of both are still here. If a saved character wears one of the epics, that slot says the item isn’t in this phase: pick another.',
+      'Eight items now show only their quest as a source, because the server has switched off their pickups: Bonechopper, Apprentice’s Cane, Dustworn Saber, Junglewood Recurve, Icehide Cloak, Goldshire Traveler’s Boots, Defias Turncoat’s Jerkin and Scholar’s Ring of Enlightenment.',
       'Forbidden Fruit is now listed only in the Eastern Kingdoms, and Spitelash Warbanner only in Kalimdor.',
     ],
   },
