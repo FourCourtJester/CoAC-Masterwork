@@ -2527,6 +2527,7 @@ button.enchant-row:hover {
 .slot-picker .item-list-wrap {
   flex: 1;
   min-height: 0;
+  container: picker-list / inline-size;
 }
 
 /* Over the video: the picker's list lets it show through. */
@@ -3009,9 +3010,30 @@ button.enchant-row:hover {
   align-items: center;
   gap: 2px 8px;
   max-height: 44px;
+  container: cost / inline-size;
   white-space: nowrap;
   font-size: 0.82em;
   color: var(--muted);
+}
+
+/* Five or more materials don't fit two lines of a narrow column: smaller icons make it three. */
+.item-row > .item-row-cost:has(> :nth-child(5)) {
+  gap: 1px 6px;
+}
+
+@container cost (max-width: 165px) {
+  .cost-item:nth-child(n + 5),
+  .cost-item:has(~ :nth-child(5)) {
+    gap: 2px;
+    font-size: 0.85em;
+    line-height: 14px;
+  }
+
+  .cost-item:nth-child(n + 5) .item-icon,
+  .cost-item:has(~ :nth-child(5)) .item-icon {
+    width: 14px;
+    height: 14px;
+  }
 }
 
 .item-list-header {
@@ -3280,6 +3302,22 @@ button.enchant-row:hover {
   }
 }
 
+/* A narrow slot picker beside the gear: tighter columns, so a long cost still fits on three lines. */
+@media (min-width: 641px) {
+  @container picker-list (max-width: 640px) {
+    .item-list-header:not(.enchant-list-header),
+    .item-row {
+      grid-template-columns: 36px minmax(0, 1.2fr) minmax(0, 1fr) minmax(106px, 1fr) 56px;
+      column-gap: 8px;
+    }
+
+    .item-list-scored .item-list-header:not(.enchant-list-header),
+    .item-list-scored .item-row {
+      grid-template-columns: 36px minmax(0, 1.2fr) 64px minmax(0, 1fr) minmax(106px, 1fr) 56px;
+    }
+  }
+}
+
 /* Phones: four short lines (name and item level, type, stats, source), so nothing is squeezed. */
 @media (max-width: 640px) {
   .item-list-header {
@@ -3314,6 +3352,10 @@ button.enchant-row:hover {
   .item-row-source { grid-area: source; font-size: 0.82em; }
   .item-row-place { grid-area: place; }
   .item-row > .item-row-cost { max-height: 22px; }
+
+  /* The cost has one line here: on the smallest phones, eight materials need a tighter gap. */
+  .item-row > .item-row-cost:has(> :nth-child(7)) { gap: 1px 2px; }
+  .item-row-cost:has(> :nth-child(7)) .cost-item { gap: 2px; font-size: 0.92em; }
 
   .item-list-scored .item-row {
     grid-template-columns: 36px auto minmax(0, 1fr) auto;
