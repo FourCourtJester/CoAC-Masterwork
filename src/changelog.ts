@@ -12,6 +12,15 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-27',
+    headline: 'Enchants nobody can learn yet',
+    changes: [
+      '25 enchants are gone for now, because nothing on the server gives their recipe. Cloak: Dragon Fire, Draconic Might, Blazing and the six Cloak Linings. Gloves: Minor Blasting and Minor Expertise. Bracers: Minor Expertise, Spell Penetration, Serration, Swiftness, Superior Agility and Accuracy. Boots: Greater Spirit and Expertise Rating. Shield: Expertise Rating, Superior Stamina, Spell Power and Defense. Also Radley’s Scope and Mossflayer Armor Patch.',
+      'Two consumables are gone for the same reason: Dirge’s Nevermelt Ice Cream and Brilliant Alchemist Oil.',
+      'If a saved character or link uses one of these, it still opens, but that enchant or consumable slot is empty and its stats aren’t counted: pick another. They’ll return if the server adds their recipes.',
+    ],
+  },
+  {
+    date: '2026-12-27',
     headline: 'Abyssal Council gear and tier 0.5',
     changes: [
       '45 items from the Abyssal Council in Silithus are new: 36 drop from the Templars, Dukes and Lords, and 9 come from Bor Wildmane’s Bag, Sack and Chest of Spoils. Many of the armor pieces have a random enchant to choose.',
