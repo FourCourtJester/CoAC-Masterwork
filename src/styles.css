@@ -3188,6 +3188,8 @@ button.enchant-row:hover {
 /* A dot and a small indent: the roll belongs to the item above. */
 .item-row-variant .item-row-icon {
   padding-left: 12px;
+  /* The indent pushes the icon past its column, into the gap: don't cut it off there. */
+  overflow: visible;
 }
 
 .item-row-variant .item-row-name {
