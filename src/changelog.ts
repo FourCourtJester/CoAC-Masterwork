@@ -12,6 +12,13 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-27',
+    headline: 'Whole icons on random rolls',
+    changes: [
+      'When you open a crafted item’s random rolls in the slot picker, each roll’s icon shows in full. The right side was cut off.',
+    ],
+  },
+  {
+    date: '2026-12-27',
     headline: 'Enchants nobody can learn yet',
     changes: [
       '25 enchants are gone for now, because nothing on the server gives their recipe. Cloak: Dragon Fire, Draconic Might, Blazing and the six Cloak Linings. Gloves: Minor Blasting and Minor Expertise. Bracers: Minor Expertise, Spell Penetration, Serration, Swiftness, Superior Agility and Accuracy. Boots: Greater Spirit and Expertise Rating. Shield: Expertise Rating, Superior Stamina, Spell Power and Defense. Also Radley’s Scope and Mossflayer Armor Patch.',
