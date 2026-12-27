@@ -11,6 +11,17 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-27',
+    headline: 'Abyssal Council gear and tier 0.5',
+    changes: [
+      '45 items from the Abyssal Council in Silithus are new: 36 drop from the Templars, Dukes and Lords, and 9 come from Bor Wildmane’s Bag, Sack and Chest of Spoils. Many of the armor pieces have a random enchant to choose.',
+      'The helms and chests of nine tier 0.5 sets are here, from the quest Saving the Best for Last: Heroism, Darkmantle, Beastmaster, Sorcerer’s, Deathmist, Virtuous, Soulforge, The Five Thunders and Feralheart.',
+      'Six High-Risk chest enchants are new: Flamescale (6 haste), Devilsaur (8 crit), Magescale (8 expertise), Scorpion Strike (5 hit), Earth Warder (5 defense and 10% more threat) and Riverscale (10% less threat) Gambesons. Threat isn’t counted in the totals.',
+      '53 consumables are new: 11 Distilled Flasks, 32 Fused foods and 10 other foods and drinks.',
+      'The game data is from the 25 December server.',
+    ],
+  },
+  {
     date: '2026-12-25',
     headline: 'Two epics that can’t be looted yet',
     changes: [
