@@ -16,6 +16,12 @@ export function enchantFits(
   return true
 }
 
+/** The enchant with its text as shown: the game's own starts with "Equip: " for a few of its procs only. */
+export function displayEnchant(enchant: Enchant): Enchant {
+  const text = enchant.text.replace(/^Equip: /, '')
+  return text === enchant.text ? enchant : { ...enchant, text }
+}
+
 const PRIMARY_STATS = ['strength', 'agility', 'stamina', 'intellect', 'spirit'] as const
 
 /**

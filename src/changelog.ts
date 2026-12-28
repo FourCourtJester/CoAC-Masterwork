@@ -12,6 +12,13 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-28',
+    headline: 'Matching labels for weapon enchants',
+    changes: [
+      'Ninja’s Focus, Unstoppable Assault, Spellbinder’s Rage, Grovewarden’s Blessing and Arcane Artillery no longer start with “Equip:”, like the other weapon enchants.',
+    ],
+  },
+  {
+    date: '2026-12-28',
     headline: 'Readable sort buttons on phones',
     changes: [
       'On phones, the Name and Score buttons above the slot picker’s items no longer overlap.',
