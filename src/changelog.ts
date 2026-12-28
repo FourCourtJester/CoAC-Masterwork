@@ -12,6 +12,14 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-28',
+    headline: 'Readable sort buttons on phones',
+    changes: [
+      'On phones, the Name and Score buttons above the slot picker’s items no longer overlap.',
+      'The Cost label is gone from that row on phones, where it only took up space: costs still show on each item.',
+    ],
+  },
+  {
+    date: '2026-12-28',
     headline: 'Every material in the Cost column',
     changes: [
       'Crafted items with a long list of materials show all of them in the Cost column. In narrower windows, the last few icons were hidden.',
