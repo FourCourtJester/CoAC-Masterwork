@@ -4,6 +4,7 @@ import {
   appliedEnchants,
   byEnchantRank,
   cleanEnchants,
+  displayEnchant,
   enchantFits,
   enchantItem,
   enchantShort,
@@ -146,5 +147,18 @@ describe('enchantShort', () => {
     expect(enchantShort(enchant(22, { text: 'Crusader', partial: true }))).toBe('Crusader')
     expect(enchantShort(enchant(23, { text: '+30 Armor', armor: 30 }))).toBe('+30 Armor')
     expect(enchantShort(enchant(24, { text: 'Minor Speed' }))).toBe('Minor Speed')
+  })
+})
+
+describe('displayEnchant', () => {
+  it('drops the "Equip: " a few procs start with, and leaves the data as it was', () => {
+    const focus = enchant(28, { text: "Equip: Ninja's Focus", partial: true })
+    expect(displayEnchant(focus)).toEqual({ ...focus, text: "Ninja's Focus" })
+    expect(focus.text).toBe("Equip: Ninja's Focus")
+  })
+
+  it('keeps any other text', () => {
+    const crusader = enchant(29, { text: 'Crusader', partial: true })
+    expect(displayEnchant(crusader)).toBe(crusader)
   })
 })
