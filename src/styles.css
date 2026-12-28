@@ -3320,9 +3320,20 @@ button.enchant-row:hover {
 
 /* Phones: four short lines (name and item level, type, stats, source), so nothing is squeezed. */
 @media (max-width: 640px) {
+  /* The labels no longer sit over columns: a row of sort buttons, wrapping if it has to. */
   .item-list-header {
-    grid-template-columns: repeat(4, auto);
-    justify-content: start;
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 12px;
+  }
+
+  .item-list-header .sort-button {
+    white-space: nowrap;
+  }
+
+  /* Not a sort button, so it says nothing here. */
+  .item-list-header .col-cost {
+    display: none;
   }
 
   .sort-button.col-ilvl {
