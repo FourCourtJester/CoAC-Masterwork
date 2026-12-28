@@ -11,7 +11,7 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
-    date: '2026-12-27',
+    date: '2026-12-28',
     headline: 'Every material in the Cost column',
     changes: [
       'Crafted items with a long list of materials show all of them in the Cost column. In narrower windows, the last few icons were hidden.',
