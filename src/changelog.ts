@@ -12,6 +12,15 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-30',
+    headline: 'Heroic, Mythic and Ascended Zul’Gurub',
+    changes: [
+      'The Zul’Gurub preview now covers all four difficulties, with 399 more items. Each version is a separate item with its own item level, and says Heroic, Mythic or Ascended next to its Preview label; Normal has no label.',
+      'Pieces of a Zandalar set count together towards its bonuses, whatever their difficulty.',
+      '373 more Heroic and Mythic dungeon items, such as the Necropile and Savage Gladiator sets, now say so in the Source column.',
+    ],
+  },
+  {
+    date: '2026-12-30',
     headline: 'Preview Zul’Gurub’s gear',
     changes: [
       'Turn on “Preview Zul’Gurub” above a list to plan with what comes in Phase 2: 1,465 items, 14 enchants and 3 consumables. It’s off to start with, and everything in it is marked Preview: none of it is in the game yet, and it may still change.',
