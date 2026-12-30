@@ -41,6 +41,15 @@ describe('collapseVersions', () => {
     expect([...versions]).toEqual([[4, [ascended, mythic, heroic, normal]]])
     expect(collapseVersions([normal, other, heroic]).items).toEqual([other, heroic])
   })
+  it('shows the version that scores best, at its place, and the highest between equals', () => {
+    const other = item(9, 70, undefined, { name: 'Other' })
+    const scores = new Map([[heroic, 120], [other, 90], [ascended, 70], [mythic, 70], [normal, 50]])
+    const list = [heroic, other, mythic, ascended, normal]
+    const { items, versions } = collapseVersions(list, (i) => scores.get(i)!)
+    expect(items).toEqual([heroic, other])
+    expect([...versions]).toEqual([[2, [ascended, mythic, heroic, normal]]])
+    expect(collapseVersions([other, mythic, ascended, normal], (i) => scores.get(i)!).items).toEqual([other, ascended])
+  })
   it('leaves an item with one version left as it is', () => {
     const list = [heroic]
     const { items, versions } = collapseVersions(list)

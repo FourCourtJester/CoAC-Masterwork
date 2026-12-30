@@ -95,7 +95,7 @@ interface Props {
   variants?: (item: Item) => ItemVariant[]
   /** Items whose versions show without a click (found by a version's name); a click hides them. */
   openVariants?: (item: Item) => boolean
-  /** Whether opening an item's difficulties also opens the rolls of the highest. */
+  /** Whether opening an item's difficulties also opens the rolls of the one in `items`. */
   openFirst?: (item: Item) => boolean
   /** The selected item's version, to mark it. */
   selectedVariant?: string
@@ -138,8 +138,8 @@ export function ItemList({
   )
   const isVersionOpen = useCallback(
     (item: Item, version: Item) =>
-      openVersion.has(item.id) ? openVersion.get(item.id) === version.id : !!openFirst?.(item) && versions?.get(item.id)?.[0] === version,
-    [openVersion, openFirst, versions],
+      openVersion.has(item.id) ? openVersion.get(item.id) === version.id : !!openFirst?.(item) && version === item,
+    [openVersion, openFirst],
   )
   const scroller = useRef<HTMLDivElement>(null)
   const [scrollTop, setScrollTop] = useState(0)

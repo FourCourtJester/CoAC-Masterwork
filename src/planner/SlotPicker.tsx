@@ -175,7 +175,7 @@ export function SlotPicker({
     [search, rollsOf],
   )
 
-  // After certain rolls, the highest difficulty's show at once; after the item, its difficulties do.
+  // After certain rolls, those of the entry's own difficulty show at once; after the item, its difficulties do.
   const openFirst = useMemo(
     () => (statFilters.length > 0 ? () => true : openVariants),
     [statFilters, openVariants],
@@ -194,7 +194,8 @@ export function SlotPicker({
     }
   }, [rollsOf, scoreItem])
 
-  // The difficulties of an item share an entry, at the place of the highest one that's left.
+  // The difficulties of an item share an entry, as the one that scores best of those left: a Heroic
+  // piece can roll better stats than the Mythic one has. By item level it's the highest.
   const { items: results, versions } = useMemo(() => {
     const base = filterItems(
       inHand,
@@ -209,8 +210,8 @@ export function SlotPicker({
         (a, b) => (group ? group.get(a)! - group.get(b)! : 0) || (descending ? scoreOf(b) - scoreOf(a) : scoreOf(a) - scoreOf(b)),
       )
     }
-    return collapseVersions(base)
-  }, [inHand, query, sort, descending, sourceOf, categoryOf, scoreOf, rolledForms])
+    return collapseVersions(base, scoring && sort !== 'tier' ? scoreOf : undefined)
+  }, [inHand, query, sort, scoring, descending, sourceOf, categoryOf, scoreOf, rolledForms])
 
   const equipped = equippedId !== undefined ? itemsById.get(equippedId) : undefined
   // The equipped roll, as listed (a key saved as only a suffix finds its first roll).
