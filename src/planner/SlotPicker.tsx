@@ -13,9 +13,9 @@ import {
   matchesSearch,
   matchesStatFilters,
 } from '../browser/query.ts'
-import { PreviewSwitch } from '../items/Preview.tsx'
 import { type SourceCategory, sourceCategory } from '../items/sourceCategory.ts'
 import type { SourceSummary } from '../items/sourceSummary.ts'
+import { collapseVersions } from '../items/versions.ts'
 import { Icon } from '../ui/icons.tsx'
 import { canUse, type GearSlot } from './build.ts'
 import { hasWeights, itemScore, type Weights } from './statLines.ts'
@@ -175,6 +175,12 @@ export function SlotPicker({
     [search, rollsOf],
   )
 
+  // After certain rolls, the highest difficulty's show at once; after the item, its difficulties do.
+  const openFirst = useMemo(
+    () => (statFilters.length > 0 ? () => true : openVariants),
+    [statFilters, openVariants],
+  )
+
   // Offer only the choices this slot's items (and their rolls) have; stats most common first.
   const options = useMemo(() => filterOptions(inHand, categoryOf, rolledForms), [inHand, categoryOf, rolledForms])
 
@@ -188,7 +194,8 @@ export function SlotPicker({
     }
   }, [rollsOf, scoreItem])
 
-  const results = useMemo(() => {
+  // The difficulties of an item share an entry, at the place of the highest one that's left.
+  const { items: results, versions } = useMemo(() => {
     const base = filterItems(
       inHand,
       // Score sorts below, from the tier order (so equal scores keep it).
@@ -202,7 +209,7 @@ export function SlotPicker({
         (a, b) => (group ? group.get(a)! - group.get(b)! : 0) || (descending ? scoreOf(b) - scoreOf(a) : scoreOf(a) - scoreOf(b)),
       )
     }
-    return base
+    return collapseVersions(base)
   }, [inHand, query, sort, descending, sourceOf, categoryOf, scoreOf, rolledForms])
 
   const equipped = equippedId !== undefined ? itemsById.get(equippedId) : undefined
@@ -287,16 +294,17 @@ export function SlotPicker({
             Clear filters
           </button>
         )}
-        <PreviewSwitch />
       </div>
 
       <ItemList
         items={results}
+        versions={versions}
         selectedId={equippedId}
         // Items with random rolls are picked by roll: their own row only opens the list.
         onSelect={(item, roll) => onPick(item, roll)}
         variants={variants}
         openVariants={openVariants}
+        openFirst={openFirst}
         selectedVariant={equippedRolled?.roll.key ?? equippedRoll}
         sourceOf={sourceOf}
         // The Item level column sorts by tier (quality, then item level).

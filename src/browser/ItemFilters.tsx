@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { ARMOR_TYPES, ITEM_CLASS_ARMOR, SLOTS, WEAPON_TYPES } from '../data/labels.ts'
 import { STAT_LABELS, type Item, type MapInfo, type StatKey } from '../../coac-spellbook/schema/schema.ts'
 import { SOURCE_CATEGORIES, SOURCE_CATEGORY_LABELS, type SourceCategory } from '../items/sourceCategory.ts'
+import { UpcomingMenu } from '../items/Upcoming.tsx'
 import { groupStatKeys } from '../planner/statLines.ts'
 import {
   LOCATION_GROUPS,
@@ -260,16 +261,19 @@ export function ItemFilters({ query, onChange, options, weapons, browser = false
           <option value="">No grouping</option>
           <option value="type">Group by type</option>
         </select>
-        {effects.length > 0 && (
-          <select value={query.effect} onChange={(e) => set('effect', e.target.value as EffectFilter | '')} aria-label="Special effects">
-            <option value="">Special effects: any</option>
-            {effects.map((e) => (
-              <option key={e.key} value={e.key}>
-                {e.label}
-              </option>
-            ))}
-          </select>
-        )}
+        <div className="filter-with-cog">
+          {effects.length > 0 && (
+            <select value={query.effect} onChange={(e) => set('effect', e.target.value as EffectFilter | '')} aria-label="Special effects">
+              <option value="">Special effects: any</option>
+              {effects.map((e) => (
+                <option key={e.key} value={e.key}>
+                  {e.label}
+                </option>
+              ))}
+            </select>
+          )}
+          <UpcomingMenu />
+        </div>
         {!weapons && itemLevel}
       </div>
       {weapons && (

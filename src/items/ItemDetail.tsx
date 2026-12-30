@@ -46,7 +46,7 @@ export function ItemDetail({ item }: { item: Item }) {
       {preview && added && (
         <>
           <h3 className="sources-added">
-            Added with {preview.name} <span className="preview-tag">Preview</span>
+            Added with {preview.name} <span className="upcoming-tag">Upcoming</span>
           </h3>
           <SourceList sources={added} mapsById={mapsById} file={file} />
         </>

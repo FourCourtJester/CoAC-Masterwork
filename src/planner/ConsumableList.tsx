@@ -4,7 +4,7 @@ import { useItemData } from '../data/ItemDataContext.tsx'
 import { isPreview } from '../data/preview.ts'
 import { GameText } from '../items/GameText.tsx'
 import { ItemIcon } from '../items/ItemIcon.tsx'
-import { PreviewSwitch, PreviewTag } from '../items/Preview.tsx'
+import { UpcomingMenu, UpcomingTag } from '../items/Upcoming.tsx'
 import { itemStatsShort } from '../items/statText.ts'
 import { Icon } from '../ui/icons.tsx'
 import {
@@ -49,13 +49,13 @@ export function ConsumableList({ consumables, choices, onChoose, classId, equipp
       <section className="talent-tree talent-wide consumable-list">
         <h3>
           Consumables <span className="talent-track-hint">a flask or two elixirs, one food, and an oil or stone on each weapon</span>
-          <PreviewSwitch />
+          <UpcomingMenu />
         </h3>
         <ul>
           {CONSUMABLE_SLOTS.map(({ key, label }) => {
             const id = choices[key]
             const options = consumables
-              // The coming phase's are offered while its preview is on; a chosen one stays.
+              // The coming phase's are offered while upcoming gear is on; a chosen one stays.
               .filter((c) => preview?.shown || !isPreview(c, file) || c.id === id)
               .filter((c) => consumableFits(c, key, classId, equipped))
               .map((c) => ({ c, score: consumableScore(c, weights) }))
@@ -95,7 +95,7 @@ export function ConsumableList({ consumables, choices, onChoose, classId, equipp
                         return (
                           <option key={c.id} value={c.id}>
                             {stats ? `${c.name} (${stats})` : c.name}
-                            {isPreview(c, file) && ' · Preview'}
+                            {isPreview(c, file) && ' · Upcoming'}
                           </option>
                         )
                       })}
@@ -115,7 +115,7 @@ export function ConsumableList({ consumables, choices, onChoose, classId, equipp
                   </div>
                   {chosen && (
                     <div className="talent-text">
-                      <PreviewTag of={chosen} /> <span className={`q${chosen.quality}`}>{chosen.name}</span>: <GameText text={chosen.text} />
+                      <UpcomingTag of={chosen} /> <span className={`q${chosen.quality}`}>{chosen.name}</span>: <GameText text={chosen.text} />
                     </div>
                   )}
                   {chosen && !fits && (

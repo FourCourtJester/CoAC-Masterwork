@@ -3,7 +3,7 @@ import type { Enchant } from '../../coac-spellbook/schema/schema.ts'
 import { rowCostParts } from './cost.ts'
 import { CostParts } from './CostParts.tsx'
 import { ItemIcon } from './ItemIcon.tsx'
-import { PreviewTag } from './Preview.tsx'
+import { UpcomingTag } from './Upcoming.tsx'
 import { sourceSummary } from './sourceSummary.ts'
 import { type ItemScore, ScoreCell } from '../browser/ItemList.tsx'
 import { enchantItem } from '../planner/enchants.ts'
@@ -62,7 +62,7 @@ export function EnchantList({
               </span>
               <span className="enchant-row-name">{enchant.name}</span>
               <span className="enchant-row-text">
-                <PreviewTag of={enchant} />
+                <UpcomingTag of={enchant} />
                 {enchant.text}
                 {/* The tooltip says what the star means. */}
                 {enchant.partial && <span className="enchant-row-partial"> *</span>}

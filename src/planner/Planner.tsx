@@ -6,10 +6,11 @@ import { parseQuery, serializeQuery } from '../browser/query.ts'
 import { HoverTooltipProvider, useItemTooltip, type TooltipSide } from '../items/HoverTooltip.tsx'
 import { type WornSets, WornSetsContext } from '../items/wornSets.ts'
 import { ItemIcon } from '../items/ItemIcon.tsx'
-import { PreviewTag } from '../items/Preview.tsx'
+import { UpcomingTag } from '../items/Upcoming.tsx'
 import { iconUrl } from '../data/icons.ts'
 import { sourceSummary, type SourceSummary } from '../items/sourceSummary.ts'
 import { itemStatsShort } from '../items/statText.ts'
+import { difficultyLabel, itemDifficulty } from '../items/versions.ts'
 import { SOURCE_CATEGORY_LABELS, sourceCategory } from '../items/sourceCategory.ts'
 import {
   type Build,
@@ -660,6 +661,7 @@ function GearSlotButton({
             {item && (
               <span className="gear-slot-ilvl">
                 {enchant && <EnchantGlyph icon={enchant.icon} />}
+                {!!itemDifficulty(item) && <span className="gear-slot-difficulty">{difficultyLabel(item)}</span>}
                 {item.itemLevel}
               </span>
             )}
@@ -724,7 +726,7 @@ function GearStats({ item, enchant }: { item: Item; enchant?: Enchant }) {
   const stats = itemStatsShort(item)
   return (
     <span className="gear-slot-stats">
-      {enchant && <PreviewTag of={enchant} />}
+      {enchant && <UpcomingTag of={enchant} />}
       {enchant && <span className="gear-slot-enchant-text">{enchantShort(enchant)}</span>}
       {enchant && stats && ' · '}
       {stats || (enchant ? '' : '\u00a0')}
@@ -737,7 +739,7 @@ function GearSource({ item, mapsById }: { item: Item; mapsById: Map<number, MapI
   const { category, detail } = sourceCategory(item, mapsById)
   return (
     <span className="gear-slot-meta">
-      <PreviewTag of={item} />
+      <UpcomingTag of={item} />
       <span className={`gear-source gear-source-${category}`}>{SOURCE_CATEGORY_LABELS[category]}</span>
       {detail && <span className="gear-source-detail"> · {detail}</span>}
     </span>

@@ -3,7 +3,7 @@ import { useItemData } from '../data/ItemDataContext.tsx'
 import type { Enchant, Item } from '../../coac-spellbook/schema/schema.ts'
 import type { ItemScore } from '../browser/ItemList.tsx'
 import { EnchantList } from '../items/EnchantList.tsx'
-import { PreviewSwitch } from '../items/Preview.tsx'
+import { UpcomingMenu } from '../items/Upcoming.tsx'
 import { Icon } from '../ui/icons.tsx'
 import type { GearSlot } from './build.ts'
 import { byEnchantRank, enchantFits, enchantItem } from './enchants.ts'
@@ -78,7 +78,7 @@ export function EnchantPicker({
           <Icon name="x" size={18} />
         </button>
       </header>
-      <div className="slot-picker-filters">
+      <div className="slot-picker-filters filter-with-cog">
         <input
           type="search"
           className="enchant-search"
@@ -88,12 +88,12 @@ export function EnchantPicker({
           onChange={(e) => setSearch(e.target.value)}
           autoFocus
         />
+        <UpcomingMenu />
       </div>
       <div className="slot-picker-count">
         <span className="result-count">
           {shown.length.toLocaleString()} enchants for {item.name}
         </span>
-        <PreviewSwitch />
       </div>
       <EnchantList enchants={shown} selectedId={enchantId} onSelect={(e) => onPick(e)} {...(score && { score })} />
     </section>
