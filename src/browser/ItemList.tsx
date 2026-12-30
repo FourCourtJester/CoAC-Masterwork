@@ -5,6 +5,7 @@ import { useItemTooltip } from '../items/HoverTooltip.tsx'
 import { rowCostParts } from '../items/cost.ts'
 import { CostParts } from '../items/CostParts.tsx'
 import { ItemIcon } from '../items/ItemIcon.tsx'
+import { PreviewTag } from '../items/Preview.tsx'
 import { useItemData } from '../data/ItemDataContext.tsx'
 import type { SourceSummary } from '../items/sourceSummary.ts'
 import { itemStatsShort } from '../items/statText.ts'
@@ -287,6 +288,7 @@ export function ItemList({
                   {item.itemLevel}
                 </span>
                 <span className="item-row-meta">
+                  <PreviewTag of={item} />
                   {inventoryTypeName(item.inventoryType)}
                   {subclass ? ` · ${subclass}` : ''}
                   {item.tag ? ` · ${item.tag.text}` : ''}

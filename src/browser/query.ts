@@ -3,7 +3,7 @@
  * the item list. Kept free of React so it can be tested directly.
  */
 import { ARMOR_TYPES, LEGACY_SLOTS, SLOTS, WEAPON_TYPES, itemTypeGroup } from '../data/labels.ts'
-import { RESISTANCES, SPELL_STAT_KEYS, STAT_KEYS, type Item, type MapInfo, type Resistance, type StatKey } from '../../coac-spellbook/schema/schema.ts'
+import { RESISTANCES, SPELL_STAT_KEYS, STAT_KEYS, type Item, type ItemSource, type MapInfo, type Resistance, type StatKey } from '../../coac-spellbook/schema/schema.ts'
 import { SOURCE_CATEGORIES, type SourceCategory } from '../items/sourceCategory.ts'
 
 /** Location groups the Location filter offers besides single maps. */
@@ -284,6 +284,8 @@ export interface FilterContext {
   mapType?: (map: number) => MapInfo['type'] | undefined
   /** Where an item comes from, for the Source filter. */
   category?: (item: Item) => SourceCategory
+  /** More sources an item has than its own, for the location filter: what the previewed phase adds. */
+  addedSources?: (item: Item) => ItemSource[] | undefined
 }
 
 /** Whether any filter is set (the slot picker's fixed slot aside). */
@@ -353,7 +355,7 @@ export function filterItems(items: Item[], query: ItemQuery, ctx: FilterContext 
       if (has !== (query.effect !== 'none')) return false
     }
     if (query.category && ctx.category?.(item) !== query.category) return false
-    if (onLocation && !item.sources.some((s) => onLocation(s.maps))) return false
+    if (onLocation && ![...item.sources, ...(ctx.addedSources?.(item) ?? [])].some((s) => onLocation(s.maps))) return false
     return true
   })
 

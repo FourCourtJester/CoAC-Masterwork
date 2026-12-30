@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useSearchParams } from 'react-router'
 import { useItemData } from '../data/ItemDataContext.tsx'
 import { ItemDetail } from '../items/ItemDetail.tsx'
+import { PreviewSwitch } from '../items/Preview.tsx'
 import { ItemFilters, filterOptions } from './ItemFilters.tsx'
 import { ItemList } from './ItemList.tsx'
 import { type SourceCategory, sourceCategory } from '../items/sourceCategory.ts'
@@ -25,7 +26,7 @@ const startCollapsed = typeof window !== 'undefined' && window.matchMedia('(max-
 
 /** Search, filter and sort the item catalogue. All state lives in the URL, so views can be shared. */
 export function ItemBrowser() {
-  const { items, itemsById, file, mapsById } = useItemData()
+  const { items, itemsById, file, mapsById, preview } = useItemData()
   const [params, setParams] = useSearchParams()
   // The query is rebuilt only when the filters change, not when an item is opened or closed (which
   // also changes the URL): new results scroll the list back to the top.
@@ -60,6 +61,8 @@ export function ItemBrowser() {
       return forms
     }
   }, [file])
+  // What live items gain with the previewed phase counts for the location filter while it's on.
+  const added = preview?.shown ? preview.sources : undefined
   const results = useMemo(
     () =>
       filterItems(items, query, {
@@ -67,8 +70,9 @@ export function ItemBrowser() {
         mapType: (m) => mapsById.get(m)?.type,
         category: categoryOf,
         variants: rolledForms,
+        addedSources: (i) => added?.get(i.id),
       }),
-    [items, query, sourceOf, mapsById, categoryOf, rolledForms],
+    [items, query, sourceOf, mapsById, categoryOf, rolledForms, added],
   )
   // Offer only the choices the chosen slot's (or Armor's, or Weapons') items have, as the slot picker does.
   const options = useMemo(() => {
@@ -81,10 +85,10 @@ export function ItemBrowser() {
       ),
     )
     // Places something comes from (Deeprun Tram has nothing), and the chosen one so the list can show it.
-    const placed = new Set(inSlot.flatMap((i) => i.sources.flatMap((s) => s.maps)))
+    const placed = new Set(inSlot.flatMap((i) => [...i.sources, ...(added?.get(i.id) ?? [])].flatMap((s) => s.maps)))
     const maps = file.maps.filter((m) => placed.has(m.id) || m.id === query.map)
     return { ...filterOptions(inSlot, categoryOf, rolledForms), weaponTypes, maps }
-  }, [items, query.slot, query.kind, query.map, categoryOf, file.maps, rolledForms])
+  }, [items, query.slot, query.kind, query.map, categoryOf, file.maps, rolledForms, added])
 
   /** `item` defaults to the open item; null closes it. */
   const update = (next: ItemQuery, item: number | null | undefined = selectedId) => {
@@ -134,9 +138,12 @@ export function ItemBrowser() {
         </details>
       </aside>
       <section className="browser-results" aria-label="Results">
-        <p className="result-count" aria-live="polite">
-          {results.length.toLocaleString()} of {items.length.toLocaleString()} items
-        </p>
+        <div className="result-bar">
+          <p className="result-count" aria-live="polite">
+            {results.length.toLocaleString()} of {items.length.toLocaleString()} items
+          </p>
+          <PreviewSwitch />
+        </div>
         <ItemList
           items={results}
           selectedId={selectedId}

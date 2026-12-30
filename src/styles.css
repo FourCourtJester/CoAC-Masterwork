@@ -1609,11 +1609,11 @@ button.enchant-row:hover {
   grid-column: 1 / -1;
 }
 
-/* Consumables: two columns, the flask and elixirs down the first, food and the weapons the second. */
+/* Consumables: two columns, the flask, elixirs and food down the first, the weapons the second. */
 .consumable-list ul {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: repeat(3, auto);
+  grid-template-rows: repeat(4, auto);
   grid-auto-flow: column;
   align-items: start;
 }
@@ -3827,4 +3827,83 @@ button.enchant-row:hover {
   flex: 1;
   padding: 5px 0;
   font-size: 0.85em;
+}
+
+/* The coming phase's gear: a switch to list it, and a mark on it wherever it shows. Dashed, so it
+   never looks like something you can get today. */
+.preview-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.preview-switch:hover,
+.preview-switch:has(input:checked) {
+  color: var(--text);
+}
+
+.preview-switch input[type='checkbox'] {
+  width: auto;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.preview-tag {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 5px;
+  border: 1px dashed color-mix(in srgb, var(--accent) 70%, transparent);
+  border-radius: 4px;
+  color: var(--accent);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.preview-note {
+  color: var(--accent);
+}
+
+.sources-added {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* The count over a list, with the preview switch at the far end. */
+.result-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-right: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.result-bar .result-count {
+  border-bottom: 0;
+}
+
+.slot-picker-count .preview-switch,
+.consumable-list h3 .preview-switch {
+  margin-left: auto;
+}
+
+.consumable-list h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.consumable-list h3 .talent-track-hint {
+  margin-left: 0;
 }

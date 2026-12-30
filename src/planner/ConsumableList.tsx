@@ -1,7 +1,10 @@
 import { CONSUMABLE_SLOT_ICONS } from '../../coac-spellbook/schema/consumableIcons.ts'
 import type { Consumable, Item, TalentEffect } from '../../coac-spellbook/schema/schema.ts'
+import { useItemData } from '../data/ItemDataContext.tsx'
+import { isPreview } from '../data/preview.ts'
 import { GameText } from '../items/GameText.tsx'
 import { ItemIcon } from '../items/ItemIcon.tsx'
+import { PreviewSwitch, PreviewTag } from '../items/Preview.tsx'
 import { itemStatsShort } from '../items/statText.ts'
 import { Icon } from '../ui/icons.tsx'
 import {
@@ -39,20 +42,24 @@ interface Props {
  * elixir; one food; an oil or stone on each weapon. The lists sort by the stat weights, best first.
  */
 export function ConsumableList({ consumables, choices, onChoose, classId, equipped, weights }: Props) {
+  const { file, preview } = useItemData()
   const byId = new Map(consumables.map((c) => [c.id, c]))
   return (
     <div className="talent-trees">
       <section className="talent-tree talent-wide consumable-list">
         <h3>
           Consumables <span className="talent-track-hint">a flask or two elixirs, one food, and an oil or stone on each weapon</span>
+          <PreviewSwitch />
         </h3>
         <ul>
           {CONSUMABLE_SLOTS.map(({ key, label }) => {
+            const id = choices[key]
             const options = consumables
+              // The coming phase's are offered while its preview is on; a chosen one stays.
+              .filter((c) => preview?.shown || !isPreview(c, file) || c.id === id)
               .filter((c) => consumableFits(c, key, classId, equipped))
               .map((c) => ({ c, score: consumableScore(c, weights) }))
               .sort((a, b) => b.score - a.score || a.c.name.localeCompare(b.c.name))
-            const id = choices[key]
             const chosen = id !== undefined ? byId.get(id) : undefined
             const fits = !!chosen && options.some((o) => o.c === chosen)
             // A stored flask beside elixirs (an old link): the flask counts.
@@ -88,6 +95,7 @@ export function ConsumableList({ consumables, choices, onChoose, classId, equipp
                         return (
                           <option key={c.id} value={c.id}>
                             {stats ? `${c.name} (${stats})` : c.name}
+                            {isPreview(c, file) && ' · Preview'}
                           </option>
                         )
                       })}
@@ -107,7 +115,7 @@ export function ConsumableList({ consumables, choices, onChoose, classId, equipp
                   </div>
                   {chosen && (
                     <div className="talent-text">
-                      <span className={`q${chosen.quality}`}>{chosen.name}</span>: <GameText text={chosen.text} />
+                      <PreviewTag of={chosen} /> <span className={`q${chosen.quality}`}>{chosen.name}</span>: <GameText text={chosen.text} />
                     </div>
                   )}
                   {chosen && !fits && (

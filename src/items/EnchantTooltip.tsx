@@ -3,6 +3,7 @@ import { useItemData } from '../data/ItemDataContext.tsx'
 import { enchantItem, enchantSlots } from '../planner/enchants.ts'
 import { GameText } from './GameText.tsx'
 import { ItemIcon } from './ItemIcon.tsx'
+import { PreviewNote } from './Preview.tsx'
 import { sourceSummary } from './sourceSummary.ts'
 
 /** The icon shown for enchants that have none, and for the gear slots' enchant buttons. */
@@ -39,6 +40,7 @@ export function EnchantTooltip({ enchant }: { enchant: Enchant }) {
       <ItemIcon icon={enchant.icon ?? ENCHANT_ICON} quality={1} size="large" />
       <div className="tooltip">
         <div className="tooltip-name">{enchant.name}</div>
+        <PreviewNote of={enchant} />
         {slots.length > 0 && <div>{slots.join(', ')}</div>}
         <div className="tooltip-green">{enchant.text}</div>
         {description !== enchant.text && (

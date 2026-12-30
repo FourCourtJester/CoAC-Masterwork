@@ -13,6 +13,7 @@ import {
   matchesSearch,
   matchesStatFilters,
 } from '../browser/query.ts'
+import { PreviewSwitch } from '../items/Preview.tsx'
 import { type SourceCategory, sourceCategory } from '../items/sourceCategory.ts'
 import type { SourceSummary } from '../items/sourceSummary.ts'
 import { Icon } from '../ui/icons.tsx'
@@ -71,7 +72,9 @@ export function SlotPicker({
   onPick,
   onClose,
 }: Props) {
-  const { mapsById, itemsById, file } = useItemData()
+  const { mapsById, itemsById, file, preview } = useItemData()
+  // With the preview on, a live item's next rank can be a preview item.
+  const nextRanks = preview?.shown ? preview.upgrades : undefined
   const scoring = hasWeights(weights)
   // By score when there are weights; else quality first, then item level: at the cap an epic of a
   // lower item level beats a blue.
@@ -99,9 +102,10 @@ export function SlotPicker({
       (i) =>
         types.has(i.inventoryType) &&
         canUse(i, classId, raceId, proficiency, slot.key, grip) &&
-        !(i.upgradesTo !== undefined && itemsById.has(i.upgradesTo)),
+        !(i.upgradesTo !== undefined && itemsById.has(i.upgradesTo)) &&
+        nextRanks?.[i.id] === undefined,
     )
-  }, [items, itemsById, slot, classId, raceId, proficiency, grip])
+  }, [items, itemsById, nextRanks, slot, classId, raceId, proficiency, grip])
   const categoryOf = useMemo(() => {
     const cache = new Map<Item, SourceCategory>()
     return (i: Item) => {
@@ -283,6 +287,7 @@ export function SlotPicker({
             Clear filters
           </button>
         )}
+        <PreviewSwitch />
       </div>
 
       <ItemList

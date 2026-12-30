@@ -11,6 +11,7 @@ import { REPUTATION_RANKS, type Enchant, type Item } from '../../coac-spellbook/
 import { statLines } from '../data/statOrder.ts'
 import { GameText } from './GameText.tsx'
 import { ItemIcon } from './ItemIcon.tsx'
+import { PreviewNote, PreviewTag } from './Preview.tsx'
 import { sourceSummary } from './sourceSummary.ts'
 import { dps } from '../browser/query.ts'
 import { useItemData } from '../data/ItemDataContext.tsx'
@@ -69,6 +70,7 @@ export function ItemTooltip({ item, enchant }: { item: Item; enchant?: Enchant }
       <div className="tooltip">
         <div className={`tooltip-name q${item.quality}`}>{item.name}</div>
         {item.tag && <ItemTag tag={item.tag} />}
+        <PreviewNote of={item} />
         {BONDING_LABELS[item.bonding] && <div>{BONDING_LABELS[item.bonding]}</div>}
         {item.maxCount === 1 && <div>Unique</div>}
         <div className="tooltip-split">
@@ -92,7 +94,11 @@ export function ItemTooltip({ item, enchant }: { item: Item; enchant?: Enchant }
         ))}
         {item.randomEnchant && <div className="tooltip-green">&lt;Random enchantment&gt;</div>}
         {/* The game shows an enchant in green under the stats. */}
-        {enchant && <div className="tooltip-green">{enchant.text}</div>}
+        {enchant && (
+          <div className="tooltip-green">
+            {enchant.text} <PreviewTag of={enchant} />
+          </div>
+        )}
         {item.sockets?.map((color, i) => (
           <div key={i} className="tooltip-muted">
             {SOCKET_LABELS[color] ?? 'Socket'}

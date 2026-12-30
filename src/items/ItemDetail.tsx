@@ -11,8 +11,9 @@ import { SourceList } from './SourceList.tsx'
 
 /** Tooltip plus sources for one item. */
 export function ItemDetail({ item }: { item: Item }) {
-  const { mapsById, file } = useItemData()
+  const { mapsById, file, preview } = useItemData()
   const random = item.randomEnchant
+  const added = preview?.shown ? preview.sources.get(item.id) : undefined
   const rolls = random ? (random.kind === 'property' ? file.randomEnchants : file.randomSuffixes)[random.group] : undefined
   return (
     <article className="item-detail">
@@ -42,6 +43,14 @@ export function ItemDetail({ item }: { item: Item }) {
       )}
       <h3>Sources</h3>
       <SourceList sources={item.sources} mapsById={mapsById} file={file} reputation={item.reputation} />
+      {preview && added && (
+        <>
+          <h3 className="sources-added">
+            Added with {preview.name} <span className="preview-tag">Preview</span>
+          </h3>
+          <SourceList sources={added} mapsById={mapsById} file={file} />
+        </>
+      )}
       <p className="item-meta muted small">
         <span>Item ID {item.id}</span>
         <a href={coaItemUrl(item.id)} target="_blank" rel="noopener noreferrer">
