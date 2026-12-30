@@ -2,11 +2,11 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useSearchParams } from 'react-router'
 import { useItemData } from '../data/ItemDataContext.tsx'
 import { ItemDetail } from '../items/ItemDetail.tsx'
-import { PreviewSwitch } from '../items/Preview.tsx'
 import { ItemFilters, filterOptions } from './ItemFilters.tsx'
 import { ItemList } from './ItemList.tsx'
 import { type SourceCategory, sourceCategory } from '../items/sourceCategory.ts'
 import { sourceSummary, type SourceSummary } from '../items/sourceSummary.ts'
+import { collapseVersions } from '../items/versions.ts'
 import { SLOTS, WEAPON_TYPES } from '../data/labels.ts'
 import type { Item } from '../../coac-spellbook/schema/schema.ts'
 import { itemRolls, withRoll } from '../planner/rolls.ts'
@@ -63,17 +63,18 @@ export function ItemBrowser() {
   }, [file])
   // What live items gain with the previewed phase counts for the location filter while it's on.
   const added = preview?.shown ? preview.sources : undefined
-  const results = useMemo(
+  const { items: results, versions } = useMemo(
     () =>
-      filterItems(items, query, {
+      collapseVersions(filterItems(items, query, {
         sourceLabel: (i) => sourceOf(i).label,
         mapType: (m) => mapsById.get(m)?.type,
         category: categoryOf,
         variants: rolledForms,
         addedSources: (i) => added?.get(i.id),
-      }),
+      })),
     [items, query, sourceOf, mapsById, categoryOf, rolledForms, added],
   )
+  const total = useMemo(() => collapseVersions(items).items.length, [items])
   // Offer only the choices the chosen slot's (or Armor's, or Weapons') items have, as the slot picker does.
   const options = useMemo(() => {
     const slots = SLOTS.filter((s) => (query.slot ? s.key === query.slot : s.group === query.kind))
@@ -111,7 +112,7 @@ export function ItemBrowser() {
     }
     const onPointer = (e: PointerEvent) => {
       const target = e.target as Element | null
-      if (!target || drawer.current?.contains(target) || target.closest('.item-row')) return
+      if (!target || drawer.current?.contains(target) || target.closest('.item-row, .item-row-expand')) return
       closeRef.current()
     }
     document.addEventListener('keydown', onKey)
@@ -138,14 +139,12 @@ export function ItemBrowser() {
         </details>
       </aside>
       <section className="browser-results" aria-label="Results">
-        <div className="result-bar">
-          <p className="result-count" aria-live="polite">
-            {results.length.toLocaleString()} of {items.length.toLocaleString()} items
-          </p>
-          <PreviewSwitch />
-        </div>
+        <p className="result-count" aria-live="polite">
+          {results.length.toLocaleString()} of {total.toLocaleString()} items
+        </p>
         <ItemList
           items={results}
+          versions={versions}
           selectedId={selectedId}
           onSelect={(item) => update(query, item.id)}
           sourceOf={sourceOf}

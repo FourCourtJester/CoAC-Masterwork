@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router'
 import { useItemData } from '../data/ItemDataContext.tsx'
 import type { Enchant } from '../../coac-spellbook/schema/schema.ts'
 import { EnchantList, EnchantListHeader } from '../items/EnchantList.tsx'
-import { PreviewSwitch } from '../items/Preview.tsx'
+import { UpcomingMenu } from '../items/Upcoming.tsx'
 import { byEnchantRank, ENCHANT_SLOTS, enchantSlots } from '../planner/enchants.ts'
 
 /**
@@ -49,14 +49,17 @@ export function EnchantBrowser() {
             value={search}
             onChange={(e) => set('q', e.target.value)}
           />
-          <select value={slot} onChange={(e) => set('slot', e.target.value)} aria-label="Slot">
-            <option value="">Any slot</option>
-            {ENCHANT_SLOTS.filter((s) => slots.has(s)).map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
+          <div className="filter-with-cog">
+            <select value={slot} onChange={(e) => set('slot', e.target.value)} aria-label="Slot">
+              <option value="">Any slot</option>
+              {ENCHANT_SLOTS.filter((s) => slots.has(s)).map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
+            <UpcomingMenu />
+          </div>
           {(slot || search) && (
             <button type="button" className="link-button" onClick={() => setParams(new URLSearchParams(), { replace: true })}>
               Clear filters
@@ -65,12 +68,9 @@ export function EnchantBrowser() {
         </form>
       </aside>
       <section className="browser-results" aria-label="Enchants">
-        <div className="result-bar">
-          <p className="result-count" aria-live="polite">
-            {count.toLocaleString()} of {all.length.toLocaleString()} enchants
-          </p>
-          <PreviewSwitch />
-        </div>
+        <p className="result-count" aria-live="polite">
+          {count.toLocaleString()} of {all.length.toLocaleString()} enchants
+        </p>
         <EnchantListHeader />
         <div className="enchant-groups">
           {groups.map(([name, inSlot]) => (

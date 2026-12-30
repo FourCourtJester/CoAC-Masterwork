@@ -12,10 +12,13 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-30',
-    headline: 'Heroic, Mythic and Ascended Zul’Gurub',
+    headline: 'Every difficulty in one entry',
     changes: [
-      'The Zul’Gurub preview now covers all four difficulties, with 399 more items. Each version is a separate item with its own item level, and says Heroic, Mythic or Ascended next to its Preview label; Normal has no label.',
-      'Pieces of a Zandalar set count together towards its bonuses, whatever their difficulty.',
+      'An item that comes in several difficulties is now one entry, shown as its highest. Open it for Ascended, Mythic, Heroic and Normal, each with its own item level and score, and open one of those for its random rolls.',
+      'Filters pick the version: with the item level capped at 61, Barbarous Blade shows as its Heroic version.',
+      'Zul’Gurub now covers all four difficulties, with 399 more items. Pieces of a Zandalar set count together towards its bonuses, whatever their difficulty.',
+      'The “Preview Zul’Gurub” switch is now in the cog after the filters, and what it adds is marked Upcoming.',
+      'Gear slots say when an item is Heroic, Mythic or Ascended.',
       '373 more Heroic and Mythic dungeon items, such as the Necropile and Savage Gladiator sets, now say so in the Source column.',
     ],
   },

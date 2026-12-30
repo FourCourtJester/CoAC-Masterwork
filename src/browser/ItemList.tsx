@@ -1,14 +1,15 @@
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { formatChance, inventoryTypeName, itemTypeGroup, subclassName } from '../data/labels.ts'
 import type { Item } from '../../coac-spellbook/schema/schema.ts'
 import { useItemTooltip } from '../items/HoverTooltip.tsx'
 import { rowCostParts } from '../items/cost.ts'
 import { CostParts } from '../items/CostParts.tsx'
 import { ItemIcon } from '../items/ItemIcon.tsx'
-import { PreviewTag } from '../items/Preview.tsx'
+import { UpcomingTag } from '../items/Upcoming.tsx'
 import { useItemData } from '../data/ItemDataContext.tsx'
 import type { SourceSummary } from '../items/sourceSummary.ts'
 import { itemStatsShort } from '../items/statText.ts'
+import { difficultyLabel } from '../items/versions.ts'
 import type { SortKey } from './query.ts'
 import { COAC_DOMAIN, coaItemUrl } from '../data/links.ts'
 import { Icon } from '../ui/icons.tsx'
@@ -40,7 +41,8 @@ const COLUMNS: { key?: SortKey; label: string; className: string }[] = [
   { key: 'itemLevel', label: 'Item level', className: 'col-ilvl' },
 ]
 
-type Row = { item: Item; variant?: ItemVariant } | { group: string; count: number }
+/** An item, one of its difficulties (`of` is the item it's listed under), one of its rolls, or a heading. */
+type Row = { item: Item; of?: Item; variant?: ItemVariant } | { group: string; count: number }
 
 /** One version of an item the list can expand to: a random roll ("of the Tiger"). */
 export interface ItemVariant {
@@ -66,6 +68,11 @@ const fmtScore = (n: number) => (Math.round(n * 10) / 10).toLocaleString(undefin
 
 interface Props {
   items: Item[]
+  /**
+   * The difficulties of an item that has several, highest first, by the ID of the one in `items`.
+   * Its row opens them, and each is picked, or opens its own rolls, like an item.
+   */
+  versions?: Map<number, Item[]>
   selectedId?: number
   onSelect: (item: Item, variant?: string) => void
   sourceOf: (item: Item) => SourceSummary
@@ -88,6 +95,8 @@ interface Props {
   variants?: (item: Item) => ItemVariant[]
   /** Items whose versions show without a click (found by a version's name); a click hides them. */
   openVariants?: (item: Item) => boolean
+  /** Whether opening an item's difficulties also opens the rolls of the highest. */
+  openFirst?: (item: Item) => boolean
   /** The selected item's version, to mark it. */
   selectedVariant?: string
 }
@@ -98,6 +107,7 @@ interface Props {
  */
 export function ItemList({
   items,
+  versions,
   selectedId,
   onSelect,
   sourceOf,
@@ -110,15 +120,26 @@ export function ItemList({
   score,
   variants,
   openVariants,
+  openFirst,
   selectedVariant,
 }: Props) {
   // The items opened or closed by a click, against how they start (closed, or open by openVariants).
   const [toggled, setToggled] = useState<Set<number>>(new Set())
+  // The difficulty whose rolls show, by item: one at a time, so opening another closes it.
+  const [openVersion, setOpenVersion] = useState<Map<number, number | undefined>>(new Map())
   // A new search starts each item as it opens.
-  useEffect(() => setToggled(new Set()), [openVariants])
+  useEffect(() => {
+    setToggled(new Set())
+    setOpenVersion(new Map())
+  }, [openVariants, openFirst])
   const isOpen = useCallback(
     (item: Item) => (openVariants?.(item) ?? false) !== toggled.has(item.id),
     [openVariants, toggled],
+  )
+  const isVersionOpen = useCallback(
+    (item: Item, version: Item) =>
+      openVersion.has(item.id) ? openVersion.get(item.id) === version.id : !!openFirst?.(item) && versions?.get(item.id)?.[0] === version,
+    [openVersion, openFirst, versions],
   )
   const scroller = useRef<HTMLDivElement>(null)
   const [scrollTop, setScrollTop] = useState(0)
@@ -142,7 +163,7 @@ export function ItemList({
     tooltip.hide()
   }, [items, tooltip])
 
-  // The rows: each item, then its versions when it's expanded.
+  // The rows: each item, then its difficulties or rolls when it's expanded.
   // Grouped by type, each type starts under a heading with its count.
   const rows = useMemo(() => {
     const out: Row[] = []
@@ -154,10 +175,20 @@ export function ItemList({
         out.push({ group: groups[i]!, count })
       }
       out.push({ item })
-      if (variants && isOpen(item)) out.push(...variants(item).map((variant) => ({ item, variant })))
+      if (!isOpen(item)) return
+      const rolls = (of: Item, under?: Item) =>
+        variants?.(of).map((variant): Row => ({ item: of, variant, ...(under && { of: under }) })) ?? []
+      const own = versions?.get(item.id)
+      if (!own) out.push(...rolls(item))
+      else {
+        for (const version of own) {
+          out.push({ item: version, of: item })
+          if (isVersionOpen(item, version)) out.push(...rolls(version, item))
+        }
+      }
     })
     return out
-  }, [items, variants, isOpen, grouped])
+  }, [items, versions, variants, isOpen, isVersionOpen, grouped])
   const toggle = (id: number) =>
     setToggled((prev) => {
       const next = new Set(prev)
@@ -165,6 +196,26 @@ export function ItemList({
       else next.add(id)
       return next
     })
+  // Opening a difficulty can close one above it: the opened row stays where it was on the screen.
+  const anchor = useRef<{ version: Item; index: number }>(undefined)
+  const versionIndex = (version: Item) => rows.findIndex((r) => 'item' in r && r.of && !r.variant && r.item === version)
+  useLayoutEffect(() => {
+    const held = anchor.current
+    const el = scroller.current
+    anchor.current = undefined
+    if (!held || !el) return
+    const moved = versionIndex(held.version) - held.index
+    if (!moved) return
+    // On phones the slot picker's list doesn't scroll itself: what holds it does.
+    let box: HTMLElement | null = el
+    while (box && (box.scrollHeight <= box.clientHeight || !/auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement
+    ;(box ?? document.scrollingElement)?.scrollBy({ top: moved * rowHeight, behavior: 'instant' })
+  })
+  const toggleVersion = (item: Item, version: Item) => {
+    anchor.current = { version, index: versionIndex(version) }
+    const next = isVersionOpen(item, version) ? undefined : version.id
+    setOpenVersion((prev) => new Map(prev).set(item.id, next))
+  }
 
   const sortButton = (key: SortKey, label: string, className = '') => {
     const active = sort === key
@@ -227,7 +278,7 @@ export function ItemList({
                 </div>
               )
             }
-            const { item, variant } = r
+            const { item, of, variant } = r
             if (variant) {
               return (
                 <button
@@ -235,7 +286,7 @@ export function ItemList({
                   type="button"
                   role="option"
                   aria-selected={item.id === selectedId && variant.key === selectedVariant}
-                  className="item-row item-row-variant"
+                  className={`item-row item-row-variant${of ? ' item-row-nested' : ''}`}
                   style={{ top, height: rowHeight }}
                   onClick={() => {
                     tooltip.hide()
@@ -257,23 +308,33 @@ export function ItemList({
                 </button>
               )
             }
+            // An item opens its difficulties, or its rolls; a difficulty opens its rolls. What opens
+            // isn't picked as a whole.
+            const own = of ? undefined : versions?.get(item.id)
+            const rolls = own ? 0 : (variants?.(item).length ?? 0)
+            const opens = own ? `${own.length} difficulties` : rolls > 0 ? `${rolls} ${rolls === 1 ? 'roll' : 'rolls'}` : ''
+            const expanded = of ? isVersionOpen(of, item) : isOpen(item)
+            const flip = () => (of ? toggleVersion(of, item) : toggle(item.id))
+            const difficulty = of && difficultyLabel(item)
             const subclass = subclassName(item.class, item.subclass)
             const source = sourceOf(item)
-            const versions = variants?.(item).length ?? 0
+            // The difficulties are in the count, so an entry with several leaves its own out.
+            const kind = [inventoryTypeName(item.inventoryType), subclass, own ? '' : item.tag?.text]
+            // Under its item, a difficulty says what's its own: its stats, where the list has no column for them.
+            const about = of ? [showStats || rolls > 0 ? '' : itemStatsShort(item)] : kind
             const row = (
               <button
-                key={item.id}
+                key={`${item.id}${of ? ':version' : ''}`}
                 type="button"
                 role="option"
-                aria-selected={item.id === selectedId}
-                // An item with versions isn't picked as a whole: its row opens and closes them.
-                {...(versions > 0 && { 'aria-expanded': isOpen(item) })}
-                className={`item-row${versions > 0 ? ' item-row-parent' : ''}`}
+                aria-selected={own ? own.some((v) => v.id === selectedId) : item.id === selectedId}
+                {...(opens && { 'aria-expanded': expanded })}
+                className={`item-row${opens ? ' item-row-parent' : ''}${of ? ' item-row-variant item-row-version' : ''}`}
                 style={{ top, height: rowHeight }}
                 onClick={() => {
                   // The row may move or go away (the planner's picker closes): don't leave its tooltip behind.
                   tooltip.hide()
-                  if (versions > 0) toggle(item.id)
+                  if (opens) flip()
                   else onSelect(item)
                 }}
                 {...tooltip.bind(item)}
@@ -281,18 +342,21 @@ export function ItemList({
                 <span className="item-row-icon">
                   <ItemIcon icon={item.icon} quality={item.quality} />
                 </span>
-                <span className={`item-row-name q${item.quality}`}>{item.name}</span>
+                <span className={`item-row-name q${item.quality}`}>{difficulty ?? item.name}</span>
                 <span className="item-row-source">{source.label}</span>
                 {score && <ScoreCell score={score(item)} />}
                 <span className="item-row-ilvl">
                   {item.itemLevel}
                 </span>
                 <span className="item-row-meta">
-                  <PreviewTag of={item} />
-                  {inventoryTypeName(item.inventoryType)}
-                  {subclass ? ` · ${subclass}` : ''}
-                  {item.tag ? ` · ${item.tag.text}` : ''}
-                  {versions > 0 && <span className="item-row-versions"> · {versions} rolls</span>}
+                  <UpcomingTag of={item} />
+                  {about.filter(Boolean).join(' · ')}
+                  {opens && (
+                    <span className="item-row-versions">
+                      {about.some(Boolean) && ' · '}
+                      {opens}
+                    </span>
+                  )}
                 </span>
                 <span className="item-row-place">{source.detail}</span>
                 <span className="item-row-cost">
@@ -302,22 +366,23 @@ export function ItemList({
               </button>
             )
             // Controls can't sit inside the row's button: they are siblings laid over the row.
-            const expand = versions > 0 && (
+            const what = own ? `the ${own.length} difficulties` : `the ${rolls} random ${rolls === 1 ? 'roll' : 'rolls'}`
+            const expand = opens && (
               <button
                 type="button"
-                className="item-row-expand"
+                className={`item-row-expand${of ? ' item-row-expand-nested' : ''}`}
                 style={{ top: top + rowHeight / 2 }}
-                aria-expanded={isOpen(item)}
-                aria-label={`${isOpen(item) ? 'Hide' : 'Show'} the ${versions} random rolls of ${item.name}`}
-                data-tip={`${versions} random rolls`}
-                onClick={() => toggle(item.id)}
+                aria-expanded={expanded}
+                aria-label={`${expanded ? 'Hide' : 'Show'} ${what} of ${difficulty ? `${difficulty} ` : ''}${item.name}`}
+                data-tip={own ? opens : `${rolls} random ${rolls === 1 ? 'roll' : 'rolls'}`}
+                onClick={flip}
               >
-                <span aria-hidden="true">{isOpen(item) ? '▾' : '▸'}</span>
+                <span aria-hidden="true">{expanded ? '▾' : '▸'}</span>
               </button>
             )
             if (!externalLinks && !expand) return row
             return (
-              <Fragment key={item.id}>
+              <Fragment key={`${item.id}${of ? ':version' : ''}`}>
                 {row}
                 {expand}
                 {externalLinks && <a

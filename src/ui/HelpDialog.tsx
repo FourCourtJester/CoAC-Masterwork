@@ -130,8 +130,12 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
           <li>The Items page searches everything in the current phase, with the same filters plus slot, weapon type and location.</li>
           <li>Click an item to see where it comes from and what it costs.</li>
           <li>
-            Turn on the preview above a list to add the gear of the next content phase. It&rsquo;s marked Preview, as it
-            isn&rsquo;t in the game yet, and it stays on your character when you turn the preview off.
+            An item with several difficulties is one entry, showing the highest that passes your filters. Open it for the
+            others.
+          </li>
+          <li>
+            The cog after the filters adds the gear of the next content phase. It&rsquo;s marked Upcoming, as it isn&rsquo;t in
+            the game yet, and it stays on your character when you turn it off.
           </li>
         </ul>
       </section>

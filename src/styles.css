@@ -898,6 +898,11 @@ button {
   gap: 4px;
 }
 
+/* A Heroic, Mythic or Ascended item says so by its level. */
+.gear-slot-difficulty {
+  color: var(--muted);
+}
+
 /* An enchanted item's enchant, small, before its item level. */
 .gear-slot-ilvl .enchant-glyph {
   width: 13px;
@@ -2449,6 +2454,7 @@ button.enchant-row:hover {
 
 .slot-picker-count .result-count {
   padding: 0;
+  border-bottom: 0;
 }
 
 .filter-tags {
@@ -3231,6 +3237,27 @@ button.enchant-row:hover {
   padding-left: 12px;
 }
 
+/* A difficulty under its item: the name lines up without a dot when it opens rolls of its own. */
+.item-row-version.item-row-parent .item-row-name::before {
+  content: '';
+}
+
+.item-row-expand-nested {
+  left: 12px;
+  border-radius: 4px;
+}
+
+/* A difficulty's rolls, one step further in. */
+.item-row-nested {
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+}
+
+.item-row-nested .item-row-icon,
+.item-row-nested .item-row-name,
+.item-row-nested .item-row-meta {
+  padding-left: 24px;
+}
+
 /* A roll's chance, right-aligned in a fixed width so the decimal points line up down the list. */
 .item-row-chance {
   justify-self: start;
@@ -3829,34 +3856,80 @@ button.enchant-row:hover {
   font-size: 0.85em;
 }
 
-/* The coming phase's gear: a switch to list it, and a mark on it wherever it shows. Dashed, so it
-   never looks like something you can get today. */
-.preview-switch {
+/* The coming phase's gear: a cog that opens the choice to list it, and a mark on it wherever it
+   shows. Dashed, so it never looks like something you can get today. */
+.filter-with-cog {
+  display: flex;
+  gap: 8px;
+}
+
+.filter-with-cog > select,
+.filter-with-cog > input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.upcoming-button {
+  flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-2);
   color: var(--muted);
-  font-size: 0.85rem;
-  font-weight: 400;
-  letter-spacing: 0;
-  text-transform: none;
-  white-space: nowrap;
+}
+
+.upcoming-button:hover,
+.upcoming-button[aria-expanded='true'] {
+  color: var(--text);
+  border-color: var(--muted);
+}
+
+.upcoming-button.on {
+  border: 1px dashed var(--accent);
+  color: var(--accent);
+}
+
+.upcoming-menu {
+  position: fixed;
+  z-index: 95;
+  width: max-content;
+  max-width: min(280px, calc(100vw - 16px));
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.5);
+  font-size: 0.9rem;
+}
+
+.upcoming-menu label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
   cursor: pointer;
 }
 
-.preview-switch:hover,
-.preview-switch:has(input:checked) {
-  color: var(--text);
-}
-
-.preview-switch input[type='checkbox'] {
-  width: auto;
+.upcoming-menu input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
   min-height: 0;
   margin: 0;
   accent-color: var(--accent);
 }
 
-.preview-tag {
+.upcoming-menu p {
+  margin: 6px 0 0 24px;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.upcoming-tag {
   display: inline-block;
   margin-right: 6px;
   padding: 0 5px;
@@ -3868,7 +3941,7 @@ button.enchant-row:hover {
   line-height: 1.35;
 }
 
-.preview-note {
+.upcoming-note {
   color: var(--accent);
 }
 
@@ -3878,22 +3951,7 @@ button.enchant-row:hover {
   gap: 8px;
 }
 
-/* The count over a list, with the preview switch at the far end. */
-.result-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding-right: 16px;
-  border-bottom: 1px solid var(--border);
-}
-
-.result-bar .result-count {
-  border-bottom: 0;
-}
-
-.slot-picker-count .preview-switch,
-.consumable-list h3 .preview-switch {
+.consumable-list h3 .upcoming-button {
   margin-left: auto;
 }
 
