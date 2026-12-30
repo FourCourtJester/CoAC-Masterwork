@@ -22,7 +22,7 @@ export function difficultyLabel(item: Pick<Item, 'tag' | 'sources'>): string {
 }
 
 export interface Collapsed {
-  /** The list with each item once, as its highest difficulty in the list. */
+  /** The list with each item once, as its best version in the list. */
   items: Item[]
   /** The versions of an item that has several, highest first, by the ID of the one in `items`. */
   versions: Map<number, Item[]>
@@ -30,11 +30,11 @@ export interface Collapsed {
 
 /**
  * Folds the difficulties of an item into one entry. Each difficulty is an item of its own, with the
- * same name and type; the highest one in the list stands for them, where it was in the order. Two
- * items that only share a name (the main-hand and off-hand Warblade of the Hakkari) stay apart, as
+ * same name and type; the one that scores best stands for them, where it was in the order, or
+ * without scores (or between equals) the highest. Two items that only share a name (the main-hand and off-hand Warblade of the Hakkari) stay apart, as
  * do items of one name that aren't of different difficulties.
  */
-export function collapseVersions(items: Item[]): Collapsed {
+export function collapseVersions(items: Item[], scoreOf?: (item: Item) => number): Collapsed {
   const groups = new Map<string, { item: Item; difficulty: number }[]>()
   for (const item of items) {
     const difficulty = itemDifficulty(item)
@@ -49,8 +49,9 @@ export function collapseVersions(items: Item[]): Collapsed {
   for (const group of groups.values()) {
     if (new Set(group.map((v) => v.difficulty)).size < 2) continue
     const sorted = group.sort((a, b) => b.difficulty - a.difficulty || b.item.itemLevel - a.item.itemLevel).map((v) => v.item)
-    versions.set(sorted[0]!.id, sorted)
-    for (const item of sorted.slice(1)) folded.add(item)
+    const best = scoreOf ? sorted.reduce((a, b) => (scoreOf(b) > scoreOf(a) ? b : a)) : sorted[0]!
+    versions.set(best.id, sorted)
+    for (const item of sorted) if (item !== best) folded.add(item)
   }
   return { items: folded.size ? items.filter((i) => !folded.has(i)) : items, versions }
 }

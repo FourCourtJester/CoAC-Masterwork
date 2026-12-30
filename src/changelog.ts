@@ -12,6 +12,13 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-30',
+    headline: 'Entries show your best version',
+    changes: [
+      'With stat weights, an item with several difficulties shows and sorts as the one that scores best for you, not always the highest. Heroic Foresight Girdle, which has a random roll, no longer hides behind the Mythic one, which doesn’t. Sorted by item level, it still shows the highest.',
+    ],
+  },
+  {
+    date: '2026-12-30',
     headline: 'Every difficulty in one entry',
     changes: [
       'An item that comes in several difficulties is now one entry, shown as its highest. Open it for Ascended, Mythic, Heroic and Normal, each with its own item level and score, and open one of those for its random rolls.',

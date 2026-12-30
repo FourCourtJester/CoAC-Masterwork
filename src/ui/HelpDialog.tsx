@@ -130,8 +130,8 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
           <li>The Items page searches everything in the current phase, with the same filters plus slot, weapon type and location.</li>
           <li>Click an item to see where it comes from and what it costs.</li>
           <li>
-            An item with several difficulties is one entry, showing the highest that passes your filters. Open it for the
-            others.
+            An item with several difficulties is one entry, showing the highest that passes your filters, or in the
+            planner the one that scores best for you. Open it for the others.
           </li>
           <li>
             The cog after the filters adds the gear of the next content phase. It&rsquo;s marked Upcoming, as it isn&rsquo;t in

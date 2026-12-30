@@ -18,8 +18,9 @@ on the extraction, is in this file's history (last at commit `11a385b`).
 - The next phase's gear (Spellbook's `preview.json`) is opt-in: a cog after each list's filters, off
   by default. It's marked Upcoming everywhere, and what's equipped keeps counting with it off.
 - An item's difficulties (Normal to Ascended, separate items in the data) share one entry in the
-  lists, shown as the highest that passes the filters. It opens to the difficulties, and those to
-  their random rolls.
+  lists, shown as the highest that passes the filters, or with stat weights the best-scoring (a
+  Heroic piece can roll better than the Mythic one). It opens to the difficulties, and those to their
+  random rolls.
 - Group and world buffs are out: Conditionals holds what the character's own class, talents and race
   give.
 - Item scores count an item's own stats. Conditionals and consumables count in Stats, not in scores.
