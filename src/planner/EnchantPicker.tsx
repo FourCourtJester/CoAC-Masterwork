@@ -3,6 +3,7 @@ import { useItemData } from '../data/ItemDataContext.tsx'
 import type { Enchant, Item } from '../../coac-spellbook/schema/schema.ts'
 import type { ItemScore } from '../browser/ItemList.tsx'
 import { EnchantList } from '../items/EnchantList.tsx'
+import { PreviewSwitch } from '../items/Preview.tsx'
 import { Icon } from '../ui/icons.tsx'
 import type { GearSlot } from './build.ts'
 import { byEnchantRank, enchantFits, enchantItem } from './enchants.ts'
@@ -37,9 +38,9 @@ export function EnchantPicker({
   onPick: (enchant: Enchant | undefined) => void
   onClose: () => void
 }) {
-  const { enchantsById } = useItemData()
+  const { enchants, enchantsById } = useItemData()
   const [search, setSearch] = useState('')
-  const fitting = useMemo(() => enchantsFor(item, enchantsById.values(), weights), [item, enchantsById, weights])
+  const fitting = useMemo(() => enchantsFor(item, enchants, weights), [item, enchants, weights])
   const shown = useMemo(() => {
     const words = search.toLowerCase().split(/\s+/).filter(Boolean)
     return fitting.filter((e) => words.every((w) => `${e.name} ${e.text}`.toLowerCase().includes(w)))
@@ -92,6 +93,7 @@ export function EnchantPicker({
         <span className="result-count">
           {shown.length.toLocaleString()} enchants for {item.name}
         </span>
+        <PreviewSwitch />
       </div>
       <EnchantList enchants={shown} selectedId={enchantId} onSelect={(e) => onPick(e)} {...(score && { score })} />
     </section>

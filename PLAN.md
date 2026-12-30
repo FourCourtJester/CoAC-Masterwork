@@ -15,6 +15,8 @@ on the extraction, is in this file's history (last at commit `11a385b`).
 - No accounts and no server: characters live in the browser, and a share link carries a build.
 - Stat weights are the player's own. No presets per spec.
 - PvP gear is in, under the same phase and item level caps as other gear.
+- The next phase's gear (Spellbook's `preview.json`) is opt-in: a switch over each list, off by
+  default. It's marked Preview everywhere, and what's equipped keeps counting with the switch off.
 - Group and world buffs are out: Conditionals holds what the character's own class, talents and race
   give.
 - Item scores count an item's own stats. Conditionals and consumables count in Stats, not in scores.

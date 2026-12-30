@@ -11,6 +11,18 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-30',
+    headline: 'Preview Zul’Gurub’s gear',
+    changes: [
+      'Turn on “Preview Zul’Gurub” above a list to plan with what comes in Phase 2: 1,465 items, 14 enchants and 3 consumables. It’s off to start with, and everything in it is marked Preview: none of it is in the game yet, and it may still change.',
+      'With the preview on, an item’s details also show where else it will drop once Zul’Gurub opens.',
+      'The Zandalar necklaces and the four Zandalar Signets can’t be had until Zul’Gurub opens, so they’re in the preview now. A character who has one keeps it.',
+      'Added Skyfury Helm, 32 PvP cloaks, bracers and insignias, Enchant Weapon - Strider, and the Arcanums of Rapidity, Focus and Protection.',
+      'The three Bronze Dragonflight rings are out until Ahn’Qiraj opens.',
+      'The Consumables tab no longer overlaps itself on wide screens.',
+    ],
+  },
+  {
     date: '2026-12-28',
     headline: 'Matching labels for weapon enchants',
     changes: [

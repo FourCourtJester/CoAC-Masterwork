@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router'
 import { useItemData } from '../data/ItemDataContext.tsx'
 import type { Enchant } from '../../coac-spellbook/schema/schema.ts'
 import { EnchantList, EnchantListHeader } from '../items/EnchantList.tsx'
+import { PreviewSwitch } from '../items/Preview.tsx'
 import { byEnchantRank, ENCHANT_SLOTS, enchantSlots } from '../planner/enchants.ts'
 
 /**
@@ -10,7 +11,7 @@ import { byEnchantRank, ENCHANT_SLOTS, enchantSlots } from '../planner/enchants.
  * slot and search live in the URL (`slot`, `q`), so a view can be shared.
  */
 export function EnchantBrowser() {
-  const { enchantsById } = useItemData()
+  const { enchants } = useItemData()
   const [params, setParams] = useSearchParams()
   const slot = params.get('slot') ?? ''
   const search = params.get('q') ?? ''
@@ -21,7 +22,7 @@ export function EnchantBrowser() {
     setParams(next, { replace: true })
   }
 
-  const all = useMemo(() => [...enchantsById.values()].sort(byEnchantRank), [enchantsById])
+  const all = useMemo(() => [...enchants].sort(byEnchantRank), [enchants])
   const shown = useMemo(() => {
     const words = search.toLowerCase().split(/\s+/).filter(Boolean)
     return all.filter((e) => words.every((w) => `${e.name} ${e.text}`.toLowerCase().includes(w)))
@@ -64,15 +65,18 @@ export function EnchantBrowser() {
         </form>
       </aside>
       <section className="browser-results" aria-label="Enchants">
-        <p className="result-count" aria-live="polite">
-          {count.toLocaleString()} of {all.length.toLocaleString()} enchants
-        </p>
+        <div className="result-bar">
+          <p className="result-count" aria-live="polite">
+            {count.toLocaleString()} of {all.length.toLocaleString()} enchants
+          </p>
+          <PreviewSwitch />
+        </div>
         <EnchantListHeader />
         <div className="enchant-groups">
-          {groups.map(([name, enchants]) => (
+          {groups.map(([name, inSlot]) => (
             <section key={name} className="enchant-group" aria-label={name}>
               <h2 className="enchant-group-head">{name}</h2>
-              <EnchantList enchants={enchants} header={false} />
+              <EnchantList enchants={inSlot} header={false} />
             </section>
           ))}
           {!groups.length && <p className="status">No enchants match.</p>}

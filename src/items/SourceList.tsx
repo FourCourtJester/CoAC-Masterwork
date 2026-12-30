@@ -12,15 +12,15 @@ const VIA_LABELS: Record<NonNullable<ItemSource['via']>, string> = {
 function describe(source: ItemSource): string {
   if (source.count) {
     const what = {
-      drop: 'creatures',
-      object: 'objects',
-      vendor: 'vendors',
-      quest: 'quests',
-      container: 'containers',
-      crafted: 'recipes',
-      upgrade: 'upgrades',
+      drop: 'creature',
+      object: 'object',
+      vendor: 'vendor',
+      quest: 'quest',
+      container: 'container',
+      crafted: 'recipe',
+      upgrade: 'upgrade',
     }
-    return `${source.count} ${what[source.type]}`
+    return `${source.count} ${what[source.type]}${source.count === 1 ? '' : 's'}`
   }
   return source.name || `#${source.id}`
 }

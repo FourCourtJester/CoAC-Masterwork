@@ -6,6 +6,7 @@ import { parseQuery, serializeQuery } from '../browser/query.ts'
 import { HoverTooltipProvider, useItemTooltip, type TooltipSide } from '../items/HoverTooltip.tsx'
 import { type WornSets, WornSetsContext } from '../items/wornSets.ts'
 import { ItemIcon } from '../items/ItemIcon.tsx'
+import { PreviewTag } from '../items/Preview.tsx'
 import { iconUrl } from '../data/icons.ts'
 import { sourceSummary, type SourceSummary } from '../items/sourceSummary.ts'
 import { itemStatsShort } from '../items/statText.ts'
@@ -63,7 +64,7 @@ const TOOLTIP_SIDE: Record<GearSlot['column'], TooltipSide> = { left: 'right', r
  * sheet. The first visit asks for a character before anything else; later visits open the last one.
  */
 export function Planner() {
-  const { items, itemsById, file, mapsById, enchantsById, consumablesById } = useItemData()
+  const { items, itemsById, file, mapsById, enchants, enchantsById, consumablesById } = useItemData()
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
   const { classes, races, level } = file.characters ?? { level: 60, classes: [], races: [] }
@@ -144,9 +145,11 @@ export function Planner() {
     ...[...enchanted.values()].map(enchantItem),
     ...setBonusItems(worn.counts, file.itemSets),
   ]
-  // Slots whose item some enchant fits: they get an enchant button.
+  // Slots whose item some enchant fits, or that have one: they get an enchant button.
   const enchantable = new Set(
-    [...equipped].filter(([, item]) => [...enchantsById.values()].some((e) => enchantFits(e, item))).map(([key]) => key),
+    [...equipped]
+      .filter(([key, item]) => enchanted.has(key) || enchants.some((e) => enchantFits(e, item)))
+      .map(([key]) => key),
   )
   // What the talents let the character wield: two-handers in both hands, or with a shield.
   const wield = talentWield(cls, active?.specId, active?.talents)
@@ -721,6 +724,7 @@ function GearStats({ item, enchant }: { item: Item; enchant?: Enchant }) {
   const stats = itemStatsShort(item)
   return (
     <span className="gear-slot-stats">
+      {enchant && <PreviewTag of={enchant} />}
       {enchant && <span className="gear-slot-enchant-text">{enchantShort(enchant)}</span>}
       {enchant && stats && ' · '}
       {stats || (enchant ? '' : '\u00a0')}
@@ -733,6 +737,7 @@ function GearSource({ item, mapsById }: { item: Item; mapsById: Map<number, MapI
   const { category, detail } = sourceCategory(item, mapsById)
   return (
     <span className="gear-slot-meta">
+      <PreviewTag of={item} />
       <span className={`gear-source gear-source-${category}`}>{SOURCE_CATEGORY_LABELS[category]}</span>
       {detail && <span className="gear-source-detail"> · {detail}</span>}
     </span>
