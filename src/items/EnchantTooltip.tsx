@@ -42,7 +42,7 @@ export function EnchantTooltip({ enchant }: { enchant: Enchant }) {
         <div className="tooltip-name">{enchant.name}</div>
         <UpcomingNote of={enchant} />
         {slots.length > 0 && <div>{slots.join(', ')}</div>}
-        <div className="tooltip-green">{enchant.text}</div>
+        {enchant.text !== enchant.name && <div className="tooltip-green">{enchant.text}</div>}
         {description !== enchant.text && (
           <div className="tooltip-desc tooltip-gap">
             <GameText text={description} />

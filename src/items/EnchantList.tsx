@@ -10,7 +10,7 @@ import { enchantItem } from '../planner/enchants.ts'
 import { COAC_DOMAIN, coaItemUrl, enchantItemId } from '../data/links.ts'
 import { Icon } from '../ui/icons.tsx'
 import { useItemTooltip } from './HoverTooltip.tsx'
-import { ENCHANT_ICON, enchantRequirement } from './EnchantTooltip.tsx'
+import { ENCHANT_ICON, enchantDescription, enchantRequirement } from './EnchantTooltip.tsx'
 
 export { ENCHANT_ICON, enchantDescription } from './EnchantTooltip.tsx'
 
@@ -63,7 +63,8 @@ export function EnchantList({
               <span className="enchant-row-name">{enchant.name}</span>
               <span className="enchant-row-text">
                 <UpcomingTag of={enchant} />
-                {enchant.text}
+                {/* A text that only repeats the name (Studded Spurs) says nothing: the description does. */}
+                {enchant.text === enchant.name ? enchantDescription(enchant, file.spells) : enchant.text}
                 {/* The tooltip says what the star means. */}
                 {enchant.partial && <span className="enchant-row-partial"> *</span>}
               </span>
