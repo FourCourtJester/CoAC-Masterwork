@@ -12,6 +12,14 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-30',
+    headline: 'Enchants and weapon oils for honor',
+    changes: [
+      'Added the enchants Lieutenant Thorne and Captain Korgash now sell for honor: Arcanum of Dominance and Arcanum of Triumph for the head or legs, Inscription of Conquest and Inscription of Supremacy for the shoulders, and Studded Spurs for the boots.',
+      'Their weapon oils and stones are in Consumables: Soldier’s Sharpening Stone, Soldier’s Iron Grip, Soldier’s Wizard Oil and Soldier’s Sage Oil.',
+    ],
+  },
+  {
+    date: '2026-12-30',
     headline: 'The Greench’s Winter Veil gear',
     changes: [
       'Added what’s in Greench’s Returned Present, from The Abominable Greench in Winterspring: 26 epics at item level 64, Heavy Winter Star included, Hat of the First Snow, and five Miniature Winter Veil Trees.',
