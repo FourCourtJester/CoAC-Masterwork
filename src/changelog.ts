@@ -11,6 +11,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-31',
+    headline: 'Musket of the Gate Warden',
+    changes: [
+      'Added Musket of the Gate Warden, an epic gun at item level 68 that drops from Setis.',
+    ],
+  },
+  {
     date: '2026-12-30',
     headline: 'Enchants and weapon oils for honor',
     changes: [
