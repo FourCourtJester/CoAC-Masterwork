@@ -4,6 +4,7 @@
  * by the planner's gear slots and its Source filter.
  */
 import type { Item, ItemSource, MapInfo } from '../../coac-spellbook/schema/schema.ts'
+import { giverOf } from './givers.ts'
 
 export type SourceCategory = 'worldforged' | 'dungeon' | 'raid' | 'quest' | 'vendor' | 'crafted' | 'world' | 'other'
 
@@ -40,10 +41,11 @@ const ORDER: ItemSource['type'][] = ['drop', 'quest', 'vendor', 'crafted', 'upgr
 export function sourceCategory(item: Item, mapsById: Map<number, MapInfo>): CategorisedSource {
   if (item.tag?.text === 'Worldforged') {
     // An upgraded rank comes from the Guardian of Time (in Stormwind and Orgrimmar); the first rank
-    // from where it lies.
+    // from where it lies, or who gives it.
     const upgrade = item.sources.find((s) => s.type === 'upgrade')
     if (upgrade) return { category: 'worldforged', detail: `${upgrade.name ?? 'Guardian of Time'} upgrade` }
-    return { category: 'worldforged', detail: placeNames(item.sources, mapsById) }
+    const giver = item.sources.map(giverOf).find(Boolean)
+    return { category: 'worldforged', detail: giver?.name ?? placeNames(item.sources, mapsById) }
   }
   const type = ORDER.find((t) => item.sources.some((s) => s.type === t))
   const sources = item.sources.filter((s) => s.type === type)
@@ -69,7 +71,7 @@ export function sourceCategory(item: Item, mapsById: Map<number, MapInfo>): Cate
       return { category: 'crafted', detail: names[0] ?? '' }
     case 'object':
     case 'container':
-      return { category: 'other', detail: one ? names[0]! : '' }
+      return { category: 'other', detail: one ? (giverOf(sources[0]!)?.name ?? names[0]!) : '' }
     default:
       return { category: 'other', detail: '' }
   }

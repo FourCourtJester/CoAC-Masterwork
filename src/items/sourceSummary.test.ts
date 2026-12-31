@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Item, ItemSource, MapInfo } from '../../coac-spellbook/schema/schema.ts'
+import { poolNote } from './givers.ts'
 import { sourceSummary } from './sourceSummary.ts'
 
 const maps = new Map<number, MapInfo>([
@@ -78,5 +79,14 @@ describe('sourceSummary', () => {
         { type: 'crafted', id: 1, name: 'Plans: Lionheart Helm', maps: [], profession: 'Blacksmithing', skillRank: 300 },
       ]),
     ).toEqual({ label: 'Crafted', detail: 'Blacksmithing · 300' })
+  })
+
+  it('names who gives a container a script hands out, and the event', () => {
+    const present: ItemSource = { type: 'container', id: 9426001, name: "Greench's Returned Present", maps: [1], event: 'Winter Veil', chance: 0.769 }
+    expect(summary([present])).toEqual({ label: 'The Abominable Greench', detail: 'Winterspring · Winter Veil' })
+    expect(summary([{ type: 'container', id: 16885, name: 'Heavy Junkbox', maps: [0] }])).toEqual({ label: 'Container', detail: 'Heavy Junkbox' })
+    // An even share of a pool isn't the item's chance; the present's other items have their own.
+    expect(poolNote(present)).toMatch(/20%/)
+    expect(poolNote({ ...present, chance: 15 })).toBeUndefined()
   })
 })

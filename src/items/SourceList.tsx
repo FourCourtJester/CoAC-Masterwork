@@ -2,6 +2,7 @@ import { DIFFICULTY_LABELS, formatChance, SOURCE_TYPE_LABELS } from '../data/lab
 import type { ItemDataFile, ItemSource, MapInfo } from '../../coac-spellbook/schema/schema.ts'
 import { costParts, reagentParts, reputationText } from './cost.ts'
 import { CostParts } from './CostParts.tsx'
+import { giverOf, poolNote } from './givers.ts'
 
 const VIA_LABELS: Record<NonNullable<ItemSource['via']>, string> = {
   skinning: 'Skinning',
@@ -43,6 +44,8 @@ export function SourceList({
     <ul className="sources">
       {sources.map((s, i) => {
         const places = s.maps.map((m) => mapsById.get(m)?.name ?? `Map ${m}`)
+        const giver = giverOf(s)
+        const note = poolNote(s)
         return (
           <li key={i}>
             {/* Type on the left; profession and rank, difficulty, chance on the right. */}
@@ -51,7 +54,8 @@ export function SourceList({
               <span className="source-tags">
                 {s.difficulty ? <span className="source-tag">{DIFFICULTY_LABELS[s.difficulty]}</span> : null}
                 {s.via && <span className="source-tag">{VIA_LABELS[s.via]}</span>}
-                {s.chance !== undefined && (
+                {s.event && <span className="source-tag">{s.event}</span>}
+                {s.chance !== undefined && !note && (
                   <span className="source-tag">{formatChance(s.chance)}</span>
                 )}
                 {s.profession && (
@@ -62,7 +66,14 @@ export function SourceList({
               </span>
             </div>
             <div className="source-name">{describe(s)}</div>
-            {places.length > 0 && <div className="source-where">{places.join(', ')}</div>}
+            {giver ? (
+              <div className="source-where">
+                From {giver.name}, {giver.zone}
+              </div>
+            ) : (
+              places.length > 0 && <div className="source-where">{places.join(', ')}</div>
+            )}
+            {note && <div className="source-where">{note}</div>}
             {s.reagents?.length ? (
               <div className="source-section">
                 <div className="source-label">Materials</div>

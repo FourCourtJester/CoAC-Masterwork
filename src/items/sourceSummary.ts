@@ -4,6 +4,7 @@
  */
 import { DIFFICULTY_LABELS } from '../data/labels.ts'
 import type { Item, ItemSource, MapInfo, SourceType } from '../../coac-spellbook/schema/schema.ts'
+import { giverOf } from './givers.ts'
 
 export interface SourceSummary {
   label: string
@@ -71,8 +72,11 @@ function summarise(type: SourceType, sources: ItemSource[], mapsById: Map<number
       return many
         ? { label: 'Object', detail: join(`${sources.reduce((n, s) => n + (s.count ?? 1), 0)} objects`, places(sources, mapsById)) }
         : { label: names[0] ?? 'Object', detail: places(sources, mapsById) }
-    case 'container':
+    case 'container': {
+      const giver = many ? undefined : giverOf(sources[0]!)
+      if (giver) return { label: giver.name, detail: join(giver.zone, sources[0]!.event ?? '') }
       return { label: 'Container', detail: many ? `${names.length} containers` : (names[0] ?? '') }
+    }
     case 'upgrade':
       return { label: 'Upgrade', detail: names[0] ?? '' }
   }
