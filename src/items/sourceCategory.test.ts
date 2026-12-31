@@ -38,6 +38,12 @@ describe('sourceCategory', () => {
     })
   })
 
+  it('names who hands out a container, whether or not the item is Worldforged', () => {
+    const present: ItemSource = { type: 'container', id: 9426001, name: "Greench's Returned Present", maps: [1], event: 'Winter Veil' }
+    expect(sourceCategory(item([present], 'Worldforged'), maps)).toEqual({ category: 'worldforged', detail: 'The Abominable Greench' })
+    expect(sourceCategory(item([present]), maps)).toEqual({ category: 'other', detail: 'The Abominable Greench' })
+  })
+
   it('names quests and vendors, and leaves crafted bare', () => {
     expect(sourceCategory(item([{ type: 'quest', id: 5, name: 'Saving Yenniku', maps: [0] }]), maps)).toEqual({
       category: 'quest',

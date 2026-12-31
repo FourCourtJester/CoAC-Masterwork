@@ -12,6 +12,14 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-30',
+    headline: 'The Greench’s Winter Veil gear',
+    changes: [
+      'Added what’s in Greench’s Returned Present, from The Abominable Greench in Winterspring: 26 epics at item level 64, Heavy Winter Star included, Hat of the First Snow, and five Miniature Winter Veil Trees.',
+      'Their details say Winter Veil, since the Greench is only there during the event. They stay in the planner afterwards.',
+    ],
+  },
+  {
+    date: '2026-12-30',
     headline: 'Entries show your best version',
     changes: [
       'With stat weights, an item with several difficulties shows and sorts as the one that scores best for you, not always the highest. Heroic Foresight Girdle, which has a random roll, no longer hides behind the Mythic one, which doesn’t. Sorted by item level, it still shows the highest.',
