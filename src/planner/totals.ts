@@ -146,9 +146,7 @@ export const hasteFactor = (value: number) => (value >= 0 ? 1 + value / 100 : 1 
 export const multiplyPercents = (...values: number[]) => (values.reduce((f, v) => f * (1 + v / 100), 1) - 1) * 100
 /** Ranged weapon inventory types: not counted in weapon DPS. */
 export const RANGED_TYPES = new Set([15, 25, 26, 28])
-/** Spellbook's next data adds `armorPenetrationRating` (Dark Soul); the pinned schema lacks it. */
-type Source = StatSource | 'armorPenetrationRating'
-const STAT_NAMES: Record<Source, string> = {
+const STAT_NAMES: Record<StatSource, string> = {
   strength: 'Strength',
   agility: 'Agility',
   stamina: 'Stamina',
@@ -163,7 +161,7 @@ const STAT_NAMES: Record<Source, string> = {
   armorPenetrationRating: 'Armor Penetration Rating',
 }
 /** Stat sources worked out from the totals, not a primary stat: their shares come later. */
-const isPrimarySource = (s: Source | undefined) => s === undefined || s === 'intellectMana' || (PRIMARY as readonly string[]).includes(s)
+const isPrimarySource = (s: StatSource | undefined) => s === undefined || s === 'intellectMana' || (PRIMARY as readonly string[]).includes(s)
 
 const WARRIOR = 1
 const PALADIN = 2
@@ -474,8 +472,8 @@ export function statTotals(
   const primary = Object.fromEntries(PRIMARY.map((k) => [k, statValue(k, 0)])) as PrimaryStats
   const fromOthers: PrimaryStats = { strength: 0, agility: 0, stamina: 0, intellect: 0, spirit: 0 }
   /** Sources worked out from the totals (armor, attack power...), set as each is reached. */
-  const derived: Partial<Record<Source, number>> = {}
-  const source = (s: Source) =>
+  const derived: Partial<Record<StatSource, number>> = {}
+  const source = (s: StatSource) =>
     s === 'intellectMana' ? intellectMana(primary.intellect) : (PRIMARY as readonly string[]).includes(s) ? primary[s as keyof PrimaryStats] : (derived[s] ?? 0)
   const share = (e: TalentEffect) => (source(e.from!) * e.value) / 100
   // Hellfire Resolve's Strength from block rating (AscensionXoroth.cpp) reads the rating from gear
@@ -515,7 +513,7 @@ export function statTotals(
   // (AscensionReaperDarkSoul.cpp, Player::UpdateRating).
   const armorPen = other.armorPenetrationRating ?? 0
   derived.armorPenetrationRating = armorPen
-  for (const e of fromStat as (Omit<TalentEffect, 'from'> & { from?: Source })[]) {
+  for (const e of fromStat) {
     if (e.from === 'armorPenetrationRating' && (PRIMARY as readonly string[]).includes(e.target)) {
       giveStat(e.target as keyof PrimaryStats, (armorPen * e.value) / 100)
     }

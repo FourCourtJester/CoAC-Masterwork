@@ -267,7 +267,7 @@ describe('stats from stats the server works out after the primary stats', () => 
   it('raises armor penetration rating by a percentage of itself, and gives Stamina from it before that (Spectre Strength, Dark Soul)', () => {
     const gear = [item(1, { stats: { armorPenetrationRating: 47 } })]
     const spectre: SourcedEffect = { target: 'armorPenetrationRating', value: 10, percent: true }
-    const darkSoul = { target: 'stamina', value: 100, from: 'armorPenetrationRating' } as unknown as SourcedEffect
+    const darkSoul: SourcedEffect = { target: 'stamina', value: 100, from: 'armorPenetrationRating' }
     const plain = statTotals(warrior, human, gear, [], 60)
     const t = statTotals(warrior, human, gear, [spectre, darkSoul], 60)
     expect(plain.other.armorPenetrationRating).toBe(47)
