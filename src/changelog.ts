@@ -12,6 +12,18 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-31',
+    headline: 'Spell text that matches the server',
+    changes: [
+      'Talent and item text now includes the server’s own corrections, which the game’s files don’t always have.',
+      'Reapers: Spirit Render is now Soul Render, +25% critical strike damage, and Stats no longer adds its 40 spell penetration. Ten more Reaper talents have updated text, Soultaker, Dark Soul and Decimation among them.',
+      'Reapers: Spectre Strength now raises armor penetration rating by 5% or 10% of itself, not a flat 5% or 10% armor penetration, and Dark Soul’s Stamina from that rating counts in Stats.',
+      'Reapers, under Conditionals: Bolstered Form adds 25% parry and no longer adds armor, and Essence Binder adds its 3% maximum health.',
+      'Witch Doctors: updated text for Spirit Eclipse and Call of Sseratus, which summons 5 Serpent Wards.',
+      'The bleeds on Kang the Decapitator and Gatorbite Axe show their real totals: 740 and 250 damage over 30 seconds, not 75 and 25.',
+    ],
+  },
+  {
+    date: '2026-12-31',
     headline: 'Musket of the Gate Warden',
     changes: [
       'Added Musket of the Gate Warden, an epic gun at item level 68 that drops from Setis.',
