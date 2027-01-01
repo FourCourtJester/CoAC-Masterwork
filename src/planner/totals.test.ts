@@ -264,6 +264,26 @@ describe('stats from stats the server works out after the primary stats', () => 
     expect(t.parts.strength).toContainEqual({ label: 'From other stats', value: 20 })
   })
 
+  it('raises armor penetration rating by a percentage of itself, and gives Stamina from it before that (Spectre Strength, Dark Soul)', () => {
+    const gear = [item(1, { stats: { armorPenetrationRating: 47 } })]
+    const spectre: SourcedEffect = { target: 'armorPenetrationRating', value: 10, percent: true }
+    const darkSoul = { target: 'stamina', value: 100, from: 'armorPenetrationRating' } as unknown as SourcedEffect
+    const plain = statTotals(warrior, human, gear, [], 60)
+    const t = statTotals(warrior, human, gear, [spectre, darkSoul], 60)
+    expect(plain.other.armorPenetrationRating).toBe(47)
+    expect(t.other.armorPenetrationRating).toBe(47 + 4)
+    expect(t.primary.stamina - plain.primary.stamina).toBe(47)
+    expect(t.parts.stamina).toContainEqual({ label: 'From other stats', value: 47 })
+    expect(statTotals(warrior, human, [], [spectre, darkSoul], 60).other.armorPenetrationRating).toBeUndefined()
+    // Behemoth's rating from Strength counts for both.
+    const behemoth: SourcedEffect = { target: 'armorPenetrationRating', value: 10, from: 'strength' }
+    const rating = 47 + Math.trunc(plain.primary.strength / 10)
+    const all = statTotals(warrior, human, gear, [spectre, darkSoul, behemoth], 60)
+    expect(all.primary.stamina - plain.primary.stamina).toBe(rating)
+    expect(all.other.armorPenetrationRating).toBe(rating + Math.trunc(rating / 10))
+    expect(all.health).toBeGreaterThan(plain.health)
+  })
+
   it('gives crit rating from dodge and parry rating, and attack power from spell crit rating (Dreadful, Yogg-Saron)', () => {
     const gear = [item(1, { stats: { dodgeRating: 10, parryRating: 15, critRating: 4 } })]
     const effects: SourcedEffect[] = [

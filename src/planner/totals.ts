@@ -146,7 +146,9 @@ export const hasteFactor = (value: number) => (value >= 0 ? 1 + value / 100 : 1 
 export const multiplyPercents = (...values: number[]) => (values.reduce((f, v) => f * (1 + v / 100), 1) - 1) * 100
 /** Ranged weapon inventory types: not counted in weapon DPS. */
 export const RANGED_TYPES = new Set([15, 25, 26, 28])
-const STAT_NAMES: Record<StatSource, string> = {
+/** Spellbook's next data adds `armorPenetrationRating` (Dark Soul); the pinned schema lacks it. */
+type Source = StatSource | 'armorPenetrationRating'
+const STAT_NAMES: Record<Source, string> = {
   strength: 'Strength',
   agility: 'Agility',
   stamina: 'Stamina',
@@ -158,9 +160,10 @@ const STAT_NAMES: Record<StatSource, string> = {
   dodgeParryRating: 'Dodge and Parry Rating',
   critSpellRating: 'Spell Crit Rating',
   blockRating: 'Block Rating',
+  armorPenetrationRating: 'Armor Penetration Rating',
 }
 /** Stat sources worked out from the totals, not a primary stat: their shares come later. */
-const isPrimarySource = (s: StatSource | undefined) => s === undefined || s === 'intellectMana' || (PRIMARY as readonly string[]).includes(s)
+const isPrimarySource = (s: Source | undefined) => s === undefined || s === 'intellectMana' || (PRIMARY as readonly string[]).includes(s)
 
 const WARRIOR = 1
 const PALADIN = 2
@@ -471,8 +474,8 @@ export function statTotals(
   const primary = Object.fromEntries(PRIMARY.map((k) => [k, statValue(k, 0)])) as PrimaryStats
   const fromOthers: PrimaryStats = { strength: 0, agility: 0, stamina: 0, intellect: 0, spirit: 0 }
   /** Sources worked out from the totals (armor, attack power...), set as each is reached. */
-  const derived: Partial<Record<StatSource, number>> = {}
-  const source = (s: StatSource) =>
+  const derived: Partial<Record<Source, number>> = {}
+  const source = (s: Source) =>
     s === 'intellectMana' ? intellectMana(primary.intellect) : (PRIMARY as readonly string[]).includes(s) ? primary[s as keyof PrimaryStats] : (derived[s] ?? 0)
   const share = (e: TalentEffect) => (source(e.from!) * e.value) / 100
   // Hellfire Resolve's Strength from block rating (AscensionXoroth.cpp) reads the rating from gear
@@ -481,12 +484,16 @@ export function statTotals(
   const statShares = fromStat.filter(
     (e) => (PRIMARY as readonly string[]).includes(e.target) && (isPrimarySource(e.from) || e.from === 'blockRating'),
   )
+  const added: PrimaryStats = { strength: 0, agility: 0, stamina: 0, intellect: 0, spirit: 0 }
+  const giveStat = (k: keyof PrimaryStats, points: number) => {
+    const before = primary[k]
+    added[k] += points
+    primary[k] = statValue(k, added[k])
+    fromOthers[k] += primary[k] - before
+  }
   for (const k of PRIMARY) {
     const mine = statShares.filter((e) => e.target === k && e.from !== k)
-    if (!mine.length) continue
-    const before = primary[k]
-    primary[k] = statValue(k, mine.reduce((n, e) => n + share(e), 0))
-    fromOthers[k] = primary[k] - before
+    if (mine.length) giveStat(k, mine.reduce((n, e) => n + share(e), 0))
   }
   /** Points of `target` from other stats, by source, for the tooltips. */
   const sharesOf = (target: string, round = (n: number) => n) =>
@@ -503,6 +510,20 @@ export function statTotals(
     }
   }
   ratingShares(isPrimarySource)
+  // Dark Soul gives Stamina from armor penetration rating, Strength's included (Behemoth), before
+  // Spectre Strength raises that rating by a percentage of itself, in whole points
+  // (AscensionReaperDarkSoul.cpp, Player::UpdateRating).
+  const armorPen = other.armorPenetrationRating ?? 0
+  derived.armorPenetrationRating = armorPen
+  for (const e of fromStat as (Omit<TalentEffect, 'from'> & { from?: Source })[]) {
+    if (e.from === 'armorPenetrationRating' && (PRIMARY as readonly string[]).includes(e.target)) {
+      giveStat(e.target as keyof PrimaryStats, (armorPen * e.value) / 100)
+    }
+  }
+  if (armorPen) {
+    const percent = Math.round((tm('armorPenetrationRating') - 1) * 100)
+    other.armorPenetrationRating = armorPen + Math.trunc((armorPen * percent) / 100)
+  }
   derived.dodgeParryRating = (other.dodgeRating ?? 0) + (other.parryRating ?? 0)
   ratingShares((s) => s === 'dodgeParryRating')
   derived.critSpellRating = (other.critRating ?? 0) + (other.critSpellRating ?? 0)
