@@ -22,12 +22,19 @@ export const EFFECT_FILTERS = ['any', 'use', 'equip', 'hit', 'none'] as const
 export type EffectFilter = (typeof EFFECT_FILTERS)[number]
 const EFFECT_TRIGGERS: Partial<Record<EffectFilter, number>> = { use: 0, equip: 1, hit: 2 }
 
-/** A stat the stat filters offer: an item stat, or a resistance ("fireResistance"). */
-export type FilterStat = StatKey | `${Resistance}Resistance`
+/**
+ * A stat the stat filters offer: an item stat, a resistance ("fireResistance"), or armor, which the
+ * Enchants and Consumables pages offer and the items don't (nearly every piece has some).
+ */
+export type FilterStat = StatKey | `${Resistance}Resistance` | 'armor'
 export const RESISTANCE_STATS = RESISTANCES.map((r) => `${r}Resistance` as const)
 
+/** What the stat filters look at: an item, one of its rolls, an enchant, or what a consumable gives. */
+export type StatForm = Pick<Item, 'stats' | 'resistances' | 'armor'>
+
 /** How much of a filter stat an item (or one of its rolls) has. */
-export function filterStatValue(item: Pick<Item, 'stats' | 'resistances'>, key: FilterStat): number {
+export function filterStatValue(item: StatForm, key: FilterStat): number {
+  if (key === 'armor') return item.armor ?? 0
   if (key.endsWith('Resistance')) return item.resistances?.[key.slice(0, -'Resistance'.length) as Resistance] ?? 0
   return item.stats[key as StatKey] ?? 0
 }
@@ -104,7 +111,7 @@ export const DEFAULT_QUERY: ItemQuery = {
 }
 
 const STAT_KEY_SET = new Set<string>([...Object.values(STAT_KEYS), ...SPELL_STAT_KEYS])
-const FILTER_STAT_SET = new Set<string>([...STAT_KEY_SET, ...RESISTANCE_STATS])
+const FILTER_STAT_SET = new Set<string>([...STAT_KEY_SET, ...RESISTANCE_STATS, 'armor'])
 const SORT_KEYS = new Set<string>(['itemLevel', 'tier', 'name', 'requiredLevel', 'quality', 'dps', 'source', ...STAT_KEY_SET])
 
 /** Sorts where low-to-high reads naturally (A to Z) start ascending; numbers start high to low. */
@@ -189,7 +196,7 @@ export function parseQuery(params: URLSearchParams): ItemQuery {
 }
 
 /** Stats from a link: `agility,-spirit` needs Agility and no Spirit. Unknown and repeated stats are dropped. */
-function parseStatFilters(text: string | null): StatFilter[] {
+export function parseStatFilters(text: string | null): StatFilter[] {
   const out: StatFilter[] = []
   for (const part of list(text)) {
     const exclude = part.startsWith('-')
@@ -197,6 +204,11 @@ function parseStatFilters(text: string | null): StatFilter[] {
     if (FILTER_STAT_SET.has(key) && !out.some((f) => f.key === key)) out.push({ key: key as FilterStat, ...(exclude && { exclude }) })
   }
   return out
+}
+
+/** Stat filters as a link has them; see `parseStatFilters`. */
+export function serializeStatFilters(filters: StatFilter[]): string {
+  return filters.map((f) => (f.exclude ? '-' : '') + f.key).join(',')
 }
 
 /** Writes a query to URL search params, leaving out defaults so URLs stay short. */
@@ -216,7 +228,7 @@ export function serializeQuery(query: ItemQuery): URLSearchParams {
   range('dps_max', query.maxDps)
   range('speed_min', query.minSpeed)
   range('speed_max', query.maxSpeed)
-  if (query.stats.length) p.set('stats', query.stats.map((f) => (f.exclude ? '-' : '') + f.key).join(','))
+  if (query.stats.length) p.set('stats', serializeStatFilters(query.stats))
   if (query.effect) p.set('effect', query.effect)
   if (query.group) p.set('group', query.group)
   if (query.sort !== DEFAULT_QUERY.sort) p.set('sort', query.sort)
@@ -267,7 +279,7 @@ export function matchesSearch(name: string, search: string): boolean {
 }
 
 /** Whether stats pass the stat filters: every included stat there, no excluded one. */
-export function matchesStatFilters(item: Pick<Item, 'stats' | 'resistances'>, filters: StatFilter[]): boolean {
+export function matchesStatFilters(item: StatForm, filters: StatFilter[]): boolean {
   return filters.every((f) => !filterStatValue(item, f.key) === !!f.exclude)
 }
 
@@ -277,7 +289,7 @@ export interface FilterContext {
    * with each roll's stats added and its suffix in the name. Empty or unset for an item that only
    * comes as it is.
    */
-  variants?: (item: Item) => Pick<Item, 'name' | 'stats' | 'resistances'>[]
+  variants?: (item: Item) => (StatForm & Pick<Item, 'name'>)[]
   /** The text the "source" sort orders by (the list's source column). */
   sourceLabel?: (item: Item) => string
   /** What kind of place a map is, for location groups ("All dungeons"). */

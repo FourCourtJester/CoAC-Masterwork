@@ -1,4 +1,5 @@
-import { type Consumable, type ConsumableKind, STAT_LABELS, type StatKey } from '../../coac-spellbook/schema/schema.ts'
+import { type Consumable, type ConsumableKind, RESISTANCES, STAT_LABELS, type StatKey } from '../../coac-spellbook/schema/schema.ts'
+import type { StatForm } from '../browser/query.ts'
 
 /** The kinds in the Consumables page's order, as its headings and as one of them. */
 export const CONSUMABLE_KINDS: { key: ConsumableKind; label: string; one: string }[] = [
@@ -37,6 +38,22 @@ export function consumableSummary(c: Pick<Consumable, 'text' | 'effects'>): stri
 /** Those for the highest levels first: the ones a raider wants. */
 export function byConsumableLevel(a: Consumable, b: Consumable): number {
   return (b.requiredLevel ?? 0) - (a.requiredLevel ?? 0) || a.name.localeCompare(b.name)
+}
+
+/**
+ * What a consumable gives as an item's stats, for the stat filters. Points of expertise count as
+ * expertise rating, and spell power for one school as spell power.
+ */
+export function consumableStats(c: Pick<Consumable, 'effects'>): StatForm {
+  const form: StatForm & { resistances: NonNullable<StatForm['resistances']> } = { stats: {}, resistances: {} }
+  for (const { target, value } of c.effects) {
+    const resistance = RESISTANCES.find((r) => target === `${r}Resistance`)
+    const key = target === 'expertise' ? 'expertiseRating' : target
+    if (resistance) form.resistances[resistance] = (form.resistances[resistance] ?? 0) + value
+    else if (key === 'armor') form.armor = (form.armor ?? 0) + value
+    else if (key in STAT_LABELS) form.stats[key as StatKey] = (form.stats[key as StatKey] ?? 0) + value
+  }
+  return form
 }
 
 /** What a search looks through: the name, the kind, what it gives, and its stats by our names. */

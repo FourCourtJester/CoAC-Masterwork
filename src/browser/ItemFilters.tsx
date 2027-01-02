@@ -1,19 +1,19 @@
 import { useMemo, useState } from 'react'
 import { ARMOR_TYPES, ITEM_CLASS_ARMOR, SLOTS, WEAPON_TYPES } from '../data/labels.ts'
-import { STAT_LABELS, type Item, type MapInfo, type StatKey } from '../../coac-spellbook/schema/schema.ts'
+import type { Item, MapInfo } from '../../coac-spellbook/schema/schema.ts'
 import { SOURCE_CATEGORIES, SOURCE_CATEGORY_LABELS, type SourceCategory } from '../items/sourceCategory.ts'
 import { UpcomingMenu } from '../items/Upcoming.tsx'
-import { groupStatKeys } from '../planner/statLines.ts'
 import {
   LOCATION_GROUPS,
-  RESISTANCE_STATS,
   type EffectFilter,
   type FilterStat,
   type ItemKind,
   type ItemQuery,
   type LocationGroup,
   type StatFilter,
+  type StatForm,
 } from './query.ts'
+import { statsOf, StatFilterSelect, StatFilterTags } from './StatFilters.tsx'
 
 /** The choices the items on offer have, so empty ones aren't offered. */
 export interface FilterOptions {
@@ -32,23 +32,17 @@ export interface FilterOptions {
 export function filterOptions(
   items: Item[],
   categoryOf: (item: Item) => SourceCategory,
-  variants?: (item: Item) => Pick<Item, 'stats' | 'resistances'>[],
+  variants?: (item: Item) => StatForm[],
 ): FilterOptions {
-  const stats = new Set<FilterStat>()
   const effects = new Set<number>()
-  const addStats = (form: Pick<Item, 'stats' | 'resistances'>) => {
-    for (const k of Object.keys(form.stats) as StatKey[]) stats.add(k)
-    for (const r of Object.keys(form.resistances ?? {})) stats.add(`${r}Resistance` as FilterStat)
-  }
   for (const i of items) {
-    addStats(i)
-    for (const form of variants?.(i) ?? []) addStats(form)
     for (const sp of i.spells ?? []) effects.add(sp.trigger)
   }
   const present = new Set(items.map(categoryOf))
   return {
     categories: SOURCE_CATEGORIES.filter((c) => present.has(c)),
-    stats: [...stats],
+    // Not armor: nearly every piece has some.
+    stats: statsOf(items.flatMap((i) => [i, ...(variants?.(i) ?? [])])).filter((k) => k !== 'armor'),
     effects,
     armorTypes: ARMOR_TYPES.filter((t) => items.some((i) => i.class === ITEM_CLASS_ARMOR && i.subclass === t.subclass)),
   }
@@ -63,22 +57,6 @@ interface Props {
   /** The item browser lets you pick the slot, weapon type and location. */
   browser?: boolean
   autoFocus?: boolean
-}
-
-/** A stat filter's name: the item stat's, or "Fire Resistance". */
-export function filterStatLabel(key: FilterStat): string {
-  return key in STAT_LABELS ? STAT_LABELS[key as StatKey] : key[0]!.toUpperCase() + key.slice(1).replace('Resistance', ' Resistance')
-}
-
-/** The stat filter's choices under the character sheet's headings, resistances last but for Other. */
-function statChoices(keys: FilterStat[]): { title: string; keys: FilterStat[] }[] {
-  const resistances = RESISTANCE_STATS.filter((k) => keys.includes(k))
-  const groups: { title: string; keys: FilterStat[] }[] = groupStatKeys(keys.filter((k) => !k.endsWith('Resistance')) as StatKey[])
-  if (resistances.length) {
-    const other = groups.findIndex((g) => g.title === 'Other')
-    groups.splice(other < 0 ? groups.length : other, 0, { title: 'Resistances', keys: resistances })
-  }
-  return groups
 }
 
 const KINDS: { key: ItemKind | ''; label: string }[] = [
@@ -112,10 +90,6 @@ const MAP_GROUPS: { type: MapInfo['type']; label: string }[] = [
 export function ItemFilters({ query, onChange, options, weapons, browser = false, autoFocus }: Props) {
   const set = <K extends keyof ItemQuery>(key: K, value: ItemQuery[K]) => onChange({ ...query, [key]: value })
   const setStats = (stats: StatFilter[]) => set('stats', stats)
-  const statGroups = useMemo(
-    () => statChoices(options.stats.filter((k) => !query.stats.some((f) => f.key === k))),
-    [options.stats, query.stats],
-  )
   const effects = EFFECTS.filter(
     (e) => e.key === query.effect || (e.trigger === undefined ? options.effects.size > 0 : options.effects.has(e.trigger)),
   )
@@ -238,25 +212,7 @@ export function ItemFilters({ query, onChange, options, weapons, browser = false
             ))}
           </select>
         )}
-        <select
-          value=""
-          onChange={(e) => {
-            const k = e.target.value as FilterStat
-            if (k && !query.stats.some((f) => f.key === k)) setStats([...query.stats, { key: k }])
-          }}
-          aria-label="Add a stat the item must have"
-        >
-          <option value="">Add a stat…</option>
-          {statGroups.map((g) => (
-            <optgroup key={g.title} label={g.title}>
-              {g.keys.map((k) => (
-                <option key={k} value={k}>
-                  {filterStatLabel(k)}
-                </option>
-              ))}
-            </optgroup>
-          ))}
-        </select>
+        <StatFilterSelect filters={query.stats} onChange={setStats} stats={options.stats} noun="item" />
         <select value={query.group} onChange={(e) => set('group', e.target.value as ItemQuery['group'])} aria-label="Group items">
           <option value="">No grouping</option>
           <option value="type">Group by type</option>
@@ -284,36 +240,7 @@ export function ItemFilters({ query, onChange, options, weapons, browser = false
           <RangeInput label="Speed" min={query.minSpeed} max={query.maxSpeed} onChange={range('minSpeed', 'maxSpeed')} step={0.1} />
         </div>
       )}
-      {query.stats.length > 0 && (
-        // Click a stat to flip it between needed and excluded; × takes it off.
-        <ul className="filter-tags" aria-label="Stat filters">
-          {query.stats.map((f) => {
-            const label = filterStatLabel(f.key)
-            return (
-              <li key={f.key} className={`filter-tag${f.exclude ? ' filter-tag-exclude' : ''}`}>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setStats(query.stats.map((g) => (g.key === f.key ? { key: g.key, ...(!f.exclude && { exclude: true }) } : g)))
-                  }
-                  aria-pressed={!!f.exclude}
-                  title={f.exclude ? `Items without ${label}. Click to need it instead.` : `Items with ${label}. Click to exclude it instead.`}
-                >
-                  {f.exclude ? `− ${label}` : label}
-                </button>
-                <button
-                  type="button"
-                  className="filter-tag-remove"
-                  onClick={() => setStats(query.stats.filter((g) => g.key !== f.key))}
-                  aria-label={`Remove ${label}`}
-                >
-                  ×
-                </button>
-              </li>
-            )
-          })}
-        </ul>
-      )}
+      <StatFilterTags filters={query.stats} onChange={setStats} plural="Items" />
     </div>
   )
 }

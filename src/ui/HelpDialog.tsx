@@ -91,6 +91,7 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
           </li>
           <li>The Enchants page lists every enchant you can get, by slot, with where it comes from.</li>
           <li>The Consumables page does the same for flasks, elixirs, food, and weapon oils and stones.</li>
+          <li>Both filter by stat as the Items page does: add the stats you want, and click one to leave it out instead.</li>
         </ul>
       </section>
       <section>
