@@ -11,6 +11,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2027-01-01',
+    headline: 'A page for consumables',
+    changes: [
+      'New Consumables page, beside Items and Enchants: every flask, elixir, food, and weapon oil, stone and coating the planner counts, with what it gives, its level, where it comes from and what it costs to make or buy. Search it by name or stat.',
+      'On phones and in narrow windows, Items, Enchants and Consumables share one menu in the top bar.',
+    ],
+  },
+  {
     date: '2026-12-31',
     headline: 'Spell text that matches the server',
     changes: [

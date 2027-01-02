@@ -11,6 +11,8 @@ export interface ItemData {
   items: Item[]
   /** The enchants the lists offer, like `items`. */
   enchants: Enchant[]
+  /** The consumables the lists offer, like `items`. */
+  consumables: Consumable[]
   itemsById: Map<number, Item>
   mapsById: Map<number, MapInfo>
   enchantsById: Map<number, Enchant>
@@ -105,8 +107,8 @@ function buildLookups({ file: live, preview }: LoadedData) {
         return item ? [[item.id, addedSources(item, added)] as const] : []
       }),
     ),
-    live: { items: live.items, enchants: enchants.filter((e) => !isPreview(e, file)) },
-    all: { items: file.items, enchants },
+    live: { items: live.items, enchants: enchants.filter((e) => !isPreview(e, file)), consumables: live.consumables ?? [] },
+    all: { items: file.items, enchants, consumables: file.consumables ?? [] },
   }
 }
 

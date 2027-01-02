@@ -82,7 +82,7 @@ function summarise(type: SourceType, sources: ItemSource[], mapsById: Map<number
   }
 }
 
-export function sourceSummary(item: Item, mapsById: Map<number, MapInfo>): SourceSummary {
+export function sourceSummary(item: Pick<Item, 'sources'>, mapsById: Map<number, MapInfo>): SourceSummary {
   const types = PRIORITY.filter((t) => item.sources.some((s) => s.type === t))
   if (types.length === 0) return { label: 'Unknown', detail: '' }
   const main = {

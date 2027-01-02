@@ -90,6 +90,7 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
             than the totals show (a proc, weapon damage).
           </li>
           <li>The Enchants page lists every enchant you can get, by slot, with where it comes from.</li>
+          <li>The Consumables page does the same for flasks, elixirs, food, and weapon oils and stones.</li>
         </ul>
       </section>
       <section>
