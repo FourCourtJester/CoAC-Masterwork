@@ -1,4 +1,5 @@
 import { createHashRouter, Link, NavLink, Outlet, RouterProvider, useParams } from 'react-router'
+import { ConsumableBrowser } from './browser/ConsumableBrowser.tsx'
 import { EnchantBrowser } from './browser/EnchantBrowser.tsx'
 import { ItemBrowser } from './browser/ItemBrowser.tsx'
 import { ItemDataProvider, RequireItemData, useItemData, useItemDataState } from './data/ItemDataContext.tsx'
@@ -8,6 +9,7 @@ import { Planner } from './planner/Planner.tsx'
 import { phaseLabel } from './data/phase.ts'
 import { ADDON_URL, COAC_CREST, COAC_DOMAIN, COAC_SITE, REPO_URL, SIBLING_SITES, SPELLBOOK_PAGES } from './data/links.ts'
 import { useState } from 'react'
+import { BrowseMenu, LIST_PAGES } from './ui/BrowseMenu.tsx'
 import { HelpDialog } from './ui/HelpDialog.tsx'
 import { Icon } from './ui/icons.tsx'
 import { TipLayer } from './ui/TipLayer.tsx'
@@ -29,8 +31,12 @@ function Layout() {
           <NavLink to="/" end>
             Planner
           </NavLink>
-          <NavLink to="/items">Items</NavLink>
-          <NavLink to="/enchants">Enchants</NavLink>
+          {LIST_PAGES.map((p) => (
+            <NavLink key={p.to} to={p.to} className="app-nav-list">
+              {p.name}
+            </NavLink>
+          ))}
+          <BrowseMenu />
           <a
             className="app-nav-external"
             href={ADDON_URL}
@@ -129,6 +135,7 @@ const router = createHashRouter([
       { path: '/', element: <Planner /> },
       { path: '/items', element: <ItemBrowser /> },
       { path: '/enchants', element: <EnchantBrowser /> },
+      { path: '/consumables', element: <ConsumableBrowser /> },
       { path: '/item/:id', element: <ItemPage /> },
     ],
   },

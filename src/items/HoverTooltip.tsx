@@ -1,6 +1,7 @@
 import { createContext, use, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import type { Enchant, Item } from '../../coac-spellbook/schema/schema.ts'
+import type { Consumable, Enchant, Item } from '../../coac-spellbook/schema/schema.ts'
+import { ConsumableTooltip } from './ConsumableTooltip.tsx'
 import { EnchantTooltip } from './EnchantTooltip.tsx'
 import { ItemTooltip, RefTooltip, type ItemRefInfo } from './ItemTooltip.tsx'
 
@@ -17,8 +18,8 @@ interface HoverHandlers {
   onMouseLeave: () => void
 }
 
-/** What a tooltip shows: a full item, an enchant, or an item only known by name and icon (a material). */
-type Content = { item: Item; enchant?: Enchant } | { ref: ItemRefInfo } | { enchantOnly: Enchant }
+/** What a tooltip shows: a full item, an enchant, a consumable, or an item only known by name and icon (a material). */
+type Content = { item: Item; enchant?: Enchant } | { ref: ItemRefInfo } | { enchantOnly: Enchant } | { consumable: Consumable }
 
 /** Which side of the hovered element a tooltip opens on, instead of following the cursor. */
 export type TooltipSide = 'left' | 'right' | 'above'
@@ -32,6 +33,8 @@ interface TooltipApi {
   bind: (item: Item, side?: TooltipSide, enchant?: Enchant) => HoverHandlers
   /** The same for an enchant on its own: an enchant list's row, a gear slot's enchant button. */
   bindEnchant: (enchant: Enchant, side?: TooltipSide) => HoverHandlers
+  /** The same for a consumable's row. */
+  bindConsumable: (consumable: Consumable) => HoverHandlers
   /**
    * Handlers for something inside a bound element (a material icon in a row): its own tooltip
    * wins while the pointer is over it, and the row's comes back when it leaves.
@@ -41,7 +44,13 @@ interface TooltipApi {
 }
 
 const noop: HoverHandlers = { onMouseEnter: () => {}, onMouseMove: () => {}, onMouseLeave: () => {} }
-const TooltipContext = createContext<TooltipApi>({ bind: () => noop, bindEnchant: () => noop, bindRef: () => noop, hide: () => {} })
+const TooltipContext = createContext<TooltipApi>({
+  bind: () => noop,
+  bindEnchant: () => noop,
+  bindConsumable: () => noop,
+  bindRef: () => noop,
+  hide: () => {},
+})
 
 /** Only devices with a real hover (a mouse or trackpad) get hover tooltips. */
 const canHover = () => typeof window !== 'undefined' && window.matchMedia('(hover: hover) and (pointer: fine)').matches
@@ -119,6 +128,7 @@ export function HoverTooltipProvider({ children }: { children: ReactNode }) {
     [bindContent],
   )
   const bindEnchant = useCallback((enchant: Enchant, side?: TooltipSide) => bindContent({ enchantOnly: enchant }, side), [bindContent])
+  const bindConsumable = useCallback((consumable: Consumable) => bindContent({ consumable }), [bindContent])
   const bindRef = useCallback(
     (ref: ItemRefInfo): HoverHandlers => {
       const show = (e: React.MouseEvent) => {
@@ -168,7 +178,7 @@ export function HoverTooltipProvider({ children }: { children: ReactNode }) {
     )
   }, [state])
 
-  const api = useMemo(() => ({ bind, bindEnchant, bindRef, hide }), [bind, bindEnchant, bindRef, hide])
+  const api = useMemo(() => ({ bind, bindEnchant, bindConsumable, bindRef, hide }), [bind, bindEnchant, bindConsumable, bindRef, hide])
 
   return (
     <TooltipContext value={api}>
@@ -185,6 +195,8 @@ export function HoverTooltipProvider({ children }: { children: ReactNode }) {
               <ItemTooltip item={state.content.item} enchant={state.content.enchant} />
             ) : 'enchantOnly' in state.content ? (
               <EnchantTooltip enchant={state.content.enchantOnly} />
+            ) : 'consumable' in state.content ? (
+              <ConsumableTooltip consumable={state.content.consumable} />
             ) : (
               <RefTooltip info={state.content.ref} />
             )}

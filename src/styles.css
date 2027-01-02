@@ -165,6 +165,7 @@ button {
   color: var(--muted);
   text-decoration: none;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .app-nav a:hover {
@@ -175,6 +176,44 @@ button {
 .app-nav a.active {
   color: var(--text);
   background: var(--surface-2);
+}
+
+/* The lists' menu: in narrow windows, in place of their links. */
+.app-nav-browse {
+  display: none;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.app-nav-browse.active {
+  color: var(--text);
+  background: var(--surface-2);
+}
+
+.browse-menu {
+  display: flex;
+  flex-direction: column;
+  min-width: 170px;
+  padding: 6px;
+  font-size: 1rem;
+}
+
+.browse-menu a {
+  padding: 10px 12px;
+  border-radius: 6px;
+  color: var(--text);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.browse-menu a:hover,
+.browse-menu a.active {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
 }
 
 /* The add-on: on GitHub, so it opens in a new tab and says so. */
@@ -228,15 +267,31 @@ button {
   font-size: 0.85em;
 }
 
-/* Phones: a short title so the pages and the icons fit on one line; the data version is left out. */
+/* Narrow windows: no room for each list's link, so they share the Browse menu, and a short title. */
+@media (max-width: 1000px) {
+  .app-title-rest,
+  .app-nav a.app-nav-list {
+    display: none;
+  }
+
+  .app-nav-browse {
+    display: block;
+    padding: 6px 10px;
+  }
+}
+
+/* Narrower: no room for the add-on's entry or the phase beside the pages. */
+@media (max-width: 760px) {
+  .app-data,
+  .app-nav a.app-nav-external {
+    display: none;
+  }
+}
+
+/* Phones: everything closer. */
 @media (max-width: 640px) {
   .app-header {
     gap: 8px;
-  }
-
-  .app-title-rest,
-  .app-data {
-    display: none;
   }
 
   .app-header-end {
@@ -247,15 +302,21 @@ button {
     padding: 6px 6px;
   }
 
-  /* No room for the add-on's entry beside the pages. */
-  .app-nav a.app-nav-external {
+  .app-nav-browse {
+    padding: 6px 8px;
+  }
+}
+
+/* The narrowest phones: the logo alone, so the longest page name fits. */
+@media (max-width: 389px) {
+  .app-title span {
     display: none;
   }
 }
 
-/* Small phones: the companion logos, crest and GitHub give way to the name and pages (the help
+/* Phones held upright: the companion logos, crest and GitHub give way to the name and pages (the help
    dialog links all of them). */
-@media (max-width: 400px) {
+@media (max-width: 530px) {
   .app-site,
   .app-github,
   .app-sibling,
@@ -1083,6 +1144,41 @@ button.enchant-row:hover {
   width: 100%;
 }
 
+/* The Consumables page: an enchant list with the level where a score goes. */
+.consumable-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.consumable-row-level {
+  grid-area: score;
+  color: var(--muted);
+  font-size: 0.88em;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.consumable-level-word {
+  display: none;
+}
+
+.consumable-class {
+  margin-right: 6px;
+  font-weight: 600;
+}
+
+/* Without a mouse there's no tooltip for the whole text, so the row shows it all. */
+.consumable-rows .enchant-row-text {
+  white-space: normal;
+}
+
+.filters-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8em;
+}
+
 /* The item browser's Enchants view: one list per slot, scrolling together. */
 .enchant-groups {
   flex: 1;
@@ -1126,6 +1222,10 @@ button.enchant-row:hover {
 
   .enchant-row-place {
     display: none;
+  }
+
+  .consumable-level-word {
+    display: inline;
   }
 
   .item-list-header.enchant-list-header {
