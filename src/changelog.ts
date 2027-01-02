@@ -12,6 +12,13 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2027-01-01',
+    headline: 'Stat filters for enchants and consumables',
+    changes: [
+      'The Enchants and Consumables pages now have the stat filters Items has: add the stats you want, click one to exclude it instead, and share the view with its link. Armor and resistances are there too.',
+    ],
+  },
+  {
+    date: '2027-01-01',
     headline: 'A page for consumables',
     changes: [
       'New Consumables page, beside Items and Enchants: every flask, elixir, food, and weapon oil, stone and coating the planner counts, with what it gives, its level, where it comes from and what it costs to make or buy. Search it by name or stat.',

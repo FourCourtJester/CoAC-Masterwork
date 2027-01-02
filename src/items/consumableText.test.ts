@@ -1,8 +1,28 @@
 import { describe, expect, it } from 'vitest'
 import type { Consumable } from '../../coac-spellbook/schema/schema.ts'
-import { byConsumableLevel, consumableSummary, searchConsumables } from './consumableText.ts'
+import { byConsumableLevel, consumableStats, consumableSummary, searchConsumables } from './consumableText.ts'
 
 const make = (c: Partial<Consumable>): Consumable => ({ id: 1, name: 'X', quality: 1, kind: 'food', text: '', effects: [], sources: [], phase: 0, ...c })
+
+describe('consumableStats', () => {
+  it('reads the effects as item stats, for the stat filters', () => {
+    expect(
+      consumableStats({
+        effects: [
+          { target: 'stamina', value: 10 },
+          { target: 'expertise', value: 2 },
+          { target: 'armor', value: 450 },
+          { target: 'shadowResistance', value: 25 },
+          { target: 'other', value: 1 },
+        ],
+      }),
+    ).toEqual({ stats: { stamina: 10, expertiseRating: 2 }, armor: 450, resistances: { shadow: 25 } })
+  })
+
+  it('is empty for a coating that only procs', () => {
+    expect(consumableStats({ effects: [] })).toEqual({ stats: {}, resistances: {} })
+  })
+})
 
 describe('consumableSummary', () => {
   const summary = (text: string, effects: Consumable['effects'] = []) => consumableSummary({ text, effects })

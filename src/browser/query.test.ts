@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { Item } from '../../coac-spellbook/schema/schema.ts'
 import { itemTypeGroup } from '../data/labels.ts'
-import { clearFilters, DEFAULT_QUERY, dps, filterItems, hasFilters, parseQuery, serializeQuery, type ItemQuery } from './query.ts'
+import {
+  clearFilters, DEFAULT_QUERY, dps, filterItems, hasFilters, matchesStatFilters, parseQuery, parseStatFilters, serializeQuery, serializeStatFilters,
+  type ItemQuery,
+} from './query.ts'
 
 function item(overrides: Partial<Item>): Item {
   return {
@@ -86,6 +89,14 @@ describe('filterItems', () => {
   it('leaves out items with an excluded stat', () => {
     expect(ids(filterItems(all, q({ stats: [{ key: 'intellect', exclude: true }] })))).toEqual([3, 2])
     expect(ids(filterItems(all, q({ stats: [{ key: 'intellect' }, { key: 'spellPower', exclude: true }] })))).toEqual([4])
+  })
+
+  it('filters enchants and consumables by armor too', () => {
+    const filters = parseStatFilters('armor,-stamina')
+    expect(serializeStatFilters(filters)).toBe('armor,-stamina')
+    expect(matchesStatFilters({ stats: {}, armor: 70 }, filters)).toBe(true)
+    expect(matchesStatFilters({ stats: { stamina: 9 }, armor: 70 }, filters)).toBe(false)
+    expect(matchesStatFilters({ stats: {} }, filters)).toBe(false)
   })
 
   it('matches stats an item gets from its random rolls, any roll will do', () => {
